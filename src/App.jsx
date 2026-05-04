@@ -1889,6 +1889,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
   } = useContext(AppContext);
 
   const isOwner = currentPelada?.ownerId === user?.uid;
+  const currentSport = currentPelada?.sport || "futebol";
 
   const copyInviteCode = () => {
     if (currentPelada?.inviteCode) {
@@ -1933,6 +1934,23 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
         setView("pelada-list");
       }
     );
+  };
+
+  const handleChangeSport = async (newSport) => {
+    if (currentSport === newSport) return;
+    await setDoc(
+      doc(
+        db,
+        "artifacts",
+        appId,
+        "public",
+        "data",
+        "peladas",
+        currentPelada.id.toString()
+      ),
+      { ...currentPelada, sport: newSport }
+    );
+    showAlert(`Desporto alterado para ${newSport.toUpperCase()}!`);
   };
 
   return (
@@ -2066,6 +2084,36 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                 ></div>
               </button>
             </div>
+
+            {isOwner && (
+              <div className="mb-6 animate-in fade-in">
+                <p className="text-[10px] font-black text-slate-400 uppercase mb-2 px-2 tracking-widest">
+                  Alterar Desporto
+                </p>
+                <div className="flex gap-2 p-1.5 bg-slate-100 rounded-2xl">
+                  <button
+                    onClick={() => handleChangeSport("futebol")}
+                    className={`flex-1 py-2.5 rounded-xl font-black uppercase text-[10px] transition-all flex items-center justify-center gap-2 ${
+                      currentSport === "futebol"
+                        ? "bg-white shadow-sm text-emerald-600"
+                        : "text-slate-400 hover:text-emerald-500"
+                    }`}
+                  >
+                    <SoccerBall size={14} /> Futebol
+                  </button>
+                  <button
+                    onClick={() => handleChangeSport("volei")}
+                    className={`flex-1 py-2.5 rounded-xl font-black uppercase text-[10px] transition-all flex items-center justify-center gap-2 ${
+                      currentSport === "volei"
+                        ? "bg-white shadow-sm text-indigo-600"
+                        : "text-slate-400 hover:text-indigo-500"
+                    }`}
+                  >
+                    <Volleyball size={14} /> Vôlei
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="flex gap-3">
               <button
