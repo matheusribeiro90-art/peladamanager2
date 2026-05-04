@@ -99,7 +99,6 @@ const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 // COMPONENTES REUTILIZÁVEIS E CONTEXTO
 // =========================================================================
 
-// NOVO: Ícone clássico de Futebol com o Pentágono Central Perfeito
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
     width={size}
@@ -132,7 +131,8 @@ const AppContext = createContext({});
 // SEPARADOR: JOGADORES
 // =========================================================================
 const PlayersTab = ({ currentPelada, peladaPlayers }) => {
-  const { db, appId, showConfirm, showRatings, theme } = useContext(AppContext);
+  const { db, appId, showConfirm, showRatings, theme, isVolley } =
+    useContext(AppContext);
   const [isPlayerFormOpen, setIsPlayerFormOpen] = useState(false);
   const [editingPlayerId, setEditingPlayerId] = useState(null);
   const [newPlayer, setNewPlayer] = useState({
@@ -477,7 +477,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
               </div>
               <div className="flex items-center justify-between bg-slate-50 p-3 rounded-2xl md:col-span-2">
                 <span className="text-[10px] font-black text-slate-500 uppercase">
-                  {currentPelada?.sport === "volei" ? "Líbero" : "Goleiro"}?
+                  {isVolley ? "Líbero" : "Goleiro"}?
                 </span>
                 <button
                   onClick={() =>
@@ -1962,7 +1962,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
             <span
               className={`px-3 py-0.5 rounded-full text-[8px] font-black uppercase mt-1 tracking-widest italic ${theme.badge}`}
             >
-              MODO: {(currentPelada?.sport || "volei").toUpperCase()}
+              MODO: {(currentPelada?.sport || "futebol").toUpperCase()}
             </span>
           </div>
           <div className="w-10"></div>
@@ -2159,9 +2159,10 @@ export default function App() {
     [players, selectedPeladaId]
   );
 
-  // NOVO: SISTEMA DE CORES DINÂMICAS BASEADO NO DESPORTO
+  // NOVO: SISTEMA DE CORES DINÂMICAS E PROTEÇÃO CONTRA GRUPOS ANTIGOS (SEM DESPORTO)
   const theme = useMemo(() => {
-    const sport = currentPelada?.sport || "volei";
+    // Agora se o grupo não tiver desporto guardado, ele assume que é Futebol
+    const sport = currentPelada?.sport || "futebol";
     const isFut = sport === "futebol";
 
     return {
@@ -2185,13 +2186,12 @@ export default function App() {
         ? "hover:text-emerald-600"
         : "hover:text-indigo-600",
     };
-  }, [currentPelada?.sport]); // <-- Corrigido!
+  }, [currentPelada?.sport]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setLoadingAuth(false);
-      // Se tiver sessão activa, vai logo para a lista de peladas
       if (u && view === "splash") setView("pelada-list");
     });
 
@@ -2407,7 +2407,6 @@ export default function App() {
               )}
             </button>
 
-            {/* Botão de Esqueci a Senha (só aparece no modo login) */}
             {authMode === "login" && (
               <div className="text-center mt-3 animate-in fade-in">
                 <button
@@ -2448,6 +2447,8 @@ export default function App() {
     showRatings,
     setShowRatings,
     theme,
+    // NOVO: Passar globalmente se estamos no Vôlei para evitar qualquer falha nos textos
+    isVolley: (currentPelada?.sport || "futebol") === "volei",
   };
 
   return (
@@ -2536,7 +2537,6 @@ export default function App() {
                 }
               />
 
-              {/* OPÇÃO FUTEBOL OU VÔLEI AQUI NA CRIAÇÃO */}
               <div className="flex gap-3">
                 <button
                   onClick={() =>
@@ -2619,6 +2619,43 @@ export default function App() {
         </div>
       )}
 
+      {/* TELA DE SPLASH - NEUTRA (DARK) PARA DESTACAR AS CORES */}
+      {view === "splash" && (
+        <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6 text-white text-center">
+          <Trophy size={90} className="text-yellow-400 animate-bounce mb-8" />
+          <h1 className="text-4xl font-black mb-2 italic uppercase">
+            PELADA MANAGER
+          </h1>
+          <p className="text-slate-400 mb-12 font-bold flex items-center justify-center gap-2">
+            <Lock size={16} /> Sessão Segura Ativa
+          </p>
+          <div className="grid grid-cols-1 gap-5 w-full max-w-sm">
+            <button
+              onClick={() => {
+                setView("pelada-list");
+              }}
+              className="group bg-emerald-600 hover:bg-emerald-500 text-white py-5 rounded-3xl font-black text-xl flex items-center justify-between px-8 shadow-2xl active:scale-95 transition-all border border-emerald-500"
+            >
+              <span>Futebol</span> <SoccerBall size={32} />
+            </button>
+            <button
+              onClick={() => {
+                setView("pelada-list");
+              }}
+              className="group bg-indigo-600 hover:bg-indigo-500 text-white py-5 rounded-3xl font-black text-xl flex items-center justify-between px-8 shadow-2xl active:scale-95 transition-all border border-indigo-500"
+            >
+              <span>Vôlei</span> <Volleyball size={32} />
+            </button>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="mt-12 text-slate-500 font-bold uppercase tracking-widest text-xs hover:text-white transition-colors"
+          >
+            Terminar Sessão
+          </button>
+        </div>
+      )}
+
       {/* LISTA DE GRUPOS - A COR DO TOPO MUDA CONFORME A ESCOLHA ACIMA! */}
       {view === "pelada-list" && (
         <div className="min-h-screen bg-slate-50 pb-20 font-sans text-slate-800">
@@ -2679,41 +2716,47 @@ export default function App() {
             </div>
 
             <div className="space-y-4">
-              {peladas.map((p) => (
-                <div
-                  key={p.id}
-                  onClick={() => {
-                    setSelectedPeladaId(p.id);
-                    setView("manage");
-                  }}
-                  className={`bg-white p-6 rounded-[2rem] shadow-sm border flex items-center justify-between cursor-pointer transition-colors duration-300 ${theme.borderLight} hover:border-slate-300`}
-                >
-                  <div className="flex items-center gap-4">
-                    <div
-                      className={`p-4 rounded-2xl shadow-inner ${
-                        p.sport === "futebol"
-                          ? "bg-emerald-50 text-emerald-600"
-                          : "bg-indigo-50 text-indigo-600"
-                      }`}
-                    >
-                      {p.sport === "volei" ? (
-                        <Volleyball size={24} />
-                      ) : (
-                        <SoccerBall size={24} />
-                      )}
+              {peladas.map((p) => {
+                // Previne grupos antigos de quebrarem o layout
+                const pSport = p.sport || "futebol";
+                const isVolei = pSport === "volei";
+
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => {
+                      setSelectedPeladaId(p.id);
+                      setView("manage");
+                    }}
+                    className={`bg-white p-6 rounded-[2rem] shadow-sm border flex items-center justify-between cursor-pointer transition-colors duration-300 ${theme.borderLight} hover:border-slate-300`}
+                  >
+                    <div className="flex items-center gap-4">
+                      <div
+                        className={`p-4 rounded-2xl shadow-inner ${
+                          isVolei
+                            ? "bg-indigo-50 text-indigo-600"
+                            : "bg-emerald-50 text-emerald-600"
+                        }`}
+                      >
+                        {isVolei ? (
+                          <Volleyball size={24} />
+                        ) : (
+                          <SoccerBall size={24} />
+                        )}
+                      </div>
+                      <div>
+                        <h3 className="font-black text-slate-800 text-lg uppercase italic">
+                          {p.name}
+                        </h3>
+                        <p className="text-[9px] text-slate-400 font-black uppercase mt-1">
+                          {(p.members || []).length} Membros
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-black text-slate-800 text-lg uppercase italic">
-                        {p.name}
-                      </h3>
-                      <p className="text-[9px] text-slate-400 font-black uppercase mt-1">
-                        {(p.members || []).length} Membros
-                      </p>
-                    </div>
+                    <ChevronRight className="text-slate-300" />
                   </div>
-                  <ChevronRight className="text-slate-300" />
-                </div>
-              ))}
+                );
+              })}
             </div>
           </main>
         </div>
