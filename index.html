@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!-- O ícone que aparece no separador do navegador -->
+    <link rel="icon" type="image/png" href="/icone.png" />
+
+    <!-- Configurações para Telemóvel (Impede o zoom acidental, parecendo uma app real) -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#4338ca" />
+
+    <!-- O link para o Manifest (Android) -->
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- A magia para o ícone no iOS (iPhone/iPad) -->
+    <link rel="apple-touch-icon" href="/icone.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+
+    <!-- O Título da App -->
+    <title>Pelada Manager</title>
+
+    <!-- Tailwind CSS (Design) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- O ficheiro principal do teu projeto (Atenção: como vimos no teu erro anterior, o teu ficheiro chama-se main.tsx, por isso deixei assim. Se por acaso for main.jsx, basta mudar aqui!) -->
+    <script type="module" src="/src/main.tsx"></script>
+
+    <!-- Registo do Service Worker para remover a miniatura do Chrome e virar App Nativa -->
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("/sw.js")
+            .then(function (registration) {
+              console.log("ServiceWorker registado com sucesso!");
+            })
+            .catch(function (err) {
+              console.log("Erro ao registar o ServiceWorker: ", err);
+            });
+        });
+      }
+    </script>
+  </body>
+</html>
