@@ -534,7 +534,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// SEPARADOR: EQUIPAS E SORTEIO (LÓGICA DE EQUILÍBRIO REFORÇADA)
+// SEPARADOR: EQUIPAS E SORTEIO (AGORA COM "RECONHECIMENTO DE CRAQUES")
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const { db, appId, showAlert, showConfirm, theme, showRatings } =
@@ -601,7 +601,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     }
   };
 
-  // NOVA LÓGICA DE SORTEIO: EQUILÍBRIO TOTAL PRIORITÁRIO
+  // NOVA LÓGICA DE SORTEIO: CRAQUES SÃO SEPARADOS POR FORÇA BRUTA
   const generateTeams = () => {
     if (activePlayers.length < playersPerTeam) {
       showAlert(
@@ -614,8 +614,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       bestLeftovers = [],
       minPenalty = Infinity;
 
-    // Aumentamos para 5000 iterações para encontrar a combinação quase perfeita
-    for (let i = 0; i < 5000; i++) {
+    // Aumentamos para 10.000 sorteios para garantir a melhor separação
+    for (let i = 0; i < 10000; i++) {
       let pool = [...activePlayers].sort(() => Math.random() - 0.5);
       let currentTeams = Array.from({ length: numTeams }, () => []);
 
@@ -637,7 +637,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           skill += p.rating || 3;
           if (p.gender === "F") women++;
           if (p.isSpecial) specs++;
-          if (p.rating >= 4) stars++;
+          // AQUI: Apenas nota 5 é considerado "Craque Supremo" para separação obrigatória
+          if (p.rating >= 5) stars++;
         });
         totalSkills.push(skill);
         starCounts.push(stars);
@@ -650,11 +651,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       const genderDiff = Math.max(...womenCounts) - Math.min(...womenCounts);
       const specDiff = Math.max(...specCounts) - Math.min(...specCounts);
 
-      // FÓRMULA DE PENALIZAÇÃO RECALIBRADA:
-      // O equilíbrio de pontos totais (skillDiff) agora pesa muito mais (x100)
-      // para evitar que um time fique com nota 25 e outro com 13.
+      // FÓRMULA DE PENALIZAÇÃO EXTREMA:
+      // Se um time tiver 2 craques nota 5 e outro tiver 0, a penalização é de 1 MILHÃO.
+      // Isso obriga o sistema a nunca escolher essa opção se houver outra melhor.
       const penalty =
-        skillDiff * 100 + starsDiff * 200 + genderDiff * 40 + specDiff * 80;
+        skillDiff * 500 +
+        starsDiff * 1000000 +
+        genderDiff * 100 +
+        specDiff * 200;
 
       if (penalty < minPenalty) {
         minPenalty = penalty;
@@ -662,7 +666,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         bestLeftovers = pool;
       }
 
-      // Se encontrarmos um equilíbrio perfeito (zero de diferença), paramos logo.
       if (penalty === 0) break;
     }
 
@@ -816,7 +819,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           >
             Sortear Equipas
           </h2>
-          <p className="text-xs text-slate-400 font-bold uppercase mb-8 tracking-widest italic">
+          <p className="text-xs text-slate-400 font-bold uppercase mb-8 italic">
             {activePlayers.length} atletas selecionados
           </p>
           <div
@@ -892,7 +895,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             ></div>
                             {p.name}
                           </div>
-                          {p.rating >= 4 && (
+                          {p.rating >= 5 && (
                             <Star
                               size={10}
                               className="fill-yellow-400 text-yellow-400"
@@ -1159,6 +1162,62 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
     });
   };
 
+  const updateFinanceSettings = async (mFee, sFee, cash) => {
+    await setDoc(
+      doc(
+        db,
+        "artifacts",
+        appId,
+        "public",
+        "data",
+        "peladas",
+        currentPelada.id.toString()
+      ),
+      {
+        ...currentPelada,
+        monthlyFee: parseFloat(mFee || 0),
+        sessionFee: parseFloat(sFee || 0),
+        currentCash: parseFloat(cash || 0),
+      }
+    );
+    setIsEditingFees(false);
+  };
+
+  const startNewMonth = async () => {
+    showConfirm("Reiniciar o mês financeiro?", async () => {
+      const promises = peladaPlayers.map((p) =>
+        setDoc(
+          doc(
+            db,
+            "artifacts",
+            appId,
+            "public",
+            "data",
+            "players",
+            p.id.toString()
+          ),
+          { ...p, hasPlayedThisMonth: false }
+        )
+      );
+      promises.push(
+        setDoc(
+          doc(
+            db,
+            "artifacts",
+            appId,
+            "public",
+            "data",
+            "peladas",
+            currentPelada.id.toString()
+          ),
+          { ...currentPelada, expenses: [] }
+        )
+      );
+      await Promise.all(promises);
+      setIsEditingFees(false);
+    });
+  };
+
   const handlePaymentConfirm = async () => {
     const amount = parseFloat(paymentModal.amount) || 0;
     const pUpdate = peladaPlayers.find((p) => p.id === paymentModal.player.id);
@@ -1274,6 +1333,65 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             <Settings size={18} />
           </button>
         </div>
+
+        {isEditingFees && (
+          <div className={`p-6 border-b animate-in fade-in ${theme.bgLight}`}>
+            <div className="grid grid-cols-3 gap-3 mb-4">
+              <div>
+                <label className="text-[8px] font-black uppercase">
+                  Mensal
+                </label>
+                <input
+                  type="number"
+                  id="editMonthly"
+                  className="w-full p-3 rounded-xl bg-white"
+                  defaultValue={currentPelada?.monthlyFee}
+                />
+              </div>
+              <div>
+                <label className="text-[8px] font-black uppercase">
+                  Avulso
+                </label>
+                <input
+                  type="number"
+                  id="editSession"
+                  className="w-full p-3 rounded-xl bg-white"
+                  defaultValue={currentPelada?.sessionFee}
+                />
+              </div>
+              <div>
+                <label className="text-[8px] font-black uppercase">Caixa</label>
+                <input
+                  type="number"
+                  id="editCash"
+                  className="w-full p-3 rounded-xl bg-white"
+                  defaultValue={currentPelada?.currentCash}
+                />
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() =>
+                  updateFinanceSettings(
+                    document.getElementById("editMonthly").value,
+                    document.getElementById("editSession").value,
+                    document.getElementById("editCash").value
+                  )
+                }
+                className={`flex-1 text-white py-3 rounded-xl font-black uppercase text-[10px] ${theme.bgSec}`}
+              >
+                Salvar
+              </button>
+              <button
+                onClick={startNewMonth}
+                className="flex-1 bg-orange-500 text-white py-3 rounded-xl font-black uppercase text-[10px]"
+              >
+                Virar Mês
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="divide-y divide-slate-100">
           {!showExpenses ? (
             financePlayersList.length === 0 ? (
@@ -1390,7 +1508,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
       </section>
 
       {paymentModal && paymentModal.isOpen && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center p-6 bg-slate-900/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[130] flex items-center justify-center p-6 bg-slate-900/80 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white w-full max-w-sm rounded-[2.5rem] shadow-2xl p-8">
             <h2
               className={`text-xl font-black italic uppercase mb-1 ${theme.textMain}`}
