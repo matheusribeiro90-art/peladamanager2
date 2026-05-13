@@ -530,8 +530,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             ? JSON.parse(am.generatedTeams)
             : am.generatedTeams || [];
         setGeneratedTeams(parsedTeams);
+        const parsedLeftovers =
+          typeof am.leftoverPlayers === "string"
+            ? JSON.parse(am.leftoverPlayers)
+            : am.leftoverPlayers || [];
+        setLeftoverPlayers(parsedLeftovers);
       } catch (e) {
         setGeneratedTeams([]);
+        setLeftoverPlayers([]);
       }
       setTeamWins(am.teamWins || {});
       setTeamMatches(am.teamMatches || {});
@@ -539,12 +545,15 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     } else {
       setIsMatchActive(false);
       setGeneratedTeams([]);
+      setLeftoverPlayers([]);
     }
   }, [currentPelada?.activeMatch]);
 
   const activePlayers = peladaPlayers.filter((p) => p.isPlayingToday !== false);
 
-  const syncMatchToCloud = async (wins, mtch, teams) => {
+  const syncMatchToCloud = async (wins, mtch, teams, leftovers) => {
+    const teamsToStore = teams || generatedTeams;
+    const leftoversToStore = leftovers || leftoverPlayers;
     try {
       await setDoc(
         doc(
@@ -559,7 +568,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         {
           ...currentPelada,
           activeMatch: {
-            generatedTeams: JSON.stringify(teams || generatedTeams),
+            generatedTeams: JSON.stringify(teamsToStore),
+            leftoverPlayers: JSON.stringify(leftoversToStore),
             teamWins: wins || teamWins,
             teamMatches: mtch || teamMatches,
             lastUpdate: Date.now(),
@@ -572,21 +582,22 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   };
 
   const generateTeams = () => {
-    if (activePlayers.length < playersPerTeam) {
-      showAlert(`Precisas de pelo menos ${playersPerTeam} atletas.`);
+    if (activePlayers.length < 2) {
+      showAlert(`Precisas de pelo menos 2 atletas.`);
       return;
     }
-    const numTeams = Math.floor(activePlayers.length / playersPerTeam);
+
     let bestTeams = [],
-      bestLeftovers = [],
       minPenalty = Infinity;
 
     // Aumentado para 15.000 sorteios para máxima precisão
     for (let i = 0; i < 15000; i++) {
       let pool = [...activePlayers].sort(() => Math.random() - 0.5);
-      let currentTeams = Array.from({ length: numTeams }, () => []);
-      for (let t = 0; t < numTeams; t++) {
-        currentTeams[t] = pool.splice(0, playersPerTeam);
+      let currentTeams = [];
+
+      // Agrupa TODOS os jogadores em times. O último time pode ficar incompleto.
+      while (pool.length > 0) {
+        currentTeams.push(pool.splice(0, playersPerTeam));
       }
 
       let totalSkills = [],
@@ -605,7 +616,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           if (p.gender === "F") women++;
           if (p.isSpecial) specs++;
         });
-        totalSkills.push(skill);
+
+        // NORMALIZAÇÃO: Para não desequilibrar a matemática quando um time tem menos jogadores
+        let normalizedSkill = (skill / team.length) * playersPerTeam;
+
+        totalSkills.push(normalizedSkill);
         starCounts.push(stars);
         womenCounts.push(women);
         specCounts.push(specs);
@@ -616,8 +631,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       const womenDiff = Math.max(...womenCounts) - Math.min(...womenCounts);
       const specDiff = Math.max(...specCounts) - Math.min(...specCounts);
 
-      // FÓRMULA DE PENALIZAÇÃO RECALIBRADA (PESO GIGANTE NO GÉNERO E CRAQUES)
-      // Prioridade: 1º Craques Supremos (x1.000.000) | 2º Mulheres (x500.000) | 3º Especiais (x100.000) | 4º Soma Notas (x500)
+      // Prioridade extrema para separação de Craques e Mulheres
       const penalty =
         starsDiff * 1000000 +
         womenDiff * 500000 +
@@ -627,14 +641,13 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       if (penalty < minPenalty) {
         minPenalty = penalty;
         bestTeams = currentTeams;
-        bestLeftovers = pool;
       }
 
       if (penalty === 0) break;
     }
 
     setGeneratedTeams(bestTeams);
-    setLeftoverPlayers(bestLeftovers);
+    setLeftoverPlayers([]); // Ninguém fica de fora!
     const initialWins = {},
       initialMatches = {};
     bestTeams.forEach((_, i) => {
@@ -848,9 +861,33 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   </div>
                 ))}
               </div>
+
+              {leftoverPlayers.length > 0 && (
+                <div className="bg-slate-50 p-6 rounded-[2rem] mb-8 border border-slate-100 text-left shadow-inner">
+                  <p className="text-[10px] font-black text-slate-400 uppercase mb-4 tracking-widest">
+                    De Fora / Próximos ({leftoverPlayers.length})
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {leftoverPlayers.map((p) => (
+                      <span
+                        key={p.id}
+                        className="text-[10px] font-bold px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 shadow-sm uppercase"
+                      >
+                        {String(p.name || "").split(" ")[0]}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <button
                 onClick={() => {
-                  syncMatchToCloud(teamWins, teamMatches, generatedTeams);
+                  syncMatchToCloud(
+                    teamWins,
+                    teamMatches,
+                    generatedTeams,
+                    leftoverPlayers
+                  );
                   setIsMatchActive(true);
                 }}
                 className="w-full bg-emerald-600 text-white py-5 rounded-3xl font-black uppercase italic shadow-xl flex items-center justify-center gap-3 text-xl active:scale-95 transition-all"
@@ -966,6 +1003,25 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               );
             })}
           </div>
+
+          {leftoverPlayers.length > 0 && (
+            <div className="bg-slate-50 p-4 rounded-[1.5rem] mb-6 border border-slate-100 shadow-inner text-center">
+              <p className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">
+                A Aguardar ({leftoverPlayers.length})
+              </p>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {leftoverPlayers.map((p) => (
+                  <span
+                    key={p.id}
+                    className="text-[8px] font-black px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-500 uppercase shadow-sm"
+                  >
+                    {String(p.name || "").split(" ")[0]}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
           <button
             onClick={() => {
               setConfirmedPlayers(activePlayers.map((p) => p.id));
