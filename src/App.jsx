@@ -1114,7 +1114,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 // COMPONENTE: FINANCEIRO
 // =========================================================================
 const FinanceTab = ({ currentPelada, peladaPlayers }) => {
-  const { db, appId, showConfirm, theme } = useContext(AppContext);
+  const { db, appId, showConfirm, theme, showAlert } = useContext(AppContext);
   const [showExpenses, setShowExpenses] = useState(false);
   const [isEditingFees, setIsEditingFees] = useState(false);
   const [newExpense, setNewExpense] = useState({ description: "", value: "" });
@@ -1133,6 +1133,27 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
     );
     return { cash, out, pending };
   }, [peladaPlayers, currentPelada]);
+
+  const updateFees = async (m, s, c) => {
+    await setDoc(
+      doc(
+        db,
+        "artifacts",
+        appId,
+        "public",
+        "data",
+        "peladas",
+        currentPelada.id.toString()
+      ),
+      {
+        ...currentPelada,
+        monthlyFee: Number(m || 0),
+        sessionFee: Number(s || 0),
+        currentCash: Number(c || 0),
+      }
+    );
+    setIsEditingFees(false);
+  };
 
   const handlePayment = async () => {
     const amt = Number(paymentModal.amount) || 0;
@@ -1385,8 +1406,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                       <h3 className="font-black text-sm uppercase italic text-slate-800">
                         {String(player.name || "")}
                       </h3>
-                      <p className="text-[9px] font-black opacity-50 uppercase">
-                        DÍVIDA: R$ {Number(player.debt || 0).toFixed(2)}
+                      <p className="text-[9px] font-black opacity-50 uppercase tracking-widest">
+                        {String(player.type || "mensalista")} • DÍVIDA: R${" "}
+                        {Number(player.debt || 0).toFixed(2)}
                       </p>
                     </div>
                   </div>
@@ -1399,7 +1421,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                         mode: "pay",
                       })
                     }
-                    className={`px-5 py-2 rounded-2xl text-[10px] font-black ${theme.bgMain} text-white shadow-md`}
+                    className={`px-5 py-2 rounded-2xl text-[10px] font-black ${theme.bgMain} text-white shadow-md active:scale-95 transition-transform`}
                   >
                     GERIR
                   </button>
@@ -1407,11 +1429,11 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               ))
           ) : (
             <div className="p-6">
-              <div className="flex gap-2 mb-6">
+              <div className="flex flex-col sm:flex-row gap-2 mb-6">
                 <input
                   type="text"
                   placeholder="Gasto"
-                  className="flex-1 p-3 bg-slate-50 rounded-xl"
+                  className="w-full sm:flex-1 p-3 bg-slate-50 rounded-xl outline-none font-medium border border-transparent focus:border-red-200 transition-all"
                   value={newExpense.description}
                   onChange={(e) =>
                     setNewExpense({
@@ -1420,86 +1442,90 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                     })
                   }
                 />
-                <input
-                  type="number"
-                  placeholder="R$"
-                  className="w-24 p-3 bg-slate-50 rounded-xl font-black"
-                  value={newExpense.value}
-                  onChange={(e) =>
-                    setNewExpense({ ...newExpense, value: e.target.value })
-                  }
-                />
-                <button
-                  onClick={async () => {
-                    if (!newExpense.description || !newExpense.value) return;
-                    await setDoc(
-                      doc(
-                        db,
-                        "artifacts",
-                        appId,
-                        "public",
-                        "data",
-                        "peladas",
-                        currentPelada.id.toString()
-                      ),
-                      {
-                        ...currentPelada,
-                        expenses: [
-                          ...(currentPelada.expenses || []),
-                          {
-                            id: Date.now(),
-                            description: String(newExpense.description),
-                            value: Number(newExpense.value),
-                          },
-                        ],
-                      }
-                    );
-                    setNewExpense({ description: "", value: "" });
-                  }}
-                  className="bg-red-500 text-white p-3 rounded-xl shadow-lg"
-                >
-                  <Plus />
-                </button>
-              </div>
-              {currentPelada.expenses?.map((exp) => (
-                <div
-                  key={exp.id}
-                  className="flex justify-between items-center p-4 bg-white rounded-2xl border border-slate-100 mb-2"
-                >
-                  <p className="font-black text-slate-700 italic text-xs uppercase">
-                    {String(exp.description || "")}
-                  </p>
-                  <div className="flex items-center gap-4">
-                    <span className="font-black text-red-600">
-                      R$ {Number(exp.value || 0).toFixed(2)}
-                    </span>
-                    <button
-                      onClick={() =>
-                        showConfirm("Eliminar despesa?", async () => {
-                          const ne = currentPelada.expenses.filter(
-                            (x) => x.id !== exp.id
-                          );
-                          await setDoc(
-                            doc(
-                              db,
-                              "artifacts",
-                              appId,
-                              "public",
-                              "data",
-                              "peladas",
-                              currentPelada.id.toString()
-                            ),
-                            { ...currentPelada, expenses: ne }
-                          );
-                        })
-                      }
-                      className="text-slate-300 hover:text-red-500"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
+                <div className="flex gap-2 w-full sm:w-auto">
+                  <input
+                    type="number"
+                    placeholder="R$"
+                    className="flex-1 sm:w-24 p-3 bg-slate-50 rounded-xl outline-none font-black border border-transparent focus:border-red-200 transition-all"
+                    value={newExpense.value}
+                    onChange={(e) =>
+                      setNewExpense({ ...newExpense, value: e.target.value })
+                    }
+                  />
+                  <button
+                    onClick={async () => {
+                      if (!newExpense.description || !newExpense.value) return;
+                      await setDoc(
+                        doc(
+                          db,
+                          "artifacts",
+                          appId,
+                          "public",
+                          "data",
+                          "peladas",
+                          currentPelada.id.toString()
+                        ),
+                        {
+                          ...currentPelada,
+                          expenses: [
+                            ...(currentPelada.expenses || []),
+                            {
+                              id: Date.now(),
+                              description: String(newExpense.description),
+                              value: Number(newExpense.value),
+                            },
+                          ],
+                        }
+                      );
+                      setNewExpense({ description: "", value: "" });
+                    }}
+                    className="bg-red-500 text-white p-3 px-5 rounded-xl shadow-lg active:scale-90 transition-transform"
+                  >
+                    <Plus />
+                  </button>
                 </div>
-              ))}
+              </div>
+              <div className="space-y-3">
+                {(currentPelada.expenses || []).map((exp) => (
+                  <div
+                    key={exp.id}
+                    className="flex justify-between items-center p-4 bg-white rounded-2xl border border-slate-100 shadow-sm animate-in slide-in-from-right-4 duration-300"
+                  >
+                    <p className="font-black text-slate-700 italic text-xs uppercase">
+                      {String(exp.description || "")}
+                    </p>
+                    <div className="flex items-center gap-4">
+                      <span className="font-black text-red-600 italic">
+                        R$ {Number(exp.value || 0).toFixed(2)}
+                      </span>
+                      <button
+                        onClick={() =>
+                          showConfirm("Eliminar despesa?", async () => {
+                            const ne = currentPelada.expenses.filter(
+                              (x) => x.id !== exp.id
+                            );
+                            await setDoc(
+                              doc(
+                                db,
+                                "artifacts",
+                                appId,
+                                "public",
+                                "data",
+                                "peladas",
+                                currentPelada.id.toString()
+                              ),
+                              { ...currentPelada, expenses: ne }
+                            );
+                          })
+                        }
+                        className="text-slate-300 hover:text-red-500 transition-colors"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -1541,12 +1567,13 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               onChange={(e) =>
                 setPaymentModal({ ...paymentModal, amount: e.target.value })
               }
+              placeholder="0.00"
             />
             <button
               onClick={handlePayment}
               className={`w-full py-4 rounded-2xl text-white font-black uppercase italic shadow-lg active:scale-95 transition-all ${theme.bgMain}`}
             >
-              Confirmar
+              Confirmar Operação
             </button>
             <button
               onClick={() => setPaymentModal(null)}
@@ -1702,7 +1729,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                 </span>
               </div>
               <span className="text-[8px] font-black uppercase bg-white/20 px-3 py-1 rounded-full">
-                {(item.confirmedIds || []).length} Atletas
+                {(item.confirmedIds || []).length} Craques
               </span>
             </div>
             <div className="p-6 flex justify-around bg-slate-50/50">
@@ -1852,7 +1879,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                 </span>
                 <button
                   onClick={copyInvite}
-                  className={`p-3 rounded-lg transition-colors ${theme.bgLight} ${theme.textSec}`}
+                  className={`p-3 rounded-lg transition-colors ${theme.bgLight} ${theme.textSec} hover:bg-slate-100`}
                 >
                   <Copy size={18} />
                 </button>
@@ -2323,7 +2350,7 @@ export default function App() {
               <h3
                 className={`font-black uppercase italic mb-4 ${theme.textMain}`}
               >
-                Código de Convite
+                Entrar com Código
               </h3>
               <div className="flex gap-2 w-full">
                 <input
