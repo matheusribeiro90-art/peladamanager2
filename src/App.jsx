@@ -24,10 +24,6 @@ import {
   Pencil,
   X,
   Crown,
-  Eye,
-  EyeOff,
-  UserCheck,
-  History,
   Play,
   CheckSquare,
   Square,
@@ -37,12 +33,13 @@ import {
   Circle,
   AlertTriangle,
   Loader2,
-  Lock,
   Share2,
   Copy,
   LogIn,
   RotateCcw,
   ArrowLeftRight,
+  Swords,
+  History as HistoryIcon,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -506,11 +503,10 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: EQUIPAS E SORTEIO
+// COMPONENTE: EQUIPAS E SORTEIO PRO (NOVA LÓGICA DE PARTIDAS)
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
-  const { db, appId, showAlert, showConfirm, theme, showRatings } =
-    useContext(AppContext);
+  const { db, appId, showAlert, showConfirm, theme } = useContext(AppContext);
   const [playersPerTeam, setPlayersPerTeam] = useState(6);
   const [generatedTeams, setGeneratedTeams] = useState([]);
   const [teamWins, setTeamWins] = useState({});
@@ -523,40 +519,35 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [selectedForSwap, setSelectedForSwap] = useState(null);
   const [swapHistory, setSwapHistory] = useState([]);
 
+  // NOVO: Controle da partida atual
+  const [currentMatch, setCurrentMatch] = useState({ t1: "", t2: "" });
+
   useEffect(() => {
     if (currentPelada?.activeMatch) {
       const am = currentPelada.activeMatch;
       try {
-        const parsedTeams =
-          typeof am.generatedTeams === "string"
-            ? JSON.parse(am.generatedTeams)
-            : am.generatedTeams || [];
-        setGeneratedTeams(parsedTeams);
-        const parsedLeftovers =
-          typeof am.leftoverPlayers === "string"
-            ? JSON.parse(am.leftoverPlayers)
-            : am.leftoverPlayers || [];
-        setLeftoverPlayers(parsedLeftovers);
+        setGeneratedTeams(JSON.parse(am.generatedTeams || "[]"));
+        setLeftoverPlayers(JSON.parse(am.leftoverPlayers || "[]"));
       } catch (e) {
         setGeneratedTeams([]);
         setLeftoverPlayers([]);
       }
       setTeamWins(am.teamWins || {});
       setTeamMatches(am.teamMatches || {});
+      setCurrentMatch(am.currentMatch || { t1: "", t2: "" });
       setIsMatchActive(true);
     } else {
       setIsMatchActive(false);
       setGeneratedTeams([]);
       setLeftoverPlayers([]);
       setSwapHistory([]);
+      setCurrentMatch({ t1: "", t2: "" });
     }
   }, [currentPelada?.activeMatch]);
 
   const activePlayers = peladaPlayers.filter((p) => p.isPlayingToday !== false);
 
-  const syncMatchToCloud = async (wins, mtch, teams, leftovers) => {
-    const teamsToStore = teams || generatedTeams;
-    const leftoversToStore = leftovers || leftoverPlayers;
+  const syncMatchToCloud = async (wins, mtch, teams, leftovers, cMatch) => {
     try {
       await setDoc(
         doc(
@@ -571,10 +562,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         {
           ...currentPelada,
           activeMatch: {
-            generatedTeams: JSON.stringify(teamsToStore),
-            leftoverPlayers: JSON.stringify(leftoversToStore),
+            generatedTeams: JSON.stringify(teams || generatedTeams),
+            leftoverPlayers: JSON.stringify(leftovers || leftoverPlayers),
             teamWins: wins || teamWins,
             teamMatches: mtch || teamMatches,
+            currentMatch: cMatch || currentMatch,
             lastUpdate: Date.now(),
           },
         }
@@ -586,7 +578,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
   const generateTeams = () => {
     if (activePlayers.length < 2) {
-      showAlert(`Precisas de pelo menos 2 atletas.`);
+      showAlert(`Mínimo de 2 atletas.`);
       return;
     }
 
@@ -619,7 +611,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         });
 
         let normalizedSkill = (skill / team.length) * playersPerTeam;
-
         totalSkills.push(normalizedSkill);
         starCounts.push(stars);
         womenCounts.push(women);
@@ -641,7 +632,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         minPenalty = penalty;
         bestTeams = currentTeams;
       }
-
       if (penalty === 0) break;
     }
 
@@ -657,6 +647,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setTeamMatches(initialMatches);
     setSelectedForSwap(null);
     setSwapHistory([]);
+    setCurrentMatch({ t1: "", t2: "" });
   };
 
   const handleSwapPlayer = (tIdx, pIdx) => {
@@ -668,12 +659,10 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         setSelectedForSwap(null);
         return;
       }
-
       setSwapHistory([
         ...swapHistory,
         JSON.parse(JSON.stringify(generatedTeams)),
       ]);
-
       const newTeams = [...generatedTeams];
       const pA = newTeams[selectedForSwap.tIdx][selectedForSwap.pIdx];
       const pB = newTeams[tIdx][pIdx];
@@ -690,6 +679,30 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setGeneratedTeams(previousState);
     setSwapHistory(swapHistory.slice(0, -1));
     setSelectedForSwap(null);
+  };
+
+  // NOVA: Gravar resultado de uma partida específica
+  const handleMatchResult = (winnerIdx, isDraw = false) => {
+    const t1 = currentMatch.t1;
+    const t2 = currentMatch.t2;
+
+    const newWins = { ...teamWins };
+    const newMatches = { ...teamMatches };
+
+    // Adiciona partida pros dois
+    newMatches[t1] = (newMatches[t1] || 0) + 1;
+    newMatches[t2] = (newMatches[t2] || 0) + 1;
+
+    // Adiciona vitória pro vencedor
+    if (!isDraw && winnerIdx !== null) {
+      newWins[winnerIdx] = (newWins[winnerIdx] || 0) + 1;
+    }
+
+    setTeamWins(newWins);
+    setTeamMatches(newMatches);
+    setCurrentMatch({ t1: "", t2: "" }); // Prepara pra próxima
+
+    syncMatchToCloud(newWins, newMatches, null, null, { t1: "", t2: "" });
   };
 
   const finishMatch = async () => {
@@ -722,6 +735,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         }
       ),
     ];
+
     peladaPlayers.forEach((p) => {
       if (confirmedPlayers.includes(p.id)) {
         let nWins = Number(p.wins || 0),
@@ -762,93 +776,96 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         );
       }
     });
+
     await Promise.all(promises);
     setPresenceConfirmMode(false);
     setActiveTab("historico");
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {!isMatchActive ? (
-        <section className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-200 text-center mt-4">
-          <h2
-            className={`text-xl font-black italic uppercase mb-1 ${theme.textMain}`}
-          >
-            Equipas
-          </h2>
-          <p className="text-[10px] text-slate-400 font-bold uppercase mb-6 italic">
-            {activePlayers.length} atletas selecionados
-          </p>
+        <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200 mt-4">
+          <div className="flex justify-between items-center mb-4">
+            <h2
+              className={`text-lg font-black italic uppercase ${theme.textMain}`}
+            >
+              Equipas
+            </h2>
+            <p className="text-[10px] text-slate-400 font-bold uppercase italic">
+              {activePlayers.length} inscritos
+            </p>
+          </div>
 
           <div
-            className={`p-4 rounded-[1.5rem] flex flex-col md:flex-row items-center justify-center gap-4 mb-6 border shadow-inner ${theme.bgLight} ${theme.borderLight}`}
+            className={`p-4 rounded-[1.5rem] flex flex-col md:flex-row items-center justify-between gap-4 mb-4 border shadow-inner ${theme.bgLight} ${theme.borderLight}`}
           >
-            <div className="flex flex-col items-center">
-              <span className="text-[9px] font-black uppercase mb-1 opacity-50">
-                Por Equipa
+            <div className="flex items-center gap-3">
+              <span className="text-[9px] font-black uppercase opacity-60">
+                Jogadores:
               </span>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() =>
-                    setPlayersPerTeam(Math.max(2, playersPerTeam - 1))
-                  }
-                  className={`w-8 h-8 rounded-full bg-white font-black shadow-sm ${theme.textSec}`}
-                >
-                  -
-                </button>
-                <span className={`text-2xl font-black w-8 ${theme.textMain}`}>
-                  {playersPerTeam}
-                </span>
-                <button
-                  onClick={() =>
-                    setPlayersPerTeam(Math.min(12, playersPerTeam + 1))
-                  }
-                  className={`w-8 h-8 rounded-full bg-white font-black shadow-sm ${theme.textSec}`}
-                >
-                  +
-                </button>
-              </div>
+              <button
+                onClick={() =>
+                  setPlayersPerTeam(Math.max(2, playersPerTeam - 1))
+                }
+                className={`w-6 h-6 flex items-center justify-center rounded-full bg-white font-black shadow-sm ${theme.textSec}`}
+              >
+                -
+              </button>
+              <span
+                className={`text-xl font-black w-6 text-center ${theme.textMain}`}
+              >
+                {playersPerTeam}
+              </span>
+              <button
+                onClick={() =>
+                  setPlayersPerTeam(Math.min(12, playersPerTeam + 1))
+                }
+                className={`w-6 h-6 flex items-center justify-center rounded-full bg-white font-black shadow-sm ${theme.textSec}`}
+              >
+                +
+              </button>
             </div>
             <button
               onClick={generateTeams}
-              className={`text-white px-8 py-3 rounded-xl font-black uppercase italic shadow-xl active:scale-95 transition-all flex items-center gap-2 ${theme.bgMain}`}
+              className={`w-full md:w-auto text-white px-6 py-2.5 rounded-xl font-black uppercase italic shadow-lg active:scale-95 transition-all flex justify-center items-center gap-2 ${theme.bgMain}`}
             >
-              <Shuffle size={18} /> Sortear
+              <Shuffle size={14} /> Sortear
             </button>
           </div>
 
           {generatedTeams.length > 0 && (
             <div className="animate-in fade-in duration-500">
-              <div className="flex items-center justify-between mb-4 px-1">
-                <p className="text-[9px] font-black text-indigo-500 uppercase flex items-center gap-1.5">
-                  <ArrowLeftRight size={12} /> Toca para trocar
+              <div className="flex justify-between items-center mb-2 px-1">
+                <p className="text-[9px] font-black text-indigo-500 uppercase flex items-center gap-1">
+                  <ArrowLeftRight size={10} /> Toque duplo para trocar
                 </p>
                 {swapHistory.length > 0 && (
                   <button
                     onClick={undoLastSwap}
-                    className="text-[9px] font-black text-slate-600 uppercase flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-2 py-1.5 rounded-lg active:scale-95 transition-all shadow-sm"
+                    className="text-[9px] font-black text-slate-600 uppercase flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg active:scale-95"
                   >
                     <RotateCcw size={10} /> Desfazer
                   </button>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-left mb-6">
+              <div className="grid grid-cols-2 gap-2 text-left mb-6">
                 {generatedTeams.map((team, tIdx) => (
                   <div
                     key={tIdx}
-                    className={`bg-white border-2 rounded-2xl overflow-hidden shadow-sm ${theme.borderLight}`}
+                    className={`bg-white border-2 rounded-xl overflow-hidden shadow-sm ${theme.borderLight}`}
                   >
                     <div
-                      className={`p-2 px-3 flex justify-between items-center text-white font-black italic text-[10px] ${theme.bgMain}`}
+                      className={`p-1.5 px-2 flex justify-between items-center text-white font-black italic text-[9px] ${theme.bgMain}`}
                     >
-                      <span>Equipa {tIdx + 1}</span>
-                      <span className="bg-white/20 px-2 py-0.5 rounded-full">
-                        Score:{" "}
+                      <span>Eq. {tIdx + 1}</span>
+                      <span className="bg-white/20 px-1.5 py-0.5 rounded-full">
+                        Nota:{" "}
                         {team.reduce((a, b) => a + Number(b.rating || 0), 0)}
                       </span>
                     </div>
-                    <div className="p-2 space-y-1">
+                    <div className="p-1.5 space-y-1">
                       {team.map((p, pIdx) => {
                         const isSel =
                           selectedForSwap?.tIdx === tIdx &&
@@ -857,28 +874,19 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                           <button
                             key={p.id}
                             onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                            className={`w-full flex items-center justify-between p-1.5 px-2 rounded-lg transition-all border ${
+                            className={`w-full flex items-center justify-between p-1 px-1.5 rounded transition-all border ${
                               isSel
                                 ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
-                                : "bg-slate-50/50 border-transparent hover:border-slate-200"
+                                : "bg-slate-50/50 border-transparent"
                             }`}
                           >
-                            <div className="flex items-center gap-2 text-[10px] font-bold text-slate-700 uppercase italic">
-                              <div
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  p.gender === "F"
-                                    ? "bg-pink-400"
-                                    : "bg-blue-400"
-                                }`}
-                              ></div>
-                              <span className="truncate">
-                                {String(p.name || "")}
-                              </span>
-                            </div>
+                            <span className="text-[9px] font-bold text-slate-700 uppercase italic truncate">
+                              {String(p.name || "").split(" ")[0]}
+                            </span>
                             {p.rating >= 5 && (
                               <Star
-                                size={10}
-                                className="fill-yellow-400 text-yellow-400 min-w-[10px]"
+                                size={8}
+                                className="fill-yellow-400 text-yellow-400 min-w-[8px]"
                               />
                             )}
                           </button>
@@ -889,178 +897,159 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 ))}
               </div>
 
-              {leftoverPlayers.length > 0 && (
-                <div className="bg-slate-50 p-3 rounded-2xl mb-6 border border-slate-100 text-left shadow-inner">
-                  <p className="text-[9px] font-black text-slate-400 uppercase mb-2 tracking-widest">
-                    A Aguardar ({leftoverPlayers.length})
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {leftoverPlayers.map((p) => (
-                      <span
-                        key={p.id}
-                        className="text-[9px] font-bold px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 shadow-sm uppercase"
-                      >
-                        {String(p.name || "").split(" ")[0]}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               <button
                 onClick={() => {
                   syncMatchToCloud(
                     teamWins,
                     teamMatches,
                     generatedTeams,
-                    leftoverPlayers
+                    leftoverPlayers,
+                    currentMatch
                   );
                   setIsMatchActive(true);
                 }}
-                className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-3 text-lg active:scale-95 transition-all"
+                className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-lg active:scale-95 transition-all"
               >
-                <Play size={20} /> Iniciar Pelada
+                <Play size={18} /> Iniciar Pelada
               </button>
             </div>
           )}
         </section>
       ) : (
-        <section
-          className={`bg-white p-3 md:p-6 rounded-[2rem] shadow-sm border mt-4 text-center ${theme.borderMain}`}
-        >
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse shadow-[0_0_8px_red]"></div>
-            <span className="text-[9px] font-black uppercase italic text-red-500">
-              Gravando ☁️
-            </span>
-          </div>
+        <div className="space-y-4 animate-in slide-in-from-bottom-4">
+          {/* PAINEL DE NOVA PARTIDA (CONTROLE MANUAL) */}
+          <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
+            <h3 className="font-black text-sm uppercase text-slate-800 mb-4 flex items-center gap-2">
+              <Swords size={16} className={theme.textMain} /> Próxima Partida
+            </h3>
 
-          <div className="grid grid-cols-2 gap-2 mb-6">
-            {generatedTeams.map((team, idx) => {
-              const wins = Number(teamWins[idx] || 0),
-                matches = Number(teamMatches[idx] || 0);
-              return (
-                <div
-                  key={idx}
-                  className={`p-2 rounded-2xl border flex flex-col items-center overflow-hidden ${theme.bgLight} ${theme.borderLight}`}
-                >
-                  <span className="text-[9px] font-black uppercase mb-2 opacity-60 italic">
-                    Eq. {idx + 1}
-                  </span>
+            <div className="flex items-center gap-2 mb-4">
+              <select
+                value={currentMatch.t1}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setCurrentMatch((p) => ({ ...p, t1: v }));
+                  syncMatchToCloud(null, null, null, null, {
+                    ...currentMatch,
+                    t1: v,
+                  });
+                }}
+                className="flex-1 p-3 bg-slate-100 rounded-xl font-black text-xs uppercase outline-none focus:ring-2 focus:ring-indigo-400"
+              >
+                <option value="">Selecione...</option>
+                {generatedTeams.map((t, i) => (
+                  <option key={i} value={i}>
+                    Equipa {i + 1}
+                  </option>
+                ))}
+              </select>
+              <span className="font-black text-slate-300 text-lg">X</span>
+              <select
+                value={currentMatch.t2}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setCurrentMatch((p) => ({ ...p, t2: v }));
+                  syncMatchToCloud(null, null, null, null, {
+                    ...currentMatch,
+                    t2: v,
+                  });
+                }}
+                className="flex-1 p-3 bg-slate-100 rounded-xl font-black text-xs uppercase outline-none focus:ring-2 focus:ring-indigo-400"
+              >
+                <option value="">Selecione...</option>
+                {generatedTeams.map((t, i) => (
+                  <option key={i} value={i}>
+                    Equipa {i + 1}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                  <div className="w-full flex flex-col gap-1.5 mb-3">
-                    <div className="flex justify-between items-center bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
-                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">
-                        Vit.
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => {
-                            const nw = {
-                              ...teamWins,
-                              [idx]: Math.max(0, wins - 1),
-                            };
-                            setTeamWins(nw);
-                            syncMatchToCloud(nw, teamMatches);
-                          }}
-                          className="w-6 h-6 bg-slate-50 hover:bg-slate-100 rounded-md font-black text-slate-500 active:scale-90 transition-transform"
-                        >
-                          -
-                        </button>
-                        <span
-                          className={`text-lg font-black italic w-5 text-center leading-none ${theme.textMain}`}
-                        >
-                          {wins}
-                        </span>
-                        <button
-                          onClick={() => {
-                            const nw = { ...teamWins, [idx]: wins + 1 };
-                            setTeamWins(nw);
-                            syncMatchToCloud(nw, teamMatches);
-                          }}
-                          className="w-6 h-6 bg-slate-50 hover:bg-slate-100 rounded-md font-black text-slate-500 active:scale-90 transition-transform"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
-                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">
-                        Part.
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => {
-                            const nm = {
-                              ...teamMatches,
-                              [idx]: Math.max(0, matches - 1),
-                            };
-                            setTeamMatches(nm);
-                            syncMatchToCloud(teamWins, nm);
-                          }}
-                          className="w-6 h-6 bg-slate-50 hover:bg-slate-100 rounded-md font-black text-slate-500 active:scale-90 transition-transform"
-                        >
-                          -
-                        </button>
-                        <span className="text-lg font-black text-slate-700 italic w-5 text-center leading-none">
-                          {matches}
-                        </span>
-                        <button
-                          onClick={() => {
-                            const nm = { ...teamMatches, [idx]: matches + 1 };
-                            setTeamMatches(nm);
-                            syncMatchToCloud(teamWins, nm);
-                          }}
-                          className="w-6 h-6 bg-slate-50 hover:bg-slate-100 rounded-md font-black text-slate-500 active:scale-90 transition-transform"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="w-full pt-2 border-t border-slate-200/50 flex flex-wrap justify-center gap-0.5">
-                    {(team || []).map((p) => (
-                      <span
-                        key={p.id}
-                        className="text-[7px] font-black px-1.5 py-0.5 rounded bg-white border border-slate-100 text-slate-500 uppercase shadow-sm max-w-[50px] truncate"
-                      >
-                        {String(p.name || "").split(" ")[0]}
-                      </span>
-                    ))}
+            {currentMatch.t1 !== "" &&
+              currentMatch.t2 !== "" &&
+              currentMatch.t1 !== currentMatch.t2 && (
+                <div className="animate-in zoom-in-95 duration-200 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <p className="text-[10px] font-black text-slate-400 uppercase text-center mb-3 tracking-widest">
+                    Resultado da Partida
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      onClick={() => handleMatchResult(currentMatch.t1, false)}
+                      className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
+                    >
+                      Venceu Eq.{Number(currentMatch.t1) + 1}
+                    </button>
+                    <button
+                      onClick={() => handleMatchResult(null, true)}
+                      className="py-3 bg-slate-300 text-slate-700 rounded-lg font-black text-[10px] uppercase shadow-sm active:scale-95 transition-transform"
+                    >
+                      Empate
+                    </button>
+                    <button
+                      onClick={() => handleMatchResult(currentMatch.t2, false)}
+                      className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
+                    >
+                      Venceu Eq.{Number(currentMatch.t2) + 1}
+                    </button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              )}
+          </section>
 
-          {leftoverPlayers.length > 0 && (
-            <div className="bg-slate-50 p-2 rounded-xl mb-4 border border-slate-100 shadow-inner text-center">
-              <div className="flex flex-wrap justify-center gap-1">
-                {leftoverPlayers.map((p) => (
-                  <span
-                    key={p.id}
-                    className="text-[7px] font-black px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-400 uppercase"
-                  >
-                    {String(p.name || "").split(" ")[0]}
-                  </span>
-                ))}
-              </div>
+          {/* PLACAR GERAL AUTOMÁTICO */}
+          <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
+            <h3 className="font-black text-sm uppercase text-slate-800 mb-4 flex items-center gap-2">
+              <Trophy size={16} className="text-yellow-500" /> Tabela Geral
+            </h3>
+            <div className="space-y-2">
+              {generatedTeams.map((team, idx) => (
+                <div
+                  key={idx}
+                  className="flex justify-between items-center p-3 bg-slate-50 rounded-xl border border-slate-100"
+                >
+                  <div className="flex flex-col">
+                    <span className="font-black text-xs uppercase text-slate-700 italic">
+                      Equipa {idx + 1}
+                    </span>
+                    <span className="text-[8px] font-bold text-slate-400 mt-1 uppercase max-w-[120px] truncate">
+                      {team.map((p) => String(p.name).split(" ")[0]).join(", ")}
+                    </span>
+                  </div>
+                  <div className="flex gap-4 text-center">
+                    <div>
+                      <span className="block text-[8px] font-black uppercase text-slate-400">
+                        Partidas
+                      </span>
+                      <span className="text-sm font-black text-slate-700">
+                        {teamMatches[idx] || 0}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[8px] font-black uppercase text-emerald-400">
+                        Vitórias
+                      </span>
+                      <span className="text-sm font-black text-emerald-600">
+                        {teamWins[idx] || 0}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
-          )}
+          </section>
 
           <button
             onClick={() => {
               setConfirmedPlayers(activePlayers.map((p) => p.id));
               setPresenceConfirmMode(true);
             }}
-            className="w-full bg-slate-800 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
+            className="w-full bg-slate-800 text-white py-5 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
           >
-            <CheckCircle2 size={18} /> Finalizar Pelada
+            <CheckCircle2 size={18} /> Encerrar Pelada e Salvar
           </button>
           <button
             onClick={() =>
-              showConfirm("Eliminar partida atual?", async () => {
+              showConfirm("Cancelar e perder este placar?", async () => {
                 await setDoc(
                   doc(
                     db,
@@ -1075,12 +1064,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 );
               })
             }
-            className="mt-4 text-[9px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors"
+            className="w-full mt-2 py-3 text-[10px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors"
           >
             Cancelar Tudo
           </button>
-        </section>
+        </div>
       )}
+
+      {/* Modal de Finalizar (Continua Igual) */}
       {presenceConfirmMode && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-slate-900/80 backdrop-blur-md animate-in fade-in">
           <div className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl p-8 overflow-y-auto max-h-[85vh]">
@@ -1716,7 +1707,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
         <h2 className="text-xl font-black italic uppercase tracking-tighter text-slate-800">
           Sessões Passadas
         </h2>
-        <History className="text-slate-200" />
+        <HistoryIcon className="text-slate-200" />
       </div>
       {currentPelada.history?.length === 0 ? (
         <div className="py-24 text-center text-slate-300 font-black uppercase italic tracking-widest">
@@ -1876,7 +1867,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                 <X size={20} />
               </button>
             </div>
-            <div className="bg-slate-50 p-6 rounded-[2rem] text-center mb-6 border border-slate-100 shadow-inner">
+            <div className="bg-slate-50 p-6 rounded-[2rem] text-center mb-6 shadow-inner border border-slate-100">
               <p className="text-[10px] font-black uppercase mb-2 text-slate-400 tracking-widest">
                 Código de Convite
               </p>
@@ -2001,9 +1992,9 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
           { id: "times", icon: Shuffle },
           { id: "financeiro", icon: DollarSign },
           { id: "ranking", icon: Trophy },
-          { id: "historico", icon: History },
+          { id: "historico", icon: HistoryIcon },
         ].map((tab) => {
-          const IconComp = tab.icon;
+          const IconComponent = tab.icon;
           return (
             <button
               key={tab.id}
@@ -2014,7 +2005,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                   : "text-slate-400 hover:text-slate-600"
               }`}
             >
-              <IconComp size={22} />
+              <IconComponent size={22} />
             </button>
           );
         })}
@@ -2092,11 +2083,13 @@ export default function App() {
     if (!user) return;
     const pld = onSnapshot(
       collection(db, "artifacts", appId, "public", "data", "peladas"),
-      (s) => setAllPeladas(s.docs.map((d) => d.data()))
+      (s) => setAllPeladas(s.docs.map((d) => d.data())),
+      (err) => console.error(err)
     );
     const ply = onSnapshot(
       collection(db, "artifacts", appId, "public", "data", "players"),
-      (s) => setPlayers(s.docs.map((d) => d.data()))
+      (s) => setPlayers(s.docs.map((d) => d.data())),
+      (err) => console.error(err)
     );
     return () => {
       pld();
@@ -2113,7 +2106,7 @@ export default function App() {
       try {
         await createUserWithEmailAndPassword(auth, email, password);
       } catch {
-        setAuthError("Dados inválidos. Verifique e tente de novo.");
+        setAuthError("Acesso negado. Tente novamente.");
       }
     }
   };
@@ -2135,7 +2128,7 @@ export default function App() {
             size={56}
             className="text-yellow-400 mx-auto mb-4 animate-bounce"
           />
-          <h1 className="text-2xl font-black uppercase italic mb-8 tracking-tighter text-slate-800 text-center">
+          <h1 className="text-2xl font-black uppercase italic mb-8 tracking-tighter text-slate-800">
             Pelada Manager
           </h1>
           {authError && (
@@ -2167,14 +2160,14 @@ export default function App() {
           <button
             onClick={() => {
               if (!email)
-                return setAuthError("Insira o e-mail acima primeiro.");
+                return setAuthError("Digita o e-mail acima primeiro.");
               sendPasswordResetEmail(auth, email);
               setAlertModal({
                 isOpen: true,
                 message: "Link de recuperação enviado!",
               });
             }}
-            className="mt-6 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors"
+            className="mt-4 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors"
           >
             Esqueci-me da senha
           </button>
@@ -2410,7 +2403,7 @@ export default function App() {
             </div>
             <div className="flex justify-between items-center mb-6 px-2">
               <h2 className="font-black italic uppercase text-slate-800">
-                Grupos Guardados
+                Grupos Registados
               </h2>
               <button
                 onClick={() => setIsNewPeladaModalOpen(true)}
@@ -2448,7 +2441,7 @@ export default function App() {
                         {String(p.name || "")}
                       </h3>
                       <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest mt-1 italic">
-                        {(p.members || []).length} Membros
+                        {(p.members || []).length} Membros Inscritos
                       </p>
                     </div>
                   </div>
