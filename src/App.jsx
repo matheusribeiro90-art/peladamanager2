@@ -953,11 +953,12 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   <span className="text-[9px] font-black uppercase mb-2 opacity-60 italic">
                     Eq. {idx + 1}
                   </span>
-                  <div className="flex w-full justify-around items-center mb-3">
-                    <div className="flex flex-col items-center">
-                      <p className="text-[8px] font-bold text-slate-400 uppercase mb-1 italic">
-                        Vitórias
-                      </p>
+
+                  <div className="w-full flex flex-col gap-1.5 mb-3">
+                    <div className="flex justify-between items-center bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
+                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">
+                        Vit.
+                      </span>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => {
@@ -968,12 +969,12 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             setTeamWins(nw);
                             syncMatchToCloud(nw, teamMatches);
                           }}
-                          className="w-7 h-7 bg-white rounded-lg shadow-sm font-black text-sm"
+                          className="w-6 h-6 bg-slate-50 hover:bg-slate-100 rounded-md font-black text-slate-500 active:scale-90 transition-transform"
                         >
                           -
                         </button>
                         <span
-                          className={`text-2xl font-black italic w-8 text-center ${theme.textMain}`}
+                          className={`text-lg font-black italic w-5 text-center leading-none ${theme.textMain}`}
                         >
                           {wins}
                         </span>
@@ -983,16 +984,16 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             setTeamWins(nw);
                             syncMatchToCloud(nw, teamMatches);
                           }}
-                          className="w-7 h-7 bg-white rounded-lg shadow-sm font-black text-sm"
+                          className="w-6 h-6 bg-slate-50 hover:bg-slate-100 rounded-md font-black text-slate-500 active:scale-90 transition-transform"
                         >
                           +
                         </button>
                       </div>
                     </div>
-                    <div className="flex flex-col items-center">
-                      <p className="text-[8px] font-bold text-slate-400 uppercase mb-1 italic">
-                        Partidas
-                      </p>
+                    <div className="flex justify-between items-center bg-white p-1.5 rounded-lg shadow-sm border border-slate-100">
+                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">
+                        Part.
+                      </span>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => {
@@ -1003,11 +1004,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             setTeamMatches(nm);
                             syncMatchToCloud(teamWins, nm);
                           }}
-                          className="w-7 h-7 bg-white rounded-lg shadow-sm font-black text-sm"
+                          className="w-6 h-6 bg-slate-50 hover:bg-slate-100 rounded-md font-black text-slate-500 active:scale-90 transition-transform"
                         >
                           -
                         </button>
-                        <span className="text-2xl font-black text-slate-700 italic w-8 text-center">
+                        <span className="text-lg font-black text-slate-700 italic w-5 text-center leading-none">
                           {matches}
                         </span>
                         <button
@@ -1016,13 +1017,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             setTeamMatches(nm);
                             syncMatchToCloud(teamWins, nm);
                           }}
-                          className="w-7 h-7 bg-white rounded-lg shadow-sm font-black text-sm"
+                          className="w-6 h-6 bg-slate-50 hover:bg-slate-100 rounded-md font-black text-slate-500 active:scale-90 transition-transform"
                         >
                           +
                         </button>
                       </div>
                     </div>
                   </div>
+
                   <div className="w-full pt-2 border-t border-slate-200/50 flex flex-wrap justify-center gap-0.5">
                     {(team || []).map((p) => (
                       <span
@@ -2470,3 +2472,1729 @@ export default function App() {
     </AppContext.Provider>
   );
 }
+,
+     
+       
+       
+ 
+
+   
+   
+   
+   
+   
+   
+   
+   
+   
+  
+    
+     
+     
+     
+   
+    
+    
+    
+    
+    
+   
+   
+   
+   
+   
+   
+   ,
+ 
+    
+   
+  
+   
+     
+        
+          
+         
+         
+         
+         
+         
+         
+        
+       
+      
+    
+      
+     
+    
+     
+     
+         
+         
+         
+         
+         
+         
+         
+         
+         ,
+       
+      
+        
+       
+       
+       
+       
+       
+       
+      
+     
+    
+     
+     
+     
+     
+     
+     ,
+   
+          
+            
+          
+          
+            
+          
+        
+           
+           
+          
+            
+          
+           
+             
+             
+           
+           
+          
+            
+           (
+           
+              
+              
+            
+          )
+            
+             
+               
+               
+               
+               
+            
+              
+               
+               
+                  
+                
+                  
+                    (
+                      
+                   ) (
+                      
+                    )
+                    
+                   
+                      
+                    
+                  
+                      (
+                      
+                       
+                      
+                        
+                      
+                    )   (
+                     
+                        
+                      
+                    )      
+                     
+                        
+                         
+                         
+                      
+                    
+                      
+                        
+                       
+                          
+                           
+                           
+                        
+                      
+                        
+                        (
+                        
+                          
+                           ,
+                         (
+                            
+                             
+                             
+                            
+                          )
+                        
+                      )          
+                   
+                     
+                     
+                     
+                   
+                   
+                  
+                    
+                    
+                   
+                     
+                       
+                          
+                            
+                           
+                           
+                           
+                           
+                           
+                           
+                          
+                        
+                     
+                    
+                   
+                  
+                    
+                        
+              
+               
+              
+                
+              
+              
+               
+               
+              
+                
+              
+            
+               
+               
+               
+               
+               
+                 
+                
+             
+                 
+                 
+                    
+                     
+                     
+                  
+                
+                  
+                
+                 
+                 
+                    
+                     
+                     
+                  
+                
+                  
+                () (
+                 
+                   
+                   
+                   
+                      
+                       
+                       
+                    
+                  
+                    
+                  
+                )
+                 
+                   
+                  
+                 
+                    
+                     
+                     
+                  
+                
+                  
+                
+                 
+                 
+                    
+                     
+                     
+                  
+                
+                  
+                
+                
+                  
+                
+                
+                 
+                   
+                     
+                     ,
+                   
+                  
+                 
+                    
+                  
+                
+                  
+                   
+                      
+                    
+                  
+                
+              
+                
+                  
+                
+                   (
+                   
+                     
+                     
+                     
+                        
+                         
+                         
+                      
+                     
+                       
+                      
+                   
+                  )
+                
+             
+             
+            
+              
+            
+   
+         ""
+           
+           
+         ""
+           
+           
+       
+       
+     
+     
+     
+     
+     
+   
+        
+          
+         
+         
+         
+         
+         
+         
+        
+           
+           
+           
+           
+           
+           ,
+         ,  
+      
+     
+   
+     
+     }
+
+     
+       
+       
+       
+         
+         
+         
+       
+       
+       
+       
+     
+     
+     
+   
+   
+     
+   
+       
+       }
+
+        
+       ,
+      
+     
+       
+       
+       
+       ,
+     
+      
+        
+          
+         
+         
+         
+         
+         
+         
+        
+       
+         
+         
+         ,
+       
+      ,
+    
+         
+         
+           
+           
+         
+       
+           
+           
+          
+            
+              
+             
+             
+             
+             
+             
+             
+            
+           
+             
+             
+             
+             
+             
+             ,
+           
+          
+        
+   
+           
+          
+            
+          
+            </p>
+
+           
+          
+                
+              
+                 
+                   
+                  
+                 
+                
+                  
+                
+                  
+                
+                 
+                   
+                  
+                 
+                
+                  
+                
+             
+             
+            
+              
+            
+                   
+                
+                   
+                   
+                  
+                   
+                   
+                  
+                     
+                    
+                        {" "}
+                       
+                      
+                         
+                         
+                           
+                           
+                           
+                              
+                               ""
+                               ""
+                            
+                          
+                               
+                                  
+                                   
+                                   
+                                
+                              
+                                
+                              (
+                              
+                               
+                               
+                             
+                            )
+                    
+                  ()
+                       
+                       
+                      
+                        ""
+                      
+               
+                 
+                    
+                   
+                   
+                   
+                  
+                 
+               
+               
+              
+                
+              
+         
+        
+            
+            
+              
+            </div>
+
+               
+                 
+                 
+                
+                    </span>flex justiyarunditemscenterlexcolod mb-1ili
+                        órias
+                      
+                         
+                           
+                              
+                                ,
+                            
+                           
+                           
+                         
+                         77wid-lg shaows
+                        
+                          
+                        
+                         2x8
+                        
+                          
+                        
+                         
+                                
+                           
+                           
+                         
+                         77wilg shaow-sm
+                        
+                          
+                        lx-colodmb1 alic
+                        idas
+                      
+                         
+                           
+                              
+                                ,
+                            
+                           
+                           
+                         
+                         77wilg shaow-sm
+                        
+                          
+                        2x8
+                          
+                        
+                         
+                                
+                           
+                           
+                         
+                         77wid-lg shaows
+                        
+                          
+                         (
+                     
+                       
+                       
+                      
+                        ""
+                      
+                    )()
+                   
+                   
+                  
+                    ""
+                  
+           
+             ()
+             
+           
+           
+          
+             
+          
+           
+             
+               
+                  
+                    
+                    
+                    
+                    
+                    
+                    
+                    
+                  
+                    
+                
+             
+            
+           
+          
+            
+          
+             
+            
+              
+            
+                  (
+                  
+                   
+                   
+                     
+                        
+                         ()
+                         
+                      
+                    
+                   
+                      
+                       
+                       
+                    
+                  
+                    
+                    (
+                      
+                   ) (
+                      
+                    )
+                  
+                )  
+            
+             
+             
+            
+              
+            
+             
+             
+            
+              
+            
+      
+     
+    
+      
+     
+    
+      
+        
+       
+       
+       
+       
+       
+       
+      
+     
+ 
+         
+         
+         ,
+     }()
+     
+     
+     
+}
+     
+     
+}
+     
+   
+      
+        
+       
+       
+       
+       
+       
+       
+      
+     
+    
+      
+        
+       
+       
+       
+       
+       
+       
+      
+     
+    
+         
+        
+          
+            
+          
+          
+            
+          
+        
+          
+            
+          
+          
+            
+          
+        
+          
+            
+          
+          
+            
+          
+        
+             
+             
+                
+                 
+                 
+              
+            
+              
+            
+             
+             
+                
+                 
+                 
+              
+            
+              
+            
+           
+           
+              
+               ""
+               ""
+            
+          
+             
+          
+           
+          
+                
+                  
+                
+                
+                 
+                 
+                 
+                 
+               
+              
+                
+                  
+                
+                
+                 
+                 
+                 
+                 
+               
+              
+                
+                  
+                
+                
+                 
+                 
+                 
+                 
+               
+              
+               
+                 
+                    
+                   
+                   
+                  
+                
+               
+              
+                
+              
+               
+                 
+                    
+                         ()
+                       
+                          
+                            
+                            
+                            
+                            
+                           
+                           
+                           
+                          
+                         
+                        
+                            
+                        
+                          
+                            
+                            
+                            
+                            
+                           
+                           
+                           
+                          
+                         
+                        
+                            
+                           
+                  
+                
+               
+              
+                 
+               (
+           
+              ()  
+              ()    
+                 
+                 
+                        
+                     
+                          
+                         
+                         
+                      
+                    
+                        (
+                         
+                     ) (
+                         
+                      )
+                        
+                      
+                        
+                      
+                      
+                        {""}
+                          
+                      
+                            
+                   
+                     
+                       
+                       
+                         
+                       ,
+                     
+                    
+                   
+                  
+                    
+                          
+         ) 
+                 
+                 
+                 
+                 
+                 ()
+                   
+                      
+                     ,
+                    
+                  
+                
+                   
+                   
+                   
+                   
+                   ()
+                       
+                    
+                  
+                   
+                      
+                     
+                        
+                          
+                          
+                          
+                          
+                          
+                          
+                          
+                        
+                       
+                         
+                         
+                              
+                           
+                              
+                             
+                             ,
+                            ,
+                          ,
+                       
+                      
+                         
+                   
+                   
+                  
+                     
+                  ()
+                   
+                   
+                  
+                      
+                    
+                      
+                        
+                      
+                      
+                       
+                         
+                           
+                              ()
+                            
+                           
+                              
+                                
+                                
+                                
+                                
+                                
+                                
+                                
+                              
+                               
+                            
+                         
+                        
+                       
+                      
+                         
+                      
+                     (
+       
+              
+             
+            
+              
+                
+              
+                
+              () (
+               
+                 
+                   
+                 
+                      
+                         ""
+                       ""
+                  
+                
+                  
+                   
+                   
+                   
+                   
+                
+              )
+                
+             
+             
+             
+             ()
+                 
+              
+             
+               
+             
+             
+            
+              
+                
+             
+             
+            
+              
+                
+        
+      )
+   (
+      )
+       (
+         
+         
+         
+         
+         ,
+       )
+    ()
+     
+        
+       
+      
+       ()()
+         
+            ()
+          
+         
+           
+           
+             
+         
+       
+      
+               
+    
+     
+        
+         
+        
+          
+          
+            
+          
+          
+           
+           
+           ()
+          
+            
+              
+            
+          
+          
+              
+             
+             
+                
+              
+            
+              
+                
+                 
+                    
+                     
+                     
+                  
+                
+                  
+                
+                
+                  
+                    
+                  
+                  
+                    
+                  
+                
+              
+              
+                
+                  
+                  
+                    
+                  
+                
+                
+                 
+                
+                  
+                       
+                   
+                  
+                
+              
+                
+            
+        
+          
+        
+        
+       (
+       
+          
+        
+      )(()
+           
+           
+          
+             
+            
+              
+                
+                
+                  
+                
+              
+              
+                
+              
+            
+                  
+                    
+                    
+                   
+                  
+                    }{" "
+                   
+                      
+                    
+                    
+                   
+                          
+                       ""
+                       ""
+                    
+                  
+                          
+                      
+            )
+   
+   
+   
+   
+   
+   
+   
+   ,
+ 
+   
+   
+     
+     
+   
+ 
+       
+      
+          
+           
+           
+          
+             
+          
+            
+              
+                
+              
+              
+               
+               
+              
+                 
+              
+            
+            
+             
+            
+              
+            
+          
+          
+        (
+          
+           
+           
+         
+        )(
+          
+           
+           
+           
+         
+        )(
+          
+           
+           
+         
+        )(
+          
+           
+           
+           
+         
+        )
+            
+              
+                
+              
+              
+               
+               
+              
+                 
+              
+              
+              
+                
+              
+              
+                
+                 
+                
+                  
+                
+                
+                 
+                 
+                
+                   
+                
+              
+              
+              
+                
+              
+              
+               
+               
+                  
+                
+              
+                
+                 
+                    
+                  
+                
+              
+                
+                
+                  
+                    "" ""() (
+                   
+                     
+                     
+                       
+                          
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                          
+                           
+                        
+                       
+                     
+                     
+                          
+                           ""
+                           ""
+                      
+                    
+                      """"""
+                    
+                  )        
+             
+             
+            
+              
+              (
+              
+               
+                 
+                    
+                             
+                        
+                          
+                          
+                          
+                          
+                          
+                          
+                          
+                        
+                                ()
+                       
+                          
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                          
+                        
+                                          
+                  
+                
+               
+              
+                
+              
+            )  
+        
+         
+         
+         ,
+             
+             
+             
+                
+                 
+                 
+              
+            
+   
+   
+   
+   
+   
+   
+   
+   
+   
+   
+     
+     
+     ,
+   
+   
+   
+     
+     
+     
+     
+     ,
+   
+      ()
+     
+    
+   ()
+   
+      ()
+     
+    
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+       
+       ,
+   ()
+     
+     
+   
+     
+      
+     ()()
+    
+      
+     ()()
+    
+     
+     
+   
+   
+     
+}
+     
+       
+     
+       
+     
+   
+    (
+     
+         
+        
+          
+        
+      
+    )
+   (
+      
+        
+          
+           
+           
+         
+          
+            
+          
+          (
+            
+              
+            
+          )
+          
+            
+             
+             
+             
+             
+             ()
+             
+           
+            
+             
+             
+             
+             
+             ()
+             
+           
+            
+              
+            
+          
+          
+           
+              
+               
+             
+             
+                 
+                ,
+              
+           
+           
+          
+            
+          
+        
+      
+    )
+     
+       
+       
+       
+       ()    
+       
+              
+       
+       
+       
+       ,
+     
+    (
+        
+          
+            
+             
+            
+              
+            
+            
+              
+            
+            
+                 
+             
+            
+              
+            
+          
+        
+      ) (
+       
+          
+            
+             
+             
+            
+            
+              
+            
+            
+              
+            
+            
+              
+               
+                 
+                     
+                    
+                    ,
+                  
+                
+               
+              
+                
+              
+              
+               
+                 
+                 
+                     
+                    
+                    ,
+                  
+               
+               
+              
+                
+              
+            
+          
+        
+      ) (
+       
+          
+            
+              
+            
+            
+              
+               
+               
+               
+               
+               ()
+                   
+                
+              
+              
+                "" ""()(
+                  
+                   
+                   
+                       
+                    
+                   
+                        
+                          " "
+                         ""
+                    
+                  
+                    """"""
+                  
+                )
+              
+              
+               
+                  
+                 
+                   
+                   
+                   
+                   
+                   
+                      
+                      
+                      
+                   
+                   
+                   ,
+                 
+                 
+                    
+                      
+                      
+                      
+                      
+                      
+                      
+                      
+                    
+                   
+                  
+                 
+               
+               
+              
+                
+              
+              
+               
+               
+              
+                
+              
+            
+          
+        
+      ) (
+       
+          
+           
+          
+            
+            
+              
+            
+            
+             
+             
+            
+               
+            
+          
+          
+            
+             
+            
+               
+              
+               
+              
+                
+              
+              
+                
+                 
+                 
+                 
+                 
+                 
+                 ()
+                   
+                  
+                
+                
+                 
+                   
+                      ()
+                    
+                    
+                        
+                       
+                          
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                          
+                              
+                        
+                     
+                     
+                   
+                     
+                         
+                        ,
+                      
+                   
+                 
+                 
+                
+                  
+                
+              
+            
+            
+              
+                
+              
+              
+               
+               
+              
+                 
+              
+            
+            
+              () (
+               
+                 
+                 
+                   
+                   
+                 
+                 
+                
+                  
+                    
+                     
+                            
+                           
+                           
+                      
+                    
+                            (
+                         
+                      )  (
+                         
+                      )
+                    
+                    
+                      
+                        
+                      
+                      
+                          
+                      
+                    
+                  
+                   
+                
+              )
+            
+          
+        
+      ) (
+       
+         
+         
+         
+       
+      )
