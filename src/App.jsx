@@ -368,7 +368,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
               <h2
                 className={`text-xl font-black italic uppercase ${theme.textMain}`}
               >
-                {editingPlayerId ? "Editar" : "Novo Atleta"}
+                {editingPlayerId ? "Editar Atleta" : "Novo Atleta"}
               </h2>
               <button
                 onClick={() => setIsPlayerFormOpen(false)}
@@ -506,7 +506,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: EQUIPAS E SORTEIO (AGORA COMPACTO E COM UNDO)
+// COMPONENTE: EQUIPAS E SORTEIO
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const { db, appId, showAlert, showConfirm, theme, showRatings } =
@@ -521,7 +521,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [confirmedPlayers, setConfirmedPlayers] = useState([]);
 
   const [selectedForSwap, setSelectedForSwap] = useState(null);
-  const [swapHistory, setSwapHistory] = useState([]); // NOVA MEMÓRIA PARA DESFAZER
+  const [swapHistory, setSwapHistory] = useState([]);
 
   useEffect(() => {
     if (currentPelada?.activeMatch) {
@@ -656,7 +656,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setTeamWins(initialWins);
     setTeamMatches(initialMatches);
     setSelectedForSwap(null);
-    setSwapHistory([]); // Limpa histórico ao sortear novamente
+    setSwapHistory([]);
   };
 
   const handleSwapPlayer = (tIdx, pIdx) => {
@@ -669,7 +669,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         return;
       }
 
-      // Guarda o estado atual antes de trocar (para o Undo)
       setSwapHistory([
         ...swapHistory,
         JSON.parse(JSON.stringify(generatedTeams)),
@@ -685,7 +684,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     }
   };
 
-  // FUNÇÃO DE DESFAZER A TROCA
   const undoLastSwap = () => {
     if (swapHistory.length === 0) return;
     const previousState = swapHistory[swapHistory.length - 1];
@@ -782,7 +780,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             {activePlayers.length} atletas selecionados
           </p>
 
-          {/* Caixa de Sorteio Mais Compacta */}
           <div
             className={`p-4 rounded-[1.5rem] flex flex-col md:flex-row items-center justify-center gap-4 mb-6 border shadow-inner ${theme.bgLight} ${theme.borderLight}`}
           >
@@ -822,7 +819,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
           {generatedTeams.length > 0 && (
             <div className="animate-in fade-in duration-500">
-              {/* Barra Superior Compacta com Dica e Botão Desfazer */}
               <div className="flex items-center justify-between mb-4 px-1">
                 <p className="text-[9px] font-black text-indigo-500 uppercase flex items-center gap-1.5">
                   <ArrowLeftRight size={12} /> Toca para trocar
@@ -837,7 +833,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 )}
               </div>
 
-              {/* Lista de Equipas Super Compacta */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-left mb-6">
                 {generatedTeams.map((team, tIdx) => (
                   <div
@@ -940,7 +935,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             </span>
           </div>
 
-          {/* Placar Modo Duplo / Compacto */}
           <div className="grid grid-cols-2 gap-2 mb-6">
             {generatedTeams.map((team, idx) => {
               const wins = Number(teamWins[idx] || 0),
@@ -1550,7 +1544,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             <h2
               className={`text-xl font-black uppercase mb-1 italic ${theme.textMain}`}
             >
-              Financeiro
+              Caixa
             </h2>
             <p className="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest">
               {String(paymentModal.player?.name || "")}
@@ -1576,7 +1570,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             </div>
             <input
               type="number"
-              className="w-full p-4 rounded-2xl bg-slate-50 mb-6 text-center font-black text-xl outline-none border-2 border-transparent focus:border-indigo-400 transition-all"
+              className={`w-full p-4 rounded-2xl bg-slate-50 mb-6 text-center font-black text-2xl outline-none border-2 border-transparent ${theme.ring}`}
               value={paymentModal.amount}
               onChange={(e) =>
                 setPaymentModal({ ...paymentModal, amount: e.target.value })
@@ -1585,7 +1579,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             />
             <button
               onClick={handlePayment}
-              className={`w-full py-4 rounded-2xl text-white font-black uppercase italic shadow-lg active:scale-95 transition-transform ${theme.bgMain}`}
+              className={`w-full py-4 rounded-2xl text-white font-black uppercase italic shadow-lg active:scale-95 transition-all ${theme.bgMain}`}
             >
               Confirmar Operação
             </button>
@@ -1650,7 +1644,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
 
   if (activeTab === "ranking")
     return (
-      <div className="space-y-6 mt-4">
+      <div className="space-y-6 mt-4 animate-in slide-in-from-bottom-5">
         <section
           className={`p-8 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden ${theme.bgMain}`}
         >
@@ -1690,7 +1684,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                   <h3 className="font-black text-sm uppercase italic text-slate-800 leading-none">
                     {atleta.name}
                   </h3>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 italic">
                     {atleta.matches} Partidas
                   </p>
                 </div>
@@ -1717,7 +1711,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
       </div>
     );
   return (
-    <div className="space-y-6 mt-4 animate-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-6 mt-4 animate-in slide-in-from-bottom-4">
       <div className="px-4 flex justify-between items-center">
         <h2 className="text-xl font-black italic uppercase tracking-tighter text-slate-800">
           Sessões Passadas
@@ -1740,7 +1734,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
               <div className="flex items-center gap-3">
                 <Award className="text-yellow-400" />
                 <span className="font-black italic uppercase text-sm tracking-widest">
-                  {item.date}
+                  {String(item.date || "")}
                 </span>
               </div>
               <span className="text-[8px] font-black uppercase bg-white/20 px-3 py-1 rounded-full">
@@ -1756,19 +1750,22 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                   <p
                     className={`text-3xl font-black italic tracking-tighter ${theme.textMain}`}
                   >
-                    {t.wins}{" "}
-                    <span className="text-sm opacity-50 font-bold">
-                      / {t.matches}
+                    {Number(t.wins || 0)}{" "}
+                    <span className="text-sm opacity-30 font-bold">
+                      / {Number(t.matches || 1)}
                     </span>
                   </p>
                   <span
                     className={`text-[8px] font-black px-2 py-0.5 rounded-md uppercase ${
-                      t.wins / (t.matches || 1) >= 0.5
+                      Number(t.wins) / (Number(t.matches) || 1) >= 0.5
                         ? "bg-emerald-100 text-emerald-700"
                         : "bg-orange-100 text-orange-700"
                     }`}
                   >
-                    {Math.round((t.wins / (t.matches || 1)) * 100)}%
+                    {Math.round(
+                      (Number(t.wins) / (Number(t.matches) || 1)) * 100
+                    )}
+                    %
                   </span>
                 </div>
               ))}
@@ -1781,7 +1778,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
 };
 
 // =========================================================================
-// SCREENS PRINCIPAIS
+// SCREENS PRINCIPAIS & APP
 // =========================================================================
 const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
   const [activeTab, setActiveTab] = useState("jogadores");
@@ -1801,7 +1798,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
   const copyInvite = () => {
     if (currentPelada?.inviteCode) {
       navigator.clipboard.writeText(currentPelada.inviteCode);
-      showAlert("Código Copiado!");
+      showAlert("Copiado!");
     }
   };
   return (
@@ -1812,7 +1809,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <button
             onClick={() => setView("pelada-list")}
-            className="p-2 bg-white/10 rounded-xl hover:bg-white/20 transition-all"
+            className="p-2 bg-white/10 rounded-xl active:scale-90 transition-all"
           >
             <ArrowLeft size={20} />
           </button>
@@ -1899,7 +1896,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
             </div>
             <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl mb-6 shadow-sm border border-slate-100">
               <span className="text-sm font-bold text-slate-700">
-                Visualizar Notas
+                Ver Notas
               </span>
               <button
                 onClick={() => setShowRatings(!showRatings)}
@@ -1936,7 +1933,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                           ),
                           { ...currentPelada, sport: s }
                         );
-                        showAlert(`Modo ${s.toUpperCase()} Ativo!`);
+                        showAlert(`Modo ${s.toUpperCase()} Ativado!`);
                       }}
                       className={`flex-1 py-2.5 rounded-xl font-black text-[10px] uppercase transition-all ${
                         currentSport === s
@@ -2006,7 +2003,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
           { id: "ranking", icon: Trophy },
           { id: "historico", icon: History },
         ].map((tab) => {
-          const Icon = tab.icon;
+          const IconComp = tab.icon;
           return (
             <button
               key={tab.id}
@@ -2017,7 +2014,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                   : "text-slate-400 hover:text-slate-600"
               }`}
             >
-              <Icon size={22} />
+              <IconComp size={22} />
             </button>
           );
         })}
@@ -2138,7 +2135,7 @@ export default function App() {
             size={56}
             className="text-yellow-400 mx-auto mb-4 animate-bounce"
           />
-          <h1 className="text-2xl font-black uppercase italic mb-8 tracking-tighter text-slate-800">
+          <h1 className="text-2xl font-black uppercase italic mb-8 tracking-tighter text-slate-800 text-center">
             Pelada Manager
           </h1>
           {authError && (
@@ -2170,14 +2167,14 @@ export default function App() {
           <button
             onClick={() => {
               if (!email)
-                return setAuthError("Digita o e-mail acima primeiro.");
+                return setAuthError("Insira o e-mail acima primeiro.");
               sendPasswordResetEmail(auth, email);
               setAlertModal({
                 isOpen: true,
                 message: "Link de recuperação enviado!",
               });
             }}
-            className="mt-4 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors"
+            className="mt-6 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors"
           >
             Esqueci-me da senha
           </button>
@@ -2364,7 +2361,7 @@ export default function App() {
               <h3
                 className={`font-black uppercase italic mb-4 ${theme.textMain}`}
               >
-                Código de Convite
+                Entrar com Código
               </h3>
               <div className="flex gap-2 w-full">
                 <input
@@ -2450,8 +2447,8 @@ export default function App() {
                       <h3 className="font-black uppercase italic text-slate-800">
                         {String(p.name || "")}
                       </h3>
-                      <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest mt-1">
-                        {(p.members || []).length} Membros Inscritos
+                      <p className="text-[9px] text-slate-400 font-black uppercase tracking-widest mt-1 italic">
+                        {(p.members || []).length} Membros
                       </p>
                     </div>
                   </div>
@@ -2472,1729 +2469,3 @@ export default function App() {
     </AppContext.Provider>
   );
 }
-,
-     
-       
-       
- 
-
-   
-   
-   
-   
-   
-   
-   
-   
-   
-  
-    
-     
-     
-     
-   
-    
-    
-    
-    
-    
-   
-   
-   
-   
-   
-   
-   ,
- 
-    
-   
-  
-   
-     
-        
-          
-         
-         
-         
-         
-         
-         
-        
-       
-      
-    
-      
-     
-    
-     
-     
-         
-         
-         
-         
-         
-         
-         
-         
-         ,
-       
-      
-        
-       
-       
-       
-       
-       
-       
-      
-     
-    
-     
-     
-     
-     
-     
-     ,
-   
-          
-            
-          
-          
-            
-          
-        
-           
-           
-          
-            
-          
-           
-             
-             
-           
-           
-          
-            
-           (
-           
-              
-              
-            
-          )
-            
-             
-               
-               
-               
-               
-            
-              
-               
-               
-                  
-                
-                  
-                    (
-                      
-                   ) (
-                      
-                    )
-                    
-                   
-                      
-                    
-                  
-                      (
-                      
-                       
-                      
-                        
-                      
-                    )   (
-                     
-                        
-                      
-                    )      
-                     
-                        
-                         
-                         
-                      
-                    
-                      
-                        
-                       
-                          
-                           
-                           
-                        
-                      
-                        
-                        (
-                        
-                          
-                           ,
-                         (
-                            
-                             
-                             
-                            
-                          )
-                        
-                      )          
-                   
-                     
-                     
-                     
-                   
-                   
-                  
-                    
-                    
-                   
-                     
-                       
-                          
-                            
-                           
-                           
-                           
-                           
-                           
-                           
-                          
-                        
-                     
-                    
-                   
-                  
-                    
-                        
-              
-               
-              
-                
-              
-              
-               
-               
-              
-                
-              
-            
-               
-               
-               
-               
-               
-                 
-                
-             
-                 
-                 
-                    
-                     
-                     
-                  
-                
-                  
-                
-                 
-                 
-                    
-                     
-                     
-                  
-                
-                  
-                () (
-                 
-                   
-                   
-                   
-                      
-                       
-                       
-                    
-                  
-                    
-                  
-                )
-                 
-                   
-                  
-                 
-                    
-                     
-                     
-                  
-                
-                  
-                
-                 
-                 
-                    
-                     
-                     
-                  
-                
-                  
-                
-                
-                  
-                
-                
-                 
-                   
-                     
-                     ,
-                   
-                  
-                 
-                    
-                  
-                
-                  
-                   
-                      
-                    
-                  
-                
-              
-                
-                  
-                
-                   (
-                   
-                     
-                     
-                     
-                        
-                         
-                         
-                      
-                     
-                       
-                      
-                   
-                  )
-                
-             
-             
-            
-              
-            
-   
-         ""
-           
-           
-         ""
-           
-           
-       
-       
-     
-     
-     
-     
-     
-   
-        
-          
-         
-         
-         
-         
-         
-         
-        
-           
-           
-           
-           
-           
-           ,
-         ,  
-      
-     
-   
-     
-     }
-
-     
-       
-       
-       
-         
-         
-         
-       
-       
-       
-       
-     
-     
-     
-   
-   
-     
-   
-       
-       }
-
-        
-       ,
-      
-     
-       
-       
-       
-       ,
-     
-      
-        
-          
-         
-         
-         
-         
-         
-         
-        
-       
-         
-         
-         ,
-       
-      ,
-    
-         
-         
-           
-           
-         
-       
-           
-           
-          
-            
-              
-             
-             
-             
-             
-             
-             
-            
-           
-             
-             
-             
-             
-             
-             ,
-           
-          
-        
-   
-           
-          
-            
-          
-            </p>
-
-           
-          
-                
-              
-                 
-                   
-                  
-                 
-                
-                  
-                
-                  
-                
-                 
-                   
-                  
-                 
-                
-                  
-                
-             
-             
-            
-              
-            
-                   
-                
-                   
-                   
-                  
-                   
-                   
-                  
-                     
-                    
-                        {" "}
-                       
-                      
-                         
-                         
-                           
-                           
-                           
-                              
-                               ""
-                               ""
-                            
-                          
-                               
-                                  
-                                   
-                                   
-                                
-                              
-                                
-                              (
-                              
-                               
-                               
-                             
-                            )
-                    
-                  ()
-                       
-                       
-                      
-                        ""
-                      
-               
-                 
-                    
-                   
-                   
-                   
-                  
-                 
-               
-               
-              
-                
-              
-         
-        
-            
-            
-              
-            </div>
-
-               
-                 
-                 
-                
-                    </span>flex justiyarunditemscenterlexcolod mb-1ili
-                        órias
-                      
-                         
-                           
-                              
-                                ,
-                            
-                           
-                           
-                         
-                         77wid-lg shaows
-                        
-                          
-                        
-                         2x8
-                        
-                          
-                        
-                         
-                                
-                           
-                           
-                         
-                         77wilg shaow-sm
-                        
-                          
-                        lx-colodmb1 alic
-                        idas
-                      
-                         
-                           
-                              
-                                ,
-                            
-                           
-                           
-                         
-                         77wilg shaow-sm
-                        
-                          
-                        2x8
-                          
-                        
-                         
-                                
-                           
-                           
-                         
-                         77wid-lg shaows
-                        
-                          
-                         (
-                     
-                       
-                       
-                      
-                        ""
-                      
-                    )()
-                   
-                   
-                  
-                    ""
-                  
-           
-             ()
-             
-           
-           
-          
-             
-          
-           
-             
-               
-                  
-                    
-                    
-                    
-                    
-                    
-                    
-                    
-                  
-                    
-                
-             
-            
-           
-          
-            
-          
-             
-            
-              
-            
-                  (
-                  
-                   
-                   
-                     
-                        
-                         ()
-                         
-                      
-                    
-                   
-                      
-                       
-                       
-                    
-                  
-                    
-                    (
-                      
-                   ) (
-                      
-                    )
-                  
-                )  
-            
-             
-             
-            
-              
-            
-             
-             
-            
-              
-            
-      
-     
-    
-      
-     
-    
-      
-        
-       
-       
-       
-       
-       
-       
-      
-     
- 
-         
-         
-         ,
-     }()
-     
-     
-     
-}
-     
-     
-}
-     
-   
-      
-        
-       
-       
-       
-       
-       
-       
-      
-     
-    
-      
-        
-       
-       
-       
-       
-       
-       
-      
-     
-    
-         
-        
-          
-            
-          
-          
-            
-          
-        
-          
-            
-          
-          
-            
-          
-        
-          
-            
-          
-          
-            
-          
-        
-             
-             
-                
-                 
-                 
-              
-            
-              
-            
-             
-             
-                
-                 
-                 
-              
-            
-              
-            
-           
-           
-              
-               ""
-               ""
-            
-          
-             
-          
-           
-          
-                
-                  
-                
-                
-                 
-                 
-                 
-                 
-               
-              
-                
-                  
-                
-                
-                 
-                 
-                 
-                 
-               
-              
-                
-                  
-                
-                
-                 
-                 
-                 
-                 
-               
-              
-               
-                 
-                    
-                   
-                   
-                  
-                
-               
-              
-                
-              
-               
-                 
-                    
-                         ()
-                       
-                          
-                            
-                            
-                            
-                            
-                           
-                           
-                           
-                          
-                         
-                        
-                            
-                        
-                          
-                            
-                            
-                            
-                            
-                           
-                           
-                           
-                          
-                         
-                        
-                            
-                           
-                  
-                
-               
-              
-                 
-               (
-           
-              ()  
-              ()    
-                 
-                 
-                        
-                     
-                          
-                         
-                         
-                      
-                    
-                        (
-                         
-                     ) (
-                         
-                      )
-                        
-                      
-                        
-                      
-                      
-                        {""}
-                          
-                      
-                            
-                   
-                     
-                       
-                       
-                         
-                       ,
-                     
-                    
-                   
-                  
-                    
-                          
-         ) 
-                 
-                 
-                 
-                 
-                 ()
-                   
-                      
-                     ,
-                    
-                  
-                
-                   
-                   
-                   
-                   
-                   ()
-                       
-                    
-                  
-                   
-                      
-                     
-                        
-                          
-                          
-                          
-                          
-                          
-                          
-                          
-                        
-                       
-                         
-                         
-                              
-                           
-                              
-                             
-                             ,
-                            ,
-                          ,
-                       
-                      
-                         
-                   
-                   
-                  
-                     
-                  ()
-                   
-                   
-                  
-                      
-                    
-                      
-                        
-                      
-                      
-                       
-                         
-                           
-                              ()
-                            
-                           
-                              
-                                
-                                
-                                
-                                
-                                
-                                
-                                
-                              
-                               
-                            
-                         
-                        
-                       
-                      
-                         
-                      
-                     (
-       
-              
-             
-            
-              
-                
-              
-                
-              () (
-               
-                 
-                   
-                 
-                      
-                         ""
-                       ""
-                  
-                
-                  
-                   
-                   
-                   
-                   
-                
-              )
-                
-             
-             
-             
-             ()
-                 
-              
-             
-               
-             
-             
-            
-              
-                
-             
-             
-            
-              
-                
-        
-      )
-   (
-      )
-       (
-         
-         
-         
-         
-         ,
-       )
-    ()
-     
-        
-       
-      
-       ()()
-         
-            ()
-          
-         
-           
-           
-             
-         
-       
-      
-               
-    
-     
-        
-         
-        
-          
-          
-            
-          
-          
-           
-           
-           ()
-          
-            
-              
-            
-          
-          
-              
-             
-             
-                
-              
-            
-              
-                
-                 
-                    
-                     
-                     
-                  
-                
-                  
-                
-                
-                  
-                    
-                  
-                  
-                    
-                  
-                
-              
-              
-                
-                  
-                  
-                    
-                  
-                
-                
-                 
-                
-                  
-                       
-                   
-                  
-                
-              
-                
-            
-        
-          
-        
-        
-       (
-       
-          
-        
-      )(()
-           
-           
-          
-             
-            
-              
-                
-                
-                  
-                
-              
-              
-                
-              
-            
-                  
-                    
-                    
-                   
-                  
-                    }{" "
-                   
-                      
-                    
-                    
-                   
-                          
-                       ""
-                       ""
-                    
-                  
-                          
-                      
-            )
-   
-   
-   
-   
-   
-   
-   
-   ,
- 
-   
-   
-     
-     
-   
- 
-       
-      
-          
-           
-           
-          
-             
-          
-            
-              
-                
-              
-              
-               
-               
-              
-                 
-              
-            
-            
-             
-            
-              
-            
-          
-          
-        (
-          
-           
-           
-         
-        )(
-          
-           
-           
-           
-         
-        )(
-          
-           
-           
-         
-        )(
-          
-           
-           
-           
-         
-        )
-            
-              
-                
-              
-              
-               
-               
-              
-                 
-              
-              
-              
-                
-              
-              
-                
-                 
-                
-                  
-                
-                
-                 
-                 
-                
-                   
-                
-              
-              
-              
-                
-              
-              
-               
-               
-                  
-                
-              
-                
-                 
-                    
-                  
-                
-              
-                
-                
-                  
-                    "" ""() (
-                   
-                     
-                     
-                       
-                          
-                            
-                            
-                            
-                            
-                            
-                            
-                            
-                          
-                           
-                        
-                       
-                     
-                     
-                          
-                           ""
-                           ""
-                      
-                    
-                      """"""
-                    
-                  )        
-             
-             
-            
-              
-              (
-              
-               
-                 
-                    
-                             
-                        
-                          
-                          
-                          
-                          
-                          
-                          
-                          
-                        
-                                ()
-                       
-                          
-                            
-                            
-                            
-                            
-                            
-                            
-                            
-                          
-                        
-                                          
-                  
-                
-               
-              
-                
-              
-            )  
-        
-         
-         
-         ,
-             
-             
-             
-                
-                 
-                 
-              
-            
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
-     
-     
-     ,
-   
-   
-   
-     
-     
-     
-     
-     ,
-   
-      ()
-     
-    
-   ()
-   
-      ()
-     
-    
-     
-     
-     
-     
-     
-     
-     
-     
-     
-     
-       
-       ,
-   ()
-     
-     
-   
-     
-      
-     ()()
-    
-      
-     ()()
-    
-     
-     
-   
-   
-     
-}
-     
-       
-     
-       
-     
-   
-    (
-     
-         
-        
-          
-        
-      
-    )
-   (
-      
-        
-          
-           
-           
-         
-          
-            
-          
-          (
-            
-              
-            
-          )
-          
-            
-             
-             
-             
-             
-             ()
-             
-           
-            
-             
-             
-             
-             
-             ()
-             
-           
-            
-              
-            
-          
-          
-           
-              
-               
-             
-             
-                 
-                ,
-              
-           
-           
-          
-            
-          
-        
-      
-    )
-     
-       
-       
-       
-       ()    
-       
-              
-       
-       
-       
-       ,
-     
-    (
-        
-          
-            
-             
-            
-              
-            
-            
-              
-            
-            
-                 
-             
-            
-              
-            
-          
-        
-      ) (
-       
-          
-            
-             
-             
-            
-            
-              
-            
-            
-              
-            
-            
-              
-               
-                 
-                     
-                    
-                    ,
-                  
-                
-               
-              
-                
-              
-              
-               
-                 
-                 
-                     
-                    
-                    ,
-                  
-               
-               
-              
-                
-              
-            
-          
-        
-      ) (
-       
-          
-            
-              
-            
-            
-              
-               
-               
-               
-               
-               ()
-                   
-                
-              
-              
-                "" ""()(
-                  
-                   
-                   
-                       
-                    
-                   
-                        
-                          " "
-                         ""
-                    
-                  
-                    """"""
-                  
-                )
-              
-              
-               
-                  
-                 
-                   
-                   
-                   
-                   
-                   
-                      
-                      
-                      
-                   
-                   
-                   ,
-                 
-                 
-                    
-                      
-                      
-                      
-                      
-                      
-                      
-                      
-                    
-                   
-                  
-                 
-               
-               
-              
-                
-              
-              
-               
-               
-              
-                
-              
-            
-          
-        
-      ) (
-       
-          
-           
-          
-            
-            
-              
-            
-            
-             
-             
-            
-               
-            
-          
-          
-            
-             
-            
-               
-              
-               
-              
-                
-              
-              
-                
-                 
-                 
-                 
-                 
-                 
-                 ()
-                   
-                  
-                
-                
-                 
-                   
-                      ()
-                    
-                    
-                        
-                       
-                          
-                            
-                            
-                            
-                            
-                            
-                            
-                            
-                          
-                              
-                        
-                     
-                     
-                   
-                     
-                         
-                        ,
-                      
-                   
-                 
-                 
-                
-                  
-                
-              
-            
-            
-              
-                
-              
-              
-               
-               
-              
-                 
-              
-            
-            
-              () (
-               
-                 
-                 
-                   
-                   
-                 
-                 
-                
-                  
-                    
-                     
-                            
-                           
-                           
-                      
-                    
-                            (
-                         
-                      )  (
-                         
-                      )
-                    
-                    
-                      
-                        
-                      
-                      
-                          
-                      
-                    
-                  
-                   
-                
-              )
-            
-          
-        
-      ) (
-       
-         
-         
-         
-       
-      )
