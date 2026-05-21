@@ -135,6 +135,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
     isSpecial: false,
     admStatus: "comum",
   });
+  const [sortBy, setSortBy] = useState("name"); // Estado de Ordenação
 
   const activePlayers = useMemo(
     () => peladaPlayers.filter((p) => p.isPlayingToday !== false),
@@ -208,6 +209,35 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
     });
   };
 
+  const sortedPlayers = useMemo(() => {
+    return [...peladaPlayers].sort((a, b) => {
+      if (sortBy === "status") {
+        if (a.isPlayingToday !== b.isPlayingToday)
+          return a.isPlayingToday ? -1 : 1;
+        return String(a.name || "").localeCompare(String(b.name || ""));
+      }
+      if (sortBy === "name") {
+        return String(a.name || "").localeCompare(String(b.name || ""));
+      }
+      if (sortBy === "rating") {
+        if (b.rating !== a.rating)
+          return Number(b.rating || 0) - Number(a.rating || 0);
+        return String(a.name || "").localeCompare(String(b.name || ""));
+      }
+      if (sortBy === "gender") {
+        if (a.gender !== b.gender)
+          return String(a.gender || "").localeCompare(String(b.gender || ""));
+        return String(a.name || "").localeCompare(String(b.name || ""));
+      }
+      if (sortBy === "type") {
+        if (a.type !== b.type)
+          return String(a.type || "").localeCompare(String(b.type || ""));
+        return String(a.name || "").localeCompare(String(b.name || ""));
+      }
+      return 0;
+    });
+  }, [peladaPlayers, sortBy]);
+
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-end px-4 pt-4 mb-2">
@@ -237,6 +267,25 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
           </button>
         </div>
       </div>
+
+      {/* NOVO: Barra de Filtro e Ordenação */}
+      <div className="flex items-center justify-between px-4 mb-2 bg-slate-100 p-2 rounded-2xl border border-slate-200 shadow-inner">
+        <div className="flex items-center gap-1 text-[10px] font-black uppercase text-slate-500">
+          <Filter size={14} /> Ordenar por:
+        </div>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          className="text-[10px] font-bold text-slate-700 bg-transparent outline-none cursor-pointer uppercase"
+        >
+          <option value="name">A-Z (Alfabética)</option>
+          <option value="status">Presença</option>
+          <option value="rating">Nota (Técnica)</option>
+          <option value="gender">Gênero</option>
+          <option value="type">Mensalista / Avulso</option>
+        </select>
+      </div>
+
       <section className="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 overflow-hidden">
         <div className="divide-y divide-slate-100">
           {peladaPlayers.length === 0 && (
@@ -245,117 +294,111 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
               <p className="font-bold uppercase italic">Vazio</p>
             </div>
           )}
-          {[...peladaPlayers]
-            .sort((a, b) =>
-              a.isPlayingToday === b.isPlayingToday
-                ? String(a.name || "").localeCompare(String(b.name || ""))
-                : a.isPlayingToday
-                ? -1
-                : 1
-            )
-            .map((player) => (
-              <div
-                key={player.id}
-                className={`p-4 px-5 flex items-center justify-between transition-all ${
-                  player.isPlayingToday === false ? "opacity-50 grayscale" : ""
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <button onClick={() => togglePlayingToday(player)}>
-                    {player.isPlayingToday !== false ? (
-                      <CheckCircle2 className="text-emerald-500" size={26} />
-                    ) : (
-                      <Circle className="text-slate-300" size={26} />
-                    )}
-                  </button>
-                  <div
-                    className={`relative w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg ${
-                      player.gender === "F" ? "bg-pink-500" : "bg-blue-500"
-                    } shadow-md`}
+          {sortedPlayers.map((player) => (
+            <div
+              key={player.id}
+              className={`p-4 px-5 flex items-center justify-between transition-all ${
+                player.isPlayingToday === false
+                  ? "opacity-50 grayscale bg-slate-50"
+                  : ""
+              }`}
+            >
+              <div className="flex items-center gap-4">
+                <button onClick={() => togglePlayingToday(player)}>
+                  {player.isPlayingToday !== false ? (
+                    <CheckCircle2 className="text-emerald-500" size={26} />
+                  ) : (
+                    <Circle className="text-slate-300" size={26} />
+                  )}
+                </button>
+                <div
+                  className={`relative w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg ${
+                    player.gender === "F" ? "bg-pink-500" : "bg-blue-500"
+                  } shadow-md`}
+                >
+                  {String(player.name || "?")[0]}
+                  {player.admStatus !== "comum" && (
+                    <div
+                      className={`absolute -top-2 -left-2 text-white w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm ${theme.bgSec}`}
+                    >
+                      <Crown size={10} />
+                    </div>
+                  )}
+                  {player.isSpecial && (
+                    <div className="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                      <CircleDot size={10} />
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <h3
+                    className={`font-black text-slate-800 uppercase italic text-sm ${
+                      player.isPlayingToday === false
+                        ? "line-through opacity-50"
+                        : ""
+                    }`}
                   >
-                    {String(player.name || "?")[0]}
-                    {player.admStatus !== "comum" && (
-                      <div
-                        className={`absolute -top-2 -left-2 text-white w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm ${theme.bgSec}`}
-                      >
-                        <Crown size={10} />
-                      </div>
-                    )}
-                    {player.isSpecial && (
-                      <div className="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                        <CircleDot size={10} />
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <h3
-                      className={`font-black text-slate-800 uppercase italic text-sm ${
-                        player.isPlayingToday === false
-                          ? "line-through opacity-50"
-                          : ""
+                    {String(player.name || "")}
+                  </h3>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span
+                      className={`text-[8px] uppercase px-1.5 py-0.5 rounded font-black ${
+                        player.type === "mensalista"
+                          ? `${theme.bgLight} ${theme.textSec}`
+                          : "bg-orange-100 text-orange-600"
                       }`}
                     >
-                      {String(player.name || "")}
-                    </h3>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span
-                        className={`text-[8px] uppercase px-1.5 py-0.5 rounded font-black ${
-                          player.type === "mensalista"
-                            ? `${theme.bgLight} ${theme.textSec}`
-                            : "bg-orange-100 text-orange-600"
-                        }`}
-                      >
-                        {String(player.type || "mensalista")}
-                      </span>
-                      {showRatings && (
-                        <div className="flex gap-1">
-                          {Array.from({
-                            length: Number(player.rating || 1),
-                          }).map((_, i) => (
+                      {String(player.type || "mensalista")}
+                    </span>
+                    {showRatings && (
+                      <div className="flex gap-1">
+                        {Array.from({ length: Number(player.rating || 1) }).map(
+                          (_, i) => (
                             <div
                               key={i}
                               className="w-1 h-1 bg-yellow-400 rounded-full"
                             ></div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                          )
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div className="flex gap-1">
-                  <button
-                    onClick={() => {
-                      setEditingPlayerId(player.id);
-                      setNewPlayer({ ...player });
-                      setIsPlayerFormOpen(true);
-                    }}
-                    className="p-2.5 bg-slate-50 text-slate-400 rounded-xl hover:bg-slate-100"
-                  >
-                    <Pencil size={18} />
-                  </button>
-                  <button
-                    onClick={() =>
-                      showConfirm(`Remover ${player.name}?`, async () => {
-                        await deleteDoc(
-                          doc(
-                            db,
-                            "artifacts",
-                            appId,
-                            "public",
-                            "data",
-                            "players",
-                            player.id.toString()
-                          )
-                        );
-                      })
-                    }
-                    className="p-2.5 bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl"
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
               </div>
-            ))}
+              <div className="flex gap-1">
+                <button
+                  onClick={() => {
+                    setEditingPlayerId(player.id);
+                    setNewPlayer({ ...player });
+                    setIsPlayerFormOpen(true);
+                  }}
+                  className="p-2.5 bg-slate-50 text-slate-400 rounded-xl hover:bg-slate-100"
+                >
+                  <Pencil size={18} />
+                </button>
+                <button
+                  onClick={() =>
+                    showConfirm(`Remover ${player.name}?`, async () => {
+                      await deleteDoc(
+                        doc(
+                          db,
+                          "artifacts",
+                          appId,
+                          "public",
+                          "data",
+                          "players",
+                          player.id.toString()
+                        )
+                      );
+                    })
+                  }
+                  className="p-2.5 bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl"
+                >
+                  <Trash2 size={18} />
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
       {isPlayerFormOpen && (
