@@ -503,10 +503,11 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: EQUIPAS E SORTEIO PRO (NOVA LÓGICA DE PARTIDAS)
+// COMPONENTE: TIMES E SORTEIO PRO (NOVA LÓGICA DE PARTIDAS)
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
-  const { db, appId, showAlert, showConfirm, theme } = useContext(AppContext);
+  const { db, appId, showAlert, showConfirm, theme, isVolley } =
+    useContext(AppContext);
   const [playersPerTeam, setPlayersPerTeam] = useState(6);
   const [generatedTeams, setGeneratedTeams] = useState([]);
   const [teamWins, setTeamWins] = useState({});
@@ -519,7 +520,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [selectedForSwap, setSelectedForSwap] = useState(null);
   const [swapHistory, setSwapHistory] = useState([]);
 
-  // NOVO: Controle da partida atual
   const [currentMatch, setCurrentMatch] = useState({ t1: "", t2: "" });
 
   useEffect(() => {
@@ -681,7 +681,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setSelectedForSwap(null);
   };
 
-  // NOVA: Gravar resultado de uma partida específica
   const handleMatchResult = (winnerIdx, isDraw = false) => {
     const t1 = currentMatch.t1;
     const t2 = currentMatch.t2;
@@ -689,18 +688,16 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     const newWins = { ...teamWins };
     const newMatches = { ...teamMatches };
 
-    // Adiciona partida pros dois
     newMatches[t1] = (newMatches[t1] || 0) + 1;
     newMatches[t2] = (newMatches[t2] || 0) + 1;
 
-    // Adiciona vitória pro vencedor
     if (!isDraw && winnerIdx !== null) {
       newWins[winnerIdx] = (newWins[winnerIdx] || 0) + 1;
     }
 
     setTeamWins(newWins);
     setTeamMatches(newMatches);
-    setCurrentMatch({ t1: "", t2: "" }); // Prepara pra próxima
+    setCurrentMatch({ t1: "", t2: "" });
 
     syncMatchToCloud(newWins, newMatches, null, null, { t1: "", t2: "" });
   };
@@ -708,9 +705,9 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const finishMatch = async () => {
     const sessionResult = {
       id: Date.now(),
-      date: new Date().toLocaleDateString("pt-PT"),
+      date: new Date().toLocaleDateString("pt-BR"),
       teams: (generatedTeams || []).map((t, i) => ({
-        name: `Equipa ${i + 1}`,
+        name: `Time ${i + 1}`,
         wins: teamWins[i] || 0,
         matches: teamMatches[i] || 0,
         players: t.map((p) => String(p.name || "")),
@@ -790,7 +787,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             <h2
               className={`text-lg font-black italic uppercase ${theme.textMain}`}
             >
-              Equipas
+              Times
             </h2>
             <p className="text-[10px] text-slate-400 font-bold uppercase italic">
               {activePlayers.length} inscritos
@@ -859,7 +856,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     <div
                       className={`p-1.5 px-2 flex justify-between items-center text-white font-black italic text-[9px] ${theme.bgMain}`}
                     >
-                      <span>Eq. {tIdx + 1}</span>
+                      <span>Time {tIdx + 1}</span>
                       <span className="bg-white/20 px-1.5 py-0.5 rounded-full">
                         Nota:{" "}
                         {team.reduce((a, b) => a + Number(b.rating || 0), 0)}
@@ -917,52 +914,69 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         </section>
       ) : (
         <div className="space-y-4 animate-in slide-in-from-bottom-4">
-          {/* PAINEL DE NOVA PARTIDA (CONTROLE MANUAL) */}
+          {/* PAINEL DE NOVA PARTIDA COM BOTÕES RÁPIDOS */}
           <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
             <h3 className="font-black text-sm uppercase text-slate-800 mb-4 flex items-center gap-2">
               <Swords size={16} className={theme.textMain} /> Próxima Partida
             </h3>
 
-            <div className="flex items-center gap-2 mb-4">
-              <select
-                value={currentMatch.t1}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setCurrentMatch((p) => ({ ...p, t1: v }));
-                  syncMatchToCloud(null, null, null, null, {
-                    ...currentMatch,
-                    t1: v,
-                  });
-                }}
-                className="flex-1 p-3 bg-slate-100 rounded-xl font-black text-xs uppercase outline-none focus:ring-2 focus:ring-indigo-400"
-              >
-                <option value="">Selecione...</option>
-                {generatedTeams.map((t, i) => (
-                  <option key={i} value={i}>
-                    Equipa {i + 1}
-                  </option>
-                ))}
-              </select>
-              <span className="font-black text-slate-300 text-lg">X</span>
-              <select
-                value={currentMatch.t2}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setCurrentMatch((p) => ({ ...p, t2: v }));
-                  syncMatchToCloud(null, null, null, null, {
-                    ...currentMatch,
-                    t2: v,
-                  });
-                }}
-                className="flex-1 p-3 bg-slate-100 rounded-xl font-black text-xs uppercase outline-none focus:ring-2 focus:ring-indigo-400"
-              >
-                <option value="">Selecione...</option>
-                {generatedTeams.map((t, i) => (
-                  <option key={i} value={i}>
-                    Equipa {i + 1}
-                  </option>
-                ))}
-              </select>
+            <div className="flex flex-col items-center gap-4 mb-4">
+              <div className="flex w-full items-center justify-between gap-2">
+                {/* Botões do Time 1 */}
+                <div className="flex-1 flex flex-wrap gap-2 justify-end">
+                  {generatedTeams.map((_, i) => (
+                    <button
+                      key={`t1-${i}`}
+                      onClick={() => {
+                        const v = i;
+                        setCurrentMatch((p) => ({ ...p, t1: v }));
+                        syncMatchToCloud(null, null, null, null, {
+                          ...currentMatch,
+                          t1: v,
+                        });
+                      }}
+                      className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center transition-all ${
+                        currentMatch.t1 === i
+                          ? theme.bgMain + " text-white shadow-md scale-110"
+                          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                      }`}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+
+                <span className="font-black text-slate-300 text-xl px-2">
+                  X
+                </span>
+
+                {/* Botões do Time 2 */}
+                <div className="flex-1 flex flex-wrap gap-2 justify-start">
+                  {generatedTeams.map((_, i) => (
+                    <button
+                      key={`t2-${i}`}
+                      onClick={() => {
+                        const v = i;
+                        setCurrentMatch((p) => ({ ...p, t2: v }));
+                        syncMatchToCloud(null, null, null, null, {
+                          ...currentMatch,
+                          t2: v,
+                        });
+                      }}
+                      className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center transition-all ${
+                        currentMatch.t2 === i
+                          ? theme.bgSec + " text-white shadow-md scale-110"
+                          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                      }`}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">
+                Selecione os Times
+              </p>
             </div>
 
             {currentMatch.t1 !== "" &&
@@ -972,24 +986,32 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   <p className="text-[10px] font-black text-slate-400 uppercase text-center mb-3 tracking-widest">
                     Resultado da Partida
                   </p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div
+                    className={`grid ${
+                      !isVolley ? "grid-cols-3" : "grid-cols-2"
+                    } gap-2`}
+                  >
                     <button
                       onClick={() => handleMatchResult(currentMatch.t1, false)}
                       className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
                     >
-                      Venceu Eq.{Number(currentMatch.t1) + 1}
+                      Venceu Time {Number(currentMatch.t1) + 1}
                     </button>
-                    <button
-                      onClick={() => handleMatchResult(null, true)}
-                      className="py-3 bg-slate-300 text-slate-700 rounded-lg font-black text-[10px] uppercase shadow-sm active:scale-95 transition-transform"
-                    >
-                      Empate
-                    </button>
+
+                    {!isVolley && (
+                      <button
+                        onClick={() => handleMatchResult(null, true)}
+                        className="py-3 bg-slate-300 text-slate-700 rounded-lg font-black text-[10px] uppercase shadow-sm active:scale-95 transition-transform"
+                      >
+                        Empate
+                      </button>
+                    )}
+
                     <button
                       onClick={() => handleMatchResult(currentMatch.t2, false)}
                       className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
                     >
-                      Venceu Eq.{Number(currentMatch.t2) + 1}
+                      Venceu Time {Number(currentMatch.t2) + 1}
                     </button>
                   </div>
                 </div>
@@ -1009,7 +1031,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 >
                   <div className="flex flex-col">
                     <span className="font-black text-xs uppercase text-slate-700 italic">
-                      Equipa {idx + 1}
+                      Time {idx + 1}
                     </span>
                     <span className="text-[8px] font-bold text-slate-400 mt-1 uppercase max-w-[120px] truncate">
                       {team.map((p) => String(p.name).split(" ")[0]).join(", ")}
@@ -1071,7 +1093,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         </div>
       )}
 
-      {/* Modal de Finalizar (Continua Igual) */}
+      {/* Modal de Finalizar */}
       {presenceConfirmMode && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-slate-900/80 backdrop-blur-md animate-in fade-in">
           <div className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl p-8 overflow-y-auto max-h-[85vh]">
@@ -1736,7 +1758,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
               {(item.teams || []).map((t, idx) => (
                 <div key={idx} className="text-center">
                   <p className="text-[9px] font-black text-slate-400 uppercase mb-1 italic">
-                    Equipa {idx + 1}
+                    Time {idx + 1}
                   </p>
                   <p
                     className={`text-3xl font-black italic tracking-tighter ${theme.textMain}`}
