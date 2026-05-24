@@ -2035,40 +2035,115 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
             </div>
 
             {isOwner && (
-              <div className="mb-6">
-                <p className="text-[10px] font-black text-slate-400 uppercase mb-2 px-2 tracking-tighter italic">
-                  Trocar Modalidade
-                </p>
-                <div className="flex gap-2 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
-                  {["futebol", "volei"].map((s) => (
-                    <button
-                      key={s}
-                      onClick={async () => {
-                        await setDoc(
-                          doc(
-                            db,
-                            "artifacts",
-                            appId,
-                            "public",
-                            "data",
-                            "peladas",
-                            currentPelada.id.toString()
-                          ),
-                          { ...currentPelada, sport: s }
-                        );
-                        showAlert(`Modo ${s.toUpperCase()} Ativado!`);
-                      }}
-                      className={`flex-1 py-2.5 rounded-xl font-black text-[10px] uppercase transition-all ${
-                        currentSport === s
-                          ? "bg-white shadow-sm text-indigo-600 scale-105"
-                          : "text-slate-400"
-                      }`}
-                    >
-                      {s === "futebol" ? "⚽ Fut" : "🏐 Vôlei"}
-                    </button>
-                  ))}
+              <>
+                <div className="mb-6">
+                  <p className="text-[10px] font-black text-slate-400 uppercase mb-2 px-2 tracking-tighter italic">
+                    Trocar Modalidade
+                  </p>
+                  <div className="flex gap-2 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
+                    {["futebol", "volei"].map((s) => (
+                      <button
+                        key={s}
+                        onClick={async () => {
+                          await setDoc(
+                            doc(
+                              db,
+                              "artifacts",
+                              appId,
+                              "public",
+                              "data",
+                              "peladas",
+                              currentPelada.id.toString()
+                            ),
+                            { ...currentPelada, sport: s }
+                          );
+                          showAlert(`Modo ${s.toUpperCase()} Ativado!`);
+                        }}
+                        className={`flex-1 py-2.5 rounded-xl font-black text-[10px] uppercase transition-all ${
+                          currentSport === s
+                            ? "bg-white shadow-sm text-indigo-600 scale-105"
+                            : "text-slate-400"
+                        }`}
+                      >
+                        {s === "futebol" ? "⚽ Fut" : "🏐 Vôlei"}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+
+                <div className="mb-6 border-t border-slate-100 pt-6">
+                  <p className="text-[10px] font-black text-slate-400 uppercase mb-3 px-2 tracking-tighter italic flex items-center gap-1">
+                    <Lock size={12} /> Segurança e Acessos
+                  </p>
+                  <div className="space-y-2">
+                    <button
+                      onClick={() =>
+                        showConfirm(
+                          "Gerar novos códigos? Os antigos deixarão de funcionar para novos acessos.",
+                          async () => {
+                            await setDoc(
+                              doc(
+                                db,
+                                "artifacts",
+                                appId,
+                                "public",
+                                "data",
+                                "peladas",
+                                currentPelada.id.toString()
+                              ),
+                              {
+                                ...currentPelada,
+                                inviteCode: Math.random()
+                                  .toString(36)
+                                  .substring(2, 8)
+                                  .toUpperCase(),
+                                adminCode: Math.random()
+                                  .toString(36)
+                                  .substring(2, 8)
+                                  .toUpperCase(),
+                              }
+                            );
+                            showAlert("Novos códigos gerados com sucesso!");
+                          }
+                        )
+                      }
+                      className="w-full py-3 bg-slate-100 text-slate-600 rounded-xl font-black text-[10px] uppercase transition-all hover:bg-slate-200"
+                    >
+                      🔄 Gerar Novos Códigos
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        showConfirm(
+                          "Isso vai expulsar TODOS os usuários do aplicativo (exceto você). Eles precisarão do novo código para voltar. Confirmar?",
+                          async () => {
+                            await setDoc(
+                              doc(
+                                db,
+                                "artifacts",
+                                appId,
+                                "public",
+                                "data",
+                                "peladas",
+                                currentPelada.id.toString()
+                              ),
+                              {
+                                ...currentPelada,
+                                members: [currentPelada.ownerId],
+                                admins: [currentPelada.ownerId],
+                              }
+                            );
+                            showAlert("Todos os acessos foram revogados.");
+                          }
+                        )
+                      }
+                      className="w-full py-3 bg-red-50 text-red-500 rounded-xl font-black text-[10px] uppercase transition-all hover:bg-red-100"
+                    >
+                      🚫 Revogar Acesso de Todos
+                    </button>
+                  </div>
+                </div>
+              </>
             )}
 
             <button
