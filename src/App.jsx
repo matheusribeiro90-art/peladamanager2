@@ -40,6 +40,7 @@ import {
   ArrowLeftRight,
   Swords,
   History as HistoryIcon,
+  Lock,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -123,7 +124,7 @@ const AppContext = createContext({});
 // COMPONENTE: JOGADORES
 // =========================================================================
 const PlayersTab = ({ currentPelada, peladaPlayers }) => {
-  const { db, appId, showConfirm, showRatings, theme, isVolley } =
+  const { db, appId, showConfirm, showRatings, theme, isVolley, isAdmin } =
     useContext(AppContext);
   const [isPlayerFormOpen, setIsPlayerFormOpen] = useState(false);
   const [editingPlayerId, setEditingPlayerId] = useState(null);
@@ -135,7 +136,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
     isSpecial: false,
     admStatus: "comum",
   });
-  const [sortBy, setSortBy] = useState("name"); // Estado de Ordenação
+  const [sortBy, setSortBy] = useState("name");
 
   const activePlayers = useMemo(
     () => peladaPlayers.filter((p) => p.isPlayingToday !== false),
@@ -256,19 +257,20 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
           >
             {isAllSelected ? "Limpar" : "Todos"}
           </button>
-          <button
-            onClick={() => {
-              setEditingPlayerId(null);
-              setIsPlayerFormOpen(true);
-            }}
-            className={`text-white p-3 rounded-2xl shadow-lg active:scale-95 transition-all ${theme.bgMain}`}
-          >
-            <Plus size={20} />
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => {
+                setEditingPlayerId(null);
+                setIsPlayerFormOpen(true);
+              }}
+              className={`text-white p-3 rounded-2xl shadow-lg active:scale-95 transition-all ${theme.bgMain}`}
+            >
+              <Plus size={20} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* NOVO: Barra de Filtro e Ordenação */}
       <div className="flex items-center justify-between px-4 mb-2 bg-slate-100 p-2 rounded-2xl border border-slate-200 shadow-inner">
         <div className="flex items-center gap-1 text-[10px] font-black uppercase text-slate-500">
           <Filter size={14} /> Ordenar por:
@@ -365,43 +367,47 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                   </div>
                 </div>
               </div>
-              <div className="flex gap-1">
-                <button
-                  onClick={() => {
-                    setEditingPlayerId(player.id);
-                    setNewPlayer({ ...player });
-                    setIsPlayerFormOpen(true);
-                  }}
-                  className="p-2.5 bg-slate-50 text-slate-400 rounded-xl hover:bg-slate-100"
-                >
-                  <Pencil size={18} />
-                </button>
-                <button
-                  onClick={() =>
-                    showConfirm(`Remover ${player.name}?`, async () => {
-                      await deleteDoc(
-                        doc(
-                          db,
-                          "artifacts",
-                          appId,
-                          "public",
-                          "data",
-                          "players",
-                          player.id.toString()
-                        )
-                      );
-                    })
-                  }
-                  className="p-2.5 bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl"
-                >
-                  <Trash2 size={18} />
-                </button>
-              </div>
+              {isAdmin && (
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => {
+                      setEditingPlayerId(player.id);
+                      setNewPlayer({ ...player });
+                      setIsPlayerFormOpen(true);
+                    }}
+                    className="p-2.5 bg-slate-50 text-slate-400 rounded-xl hover:bg-slate-100"
+                  >
+                    <Pencil size={18} />
+                  </button>
+                  <button
+                    onClick={() =>
+                      showConfirm(`Remover ${player.name}?`, async () => {
+                        await deleteDoc(
+                          doc(
+                            db,
+                            "artifacts",
+                            appId,
+                            "public",
+                            "data",
+                            "players",
+                            player.id.toString()
+                          )
+                        );
+                      })
+                    }
+                    className="p-2.5 bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>
       </section>
-      {isPlayerFormOpen && (
+
+      {/* Modal Jogador */}
+      {isPlayerFormOpen && isAdmin && (
         <div className="fixed inset-0 z-[110] flex items-end md:items-center justify-center bg-slate-900/80 backdrop-blur-sm p-0 md:p-6">
           <div className="bg-white w-full max-w-xl md:rounded-[2.5rem] rounded-t-[2.5rem] shadow-2xl p-8 animate-in slide-in-from-bottom-10">
             <div className="flex justify-between items-center mb-6">
@@ -546,7 +552,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: TIMES E SORTEIO PRO (NOVA LÓGICA DE PARTIDAS)
+// COMPONENTE: TIMES E SORTEIO PRO
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const { db, appId, showAlert, showConfirm, theme, isVolley } =
@@ -957,7 +963,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         </section>
       ) : (
         <div className="space-y-4 animate-in slide-in-from-bottom-4">
-          {/* PAINEL DE NOVA PARTIDA COM BOTÕES RÁPIDOS */}
           <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
             <h3 className="font-black text-sm uppercase text-slate-800 mb-4 flex items-center gap-2">
               <Swords size={16} className={theme.textMain} /> Próxima Partida
@@ -1061,7 +1066,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               )}
           </section>
 
-          {/* PLACAR GERAL AUTOMÁTICO */}
           <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
             <h3 className="font-black text-sm uppercase text-slate-800 mb-4 flex items-center gap-2">
               <Trophy size={16} className="text-yellow-500" /> Tabela Geral
@@ -1136,7 +1140,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         </div>
       )}
 
-      {/* Modal de Finalizar */}
       {presenceConfirmMode && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-slate-900/80 backdrop-blur-md animate-in fade-in">
           <div className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl p-8 overflow-y-auto max-h-[85vh]">
@@ -1849,14 +1852,54 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
     appId,
     theme,
   } = useContext(AppContext);
-  const isOwner = currentPelada?.ownerId === user?.uid,
-    currentSport = String(currentPelada?.sport || "futebol");
-  const copyInvite = () => {
-    if (currentPelada?.inviteCode) {
-      navigator.clipboard.writeText(currentPelada.inviteCode);
-      showAlert("Copiado!");
+
+  const isOwner = currentPelada?.ownerId === user?.uid;
+  const isAdmin = isOwner || (currentPelada?.admins || []).includes(user?.uid);
+  const currentSport = String(currentPelada?.sport || "futebol");
+
+  // Garante que grupos antigos tenham um código de administrador
+  useEffect(() => {
+    if (isOwner && !currentPelada.adminCode) {
+      setDoc(
+        doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "peladas",
+          currentPelada.id.toString()
+        ),
+        {
+          ...currentPelada,
+          adminCode: Math.random().toString(36).substring(2, 8).toUpperCase(),
+          admins: [currentPelada.ownerId],
+        }
+      );
+    }
+  }, [isOwner, currentPelada, db, appId]);
+
+  // Se ele estava na aba Financeiro e perdeu o admin (improvável, mas segurança extra), joga para jogadores
+  useEffect(() => {
+    if (activeTab === "financeiro" && !isAdmin) setActiveTab("jogadores");
+  }, [isAdmin, activeTab]);
+
+  const copyCode = (code) => {
+    if (code) {
+      navigator.clipboard.writeText(code);
+      showAlert("Código copiado!");
     }
   };
+
+  // Filtra as abas visíveis baseadas no nível de acesso
+  const navTabs = [
+    { id: "jogadores", icon: Users },
+    { id: "times", icon: Shuffle },
+    { id: "financeiro", icon: DollarSign, reqAdmin: true },
+    { id: "ranking", icon: Trophy },
+    { id: "historico", icon: HistoryIcon },
+  ].filter((tab) => !tab.reqAdmin || isAdmin);
+
   return (
     <div className="min-h-screen bg-slate-50 pb-28 font-sans">
       <header
@@ -1874,12 +1917,14 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
               <h1 className="text-lg font-black italic uppercase tracking-tighter">
                 {String(currentPelada?.name || "Grupo")}
               </h1>
-              <button
-                onClick={() => setIsSportSettingsOpen(true)}
-                className="p-1.5 bg-white/10 rounded-lg"
-              >
-                <Settings size={16} />
-              </button>
+              {isAdmin && (
+                <button
+                  onClick={() => setIsSportSettingsOpen(true)}
+                  className="p-1.5 bg-white/10 rounded-lg"
+                >
+                  <Settings size={16} />
+                </button>
+              )}
             </div>
             <span
               className={`px-3 py-0.5 rounded-full text-[8px] font-black uppercase mt-1 tracking-widest italic ${theme.badge}`}
@@ -1890,6 +1935,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
           <div className="w-10"></div>
         </div>
       </header>
+
       <main className="max-w-4xl mx-auto p-4 animate-in fade-in duration-500">
         {activeTab === "jogadores" && (
           <PlayersTab
@@ -1904,7 +1950,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
             setActiveTab={setActiveTab}
           />
         )}
-        {activeTab === "financeiro" && (
+        {activeTab === "financeiro" && isAdmin && (
           <FinanceTab
             currentPelada={currentPelada}
             peladaPlayers={peladaPlayers}
@@ -1918,7 +1964,8 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
           />
         )}
       </main>
-      {isSportSettingsOpen && (
+
+      {isSportSettingsOpen && isAdmin && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-6">
           <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl animate-in zoom-in duration-200">
             <div className="flex justify-between items-center mb-6">
@@ -1932,9 +1979,10 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                 <X size={20} />
               </button>
             </div>
+
             <div className="bg-slate-50 p-6 rounded-[2rem] text-center mb-6 shadow-inner border border-slate-100">
               <p className="text-[10px] font-black uppercase mb-2 text-slate-400 tracking-widest">
-                Código de Convite
+                Código Público (Sem Financeiro)
               </p>
               <div className="bg-white p-4 rounded-xl flex justify-between items-center shadow-sm">
                 <span
@@ -1943,13 +1991,31 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                   {String(currentPelada?.inviteCode || "")}
                 </span>
                 <button
-                  onClick={copyInvite}
+                  onClick={() => copyCode(currentPelada?.inviteCode)}
                   className={`p-3 rounded-lg transition-colors ${theme.bgLight} ${theme.textSec} hover:bg-slate-100`}
                 >
                   <Copy size={18} />
                 </button>
               </div>
+
+              <p className="text-[10px] font-black uppercase mb-2 text-slate-400 tracking-widest mt-6 flex items-center justify-center gap-1">
+                <Lock size={12} /> Código Administrador (Acesso Total)
+              </p>
+              <div className="bg-indigo-50 p-4 rounded-xl flex justify-between items-center shadow-sm border border-indigo-100">
+                <span
+                  className={`font-black text-2xl tracking-[0.2em] text-indigo-700`}
+                >
+                  {String(currentPelada?.adminCode || "GERANDO...")}
+                </span>
+                <button
+                  onClick={() => copyCode(currentPelada?.adminCode)}
+                  className={`p-3 rounded-lg transition-colors bg-white text-indigo-600 hover:bg-slate-100`}
+                >
+                  <Copy size={18} />
+                </button>
+              </div>
             </div>
+
             <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl mb-6 shadow-sm border border-slate-100">
               <span className="text-sm font-bold text-slate-700">
                 Ver Notas
@@ -1967,6 +2033,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                 ></div>
               </button>
             </div>
+
             {isOwner && (
               <div className="mb-6">
                 <p className="text-[10px] font-black text-slate-400 uppercase mb-2 px-2 tracking-tighter italic">
@@ -2003,12 +2070,14 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                 </div>
               </div>
             )}
+
             <button
               onClick={() => setIsSportSettingsOpen(false)}
               className={`w-full py-4 rounded-xl text-white font-black uppercase text-xs shadow-lg active:scale-95 transition-transform ${theme.bgMain}`}
             >
               Fechar Menu
             </button>
+
             {isOwner && (
               <button
                 onClick={() =>
@@ -2051,14 +2120,9 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
           </div>
         </div>
       )}
+
       <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md border border-slate-200 p-2 flex justify-around items-center shadow-2xl z-[20] rounded-full w-[94%] max-w-md border-t-4 border-t-white">
-        {[
-          { id: "jogadores", icon: Users },
-          { id: "times", icon: Shuffle },
-          { id: "financeiro", icon: DollarSign },
-          { id: "ranking", icon: Trophy },
-          { id: "historico", icon: HistoryIcon },
-        ].map((tab) => {
+        {navTabs.map((tab) => {
           const IconComponent = tab.icon;
           return (
             <button
@@ -2134,6 +2198,11 @@ export default function App() {
     };
   }, [currentPelada?.sport]);
 
+  // Checa se o usuário atual é admin do grupo selecionado
+  const isAdminGlobal =
+    currentPelada?.ownerId === user?.uid ||
+    (currentPelada?.admins || []).includes(user?.uid);
+
   useEffect(() => {
     const u = onAuthStateChanged(auth, (u) => {
       setUser(u);
@@ -2173,6 +2242,45 @@ export default function App() {
       } catch {
         setAuthError("Acesso negado. Tente novamente.");
       }
+    }
+  };
+
+  const handleJoinGroup = async () => {
+    const code = inviteCodeInput.trim().toUpperCase();
+    const t = allPeladas.find(
+      (p) => String(p.inviteCode) === code || String(p.adminCode) === code
+    );
+
+    if (t) {
+      let isJoiningAsAdmin = code === String(t.adminCode);
+      let updatedMembers = t.members || [];
+      let updatedAdmins = t.admins || [t.ownerId];
+
+      if (!updatedMembers.includes(user.uid)) updatedMembers.push(user.uid);
+      if (isJoiningAsAdmin && !updatedAdmins.includes(user.uid))
+        updatedAdmins.push(user.uid);
+
+      await setDoc(
+        doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "peladas",
+          t.id.toString()
+        ),
+        {
+          ...t,
+          members: updatedMembers,
+          admins: updatedAdmins,
+        }
+      );
+
+      setSelectedPeladaId(t.id);
+      setView("manage");
+    } else {
+      setAlertModal({ isOpen: true, message: "Código não encontrado!" });
     }
   };
 
@@ -2246,6 +2354,7 @@ export default function App() {
         user,
         db,
         appId,
+        isAdmin: isAdminGlobal,
         showAlert: (m) => setAlertModal({ isOpen: true, message: String(m) }),
         showConfirm: (m, c) =>
           setConfirmModal({ isOpen: true, message: String(m), onConfirm: c }),
@@ -2359,7 +2468,12 @@ export default function App() {
                     ...newPeladaData,
                     ownerId: user.uid,
                     members: [user.uid],
+                    admins: [user.uid],
                     inviteCode: Math.random()
+                      .toString(36)
+                      .substring(2, 8)
+                      .toUpperCase(),
+                    adminCode: Math.random()
                       .toString(36)
                       .substring(2, 8)
                       .toUpperCase(),
@@ -2395,6 +2509,7 @@ export default function App() {
           </div>
         </div>
       )}
+
       {view === "pelada-list" && (
         <div className="min-h-screen bg-slate-50 pb-20 animate-in fade-in duration-700">
           <header
@@ -2433,33 +2548,7 @@ export default function App() {
                   }
                 />
                 <button
-                  onClick={async () => {
-                    const t = allPeladas.find(
-                      (p) => String(p.inviteCode) === inviteCodeInput.trim()
-                    );
-                    if (t) {
-                      if (!(t.members || []).includes(user.uid))
-                        await setDoc(
-                          doc(
-                            db,
-                            "artifacts",
-                            appId,
-                            "public",
-                            "data",
-                            "peladas",
-                            t.id.toString()
-                          ),
-                          { ...t, members: [...(t.members || []), user.uid] }
-                        );
-                      setSelectedPeladaId(t.id);
-                      setView("manage");
-                    } else {
-                      setAlertModal({
-                        isOpen: true,
-                        message: "Código não encontrado!",
-                      });
-                    }
-                  }}
+                  onClick={handleJoinGroup}
                   className={`text-white px-8 rounded-2xl font-black uppercase shadow-lg ${theme.bgSec}`}
                 >
                   Entrar
@@ -2517,6 +2606,7 @@ export default function App() {
           </main>
         </div>
       )}
+
       {view === "manage" && currentPelada && (
         <GroupManageScreen
           currentPelada={currentPelada}
