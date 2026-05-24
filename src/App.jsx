@@ -1800,22 +1800,25 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                 {(item.confirmedIds || []).length} Craques
               </span>
             </div>
-            <div className="p-6 flex justify-around bg-slate-50/50">
+            <div className="p-4 grid grid-cols-2 gap-3 bg-slate-50/50">
               {(item.teams || []).map((t, idx) => (
-                <div key={idx} className="text-center">
+                <div
+                  key={idx}
+                  className="text-center bg-white p-3 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center"
+                >
                   <p className="text-[9px] font-black text-slate-400 uppercase mb-1 italic">
                     Time {idx + 1}
                   </p>
                   <p
-                    className={`text-3xl font-black italic tracking-tighter ${theme.textMain}`}
+                    className={`text-2xl font-black italic tracking-tighter ${theme.textMain}`}
                   >
                     {Number(t.wins || 0)}{" "}
-                    <span className="text-sm opacity-30 font-bold">
+                    <span className="text-xs opacity-30 font-bold">
                       / {Number(t.matches || 1)}
                     </span>
                   </p>
                   <span
-                    className={`text-[8px] font-black px-2 py-0.5 rounded-md uppercase ${
+                    className={`text-[8px] font-black px-2 py-0.5 rounded-md uppercase inline-block mb-3 ${
                       Number(t.wins) / (Number(t.matches) || 1) >= 0.5
                         ? "bg-emerald-100 text-emerald-700"
                         : "bg-orange-100 text-orange-700"
@@ -1826,6 +1829,17 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                     )}
                     %
                   </span>
+
+                  <div className="flex flex-wrap justify-center gap-1 border-t border-slate-50 pt-2 w-full mt-auto">
+                    {(t.players || []).map((playerName, pIdx) => (
+                      <span
+                        key={pIdx}
+                        className="text-[8px] font-bold px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded uppercase"
+                      >
+                        {playerName.split(" ")[0]}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
