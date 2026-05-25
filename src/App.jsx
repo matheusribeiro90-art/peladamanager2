@@ -1203,21 +1203,30 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const { db, appId, showConfirm, theme, showAlert } = useContext(AppContext);
   const [showExpenses, setShowExpenses] = useState(false);
   const [isEditingFees, setIsEditingFees] = useState(false);
-  const [newExpense, setNewExpense] = useState({ description: "", value: "" });
+  const [newExpense, setNewExpense] = useState({
+    description: "",
+    value: "",
+    type: "out",
+  });
   const [paymentModal, setPaymentModal] = useState(null);
 
   const financialStats = useMemo(() => {
-    if (!currentPelada) return { cash: 0, out: 0, pending: 0 };
-    const out = (currentPelada.expenses || []).reduce(
-      (acc, e) => acc + (Number(e.value) || 0),
+    if (!currentPelada) return { cash: 0, out: 0, pending: 0, incomes: 0 };
+    const transactions = currentPelada.expenses || [];
+    const out = transactions.reduce(
+      (acc, e) => acc + (e.type === "in" ? 0 : Number(e.value) || 0),
       0
     );
-    const cash = (Number(currentPelada.currentCash) || 0) - out;
+    const incomes = transactions.reduce(
+      (acc, e) => acc + (e.type === "in" ? Number(e.value) || 0 : 0),
+      0
+    );
+    const cash = (Number(currentPelada.currentCash) || 0) + incomes - out;
     const pending = peladaPlayers.reduce(
       (acc, p) => acc + (Number(p.debt) || 0),
       0
     );
-    return { cash, out, pending };
+    return { cash, out, incomes, pending };
   }, [peladaPlayers, currentPelada]);
 
   const updateFees = async (m, s, c) => {
@@ -1329,11 +1338,11 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               onClick={() => setShowExpenses(true)}
               className={`text-xs font-black uppercase transition-all ${
                 showExpenses
-                  ? "text-red-600 border-b-2 border-red-600"
+                  ? theme.textSec + " border-b-2 " + theme.borderMain
                   : "text-slate-400"
               }`}
             >
-              Despesas
+              Transações
             </button>
           </div>
           <button
@@ -1377,7 +1386,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               </div>
               <div>
                 <label className="text-[8px] font-black uppercase block mb-1">
-                  Fundo
+                  Fundo (Início)
                 </label>
                 <input
                   type="number"
@@ -1450,6 +1459,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           {!showExpenses ? (
             peladaPlayers
               .filter((p) => Number(p.debt || 0) > 0 || p.hasPlayedThisMonth)
+              .sort((a, b) => (Number(b.debt) || 0) - (Number(a.debt) || 0))
               .map((player) => (
                 <div
                   key={player.id}
@@ -1496,11 +1506,37 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               ))
           ) : (
             <div className="p-6">
+              <div className="flex gap-2 mb-4 p-1 bg-slate-100 rounded-2xl shadow-inner">
+                <button
+                  onClick={() => setNewExpense({ ...newExpense, type: "out" })}
+                  className={`flex-1 py-2.5 rounded-xl font-black text-[10px] uppercase transition-all ${
+                    newExpense.type === "out"
+                      ? "bg-white shadow-sm text-red-600"
+                      : "text-slate-400"
+                  }`}
+                >
+                  Saída (Gasto)
+                </button>
+                <button
+                  onClick={() => setNewExpense({ ...newExpense, type: "in" })}
+                  className={`flex-1 py-2.5 rounded-xl font-black text-[10px] uppercase transition-all ${
+                    newExpense.type === "in"
+                      ? "bg-white shadow-sm text-emerald-600"
+                      : "text-slate-400"
+                  }`}
+                >
+                  Entrada (Rendimento)
+                </button>
+              </div>
               <div className="flex flex-col sm:flex-row gap-2 mb-6">
                 <input
                   type="text"
-                  placeholder="Descrição do Gasto"
-                  className="w-full sm:flex-1 p-3 bg-slate-50 rounded-xl outline-none font-medium border border-transparent focus:border-red-200 transition-all"
+                  placeholder={
+                    newExpense.type === "out"
+                      ? "Descrição do Gasto"
+                      : "Descrição da Entrada"
+                  }
+                  className="w-full sm:flex-1 p-3 bg-slate-50 rounded-xl outline-none font-medium border border-transparent focus:border-indigo-200 transition-all"
                   value={newExpense.description}
                   onChange={(e) =>
                     setNewExpense({
@@ -1513,7 +1549,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                   <input
                     type="number"
                     placeholder="R$"
-                    className="flex-1 sm:w-24 p-3 bg-slate-50 rounded-xl outline-none font-black border border-transparent focus:border-red-200 transition-all"
+                    className="flex-1 sm:w-24 p-3 bg-slate-50 rounded-xl outline-none font-black border border-transparent focus:border-indigo-200 transition-all"
                     value={newExpense.value}
                     onChange={(e) =>
                       setNewExpense({ ...newExpense, value: e.target.value })
@@ -1540,13 +1576,22 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                               id: Date.now(),
                               description: String(newExpense.description),
                               value: Number(newExpense.value),
+                              type: newExpense.type,
                             },
                           ],
                         }
                       );
-                      setNewExpense({ description: "", value: "" });
+                      setNewExpense({
+                        description: "",
+                        value: "",
+                        type: newExpense.type,
+                      });
                     }}
-                    className="bg-red-500 text-white p-3 px-5 rounded-xl shadow-lg active:scale-90 transition-transform"
+                    className={`${
+                      newExpense.type === "out"
+                        ? "bg-red-500 hover:bg-red-600"
+                        : "bg-emerald-500 hover:bg-emerald-600"
+                    } text-white p-3 px-5 rounded-xl shadow-lg active:scale-90 transition-transform`}
                   >
                     <Plus />
                   </button>
@@ -1556,18 +1601,29 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 {(currentPelada.expenses || []).map((exp) => (
                   <div
                     key={exp.id}
-                    className="flex justify-between items-center p-4 bg-white rounded-2xl border border-slate-100 shadow-sm animate-in slide-in-from-right-4 duration-300"
+                    className={`flex justify-between items-center p-4 bg-white rounded-2xl border ${
+                      exp.type === "in"
+                        ? "border-emerald-100"
+                        : "border-red-100"
+                    } shadow-sm animate-in slide-in-from-right-4 duration-300`}
                   >
                     <p className="font-black text-slate-700 italic text-xs uppercase">
                       {String(exp.description || "")}
                     </p>
                     <div className="flex items-center gap-4">
-                      <span className="font-black text-red-600 italic">
-                        R$ {Number(exp.value || 0).toFixed(2)}
+                      <span
+                        className={`font-black italic ${
+                          exp.type === "in"
+                            ? "text-emerald-600"
+                            : "text-red-600"
+                        }`}
+                      >
+                        {exp.type === "in" ? "+" : "-"} R${" "}
+                        {Number(exp.value || 0).toFixed(2)}
                       </span>
                       <button
                         onClick={() =>
-                          showConfirm("Eliminar despesa?", async () => {
+                          showConfirm("Eliminar registo?", async () => {
                             const ne = currentPelada.expenses.filter(
                               (x) => x.id !== exp.id
                             );
