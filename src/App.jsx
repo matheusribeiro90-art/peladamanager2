@@ -64,7 +64,7 @@ import {
 } from "firebase/firestore";
 
 // =========================================================================
-// CONFIGURAÇÃO FIREBASE
+// CONFIGURAÇÃO FIREBASE & SEGURANÇA
 // =========================================================================
 const myFirebaseConfig = {
   apiKey: "AIzaSyCusoFjGH2uYBpv3eAwYSJU8fyaoAaBuLg",
@@ -91,6 +91,9 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
+
+// 👇 AQUI ESTÁ O CÓDIGO DE LIBERAÇÃO PARA NOVAS CONTAS 👇
+const APP_MASTER_CODE = "BOLA10";
 
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
@@ -2464,6 +2467,10 @@ export default function App() {
       sport: "futebol",
     });
 
+  // ESTADOS DA NOVA TELA DE LOGIN/CADASTRO
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
+  const [masterCodeInput, setMasterCodeInput] = useState("");
+
   const peladas = useMemo(
       () => allPeladas.filter((p) => (p.members || []).includes(user?.uid)),
       [allPeladas, user]
@@ -2492,7 +2499,6 @@ export default function App() {
     };
   }, [currentPelada?.sport]);
 
-  // Checa se o usuário atual é admin do grupo selecionado
   const isAdminGlobal =
     currentPelada?.ownerId === user?.uid ||
     (currentPelada?.admins || []).includes(user?.uid);
@@ -2528,13 +2534,24 @@ export default function App() {
   const handleAuth = async (e) => {
     e.preventDefault();
     setAuthError("");
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-    } catch {
+
+    if (isRegisterMode) {
+      if (masterCodeInput.trim().toUpperCase() !== APP_MASTER_CODE) {
+        setAuthError("Código de liberação incorreto!");
+        return;
+      }
       try {
         await createUserWithEmailAndPassword(auth, email, password);
       } catch {
-        setAuthError("Acesso negado. Tente novamente.");
+        setAuthError(
+          "Erro! E-mail em uso ou senha muito fraca (mín. 6 letras)."
+        );
+      }
+    } else {
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch {
+        setAuthError("E-mail ou senha incorretos.");
       }
     }
   };
@@ -2587,6 +2604,7 @@ export default function App() {
         </h1>
       </div>
     );
+
   if (!user)
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
@@ -2595,7 +2613,7 @@ export default function App() {
             size={56}
             className="text-yellow-400 mx-auto mb-4 animate-bounce"
           />
-          <h1 className="text-2xl font-black uppercase italic mb-8 tracking-tighter text-slate-800">
+          <h1 className="text-2xl font-black uppercase italic mb-8 tracking-tighter text-slate-800 text-center">
             Pelada Manager
           </h1>
           {authError && (
@@ -2603,7 +2621,26 @@ export default function App() {
               {authError}
             </p>
           )}
+
           <form onSubmit={handleAuth} className="space-y-4">
+            {isRegisterMode && (
+              <div className="bg-indigo-50 p-4 rounded-2xl border-2 border-indigo-100 mb-2 animate-in fade-in">
+                <p className="text-[10px] font-black text-indigo-800 uppercase tracking-widest mb-2 flex items-center justify-center gap-1">
+                  <Lock size={12} /> Código de Liberação
+                </p>
+                <input
+                  type="text"
+                  required
+                  className="w-full p-3 rounded-xl bg-white outline-none font-black text-center text-indigo-700 border border-indigo-200 focus:border-indigo-400 transition-all uppercase placeholder:opacity-50"
+                  value={masterCodeInput}
+                  onChange={(e) =>
+                    setMasterCodeInput(e.target.value.toUpperCase())
+                  }
+                  placeholder="Ex: BOLA10"
+                />
+              </div>
+            )}
+
             <input
               type="email"
               required
@@ -2618,26 +2655,43 @@ export default function App() {
               className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold border-2 border-slate-100 focus:border-indigo-400 transition-all"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
+              placeholder="Senha"
             />
+
             <button className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black uppercase italic shadow-xl active:scale-95 transition-all">
-              Entrar / Criar Conta
+              {isRegisterMode ? "Criar Minha Conta" : "Entrar no App"}
             </button>
           </form>
-          <button
-            onClick={() => {
-              if (!email)
-                return setAuthError("Digita o e-mail acima primeiro.");
-              sendPasswordResetEmail(auth, email);
-              setAlertModal({
-                isOpen: true,
-                message: "Link de recuperação enviado!",
-              });
-            }}
-            className="mt-4 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors"
-          >
-            Esqueci-me da senha
-          </button>
+
+          <div className="mt-6 flex flex-col gap-4">
+            <button
+              onClick={() => {
+                setIsRegisterMode(!isRegisterMode);
+                setAuthError("");
+              }}
+              className="text-xs font-black text-slate-500 uppercase hover:text-indigo-600 transition-colors"
+            >
+              {isRegisterMode
+                ? "Já tenho conta (Fazer Login)"
+                : "Novo aqui? Criar uma conta"}
+            </button>
+            {!isRegisterMode && (
+              <button
+                onClick={() => {
+                  if (!email)
+                    return setAuthError("Insira o e-mail acima primeiro.");
+                  sendPasswordResetEmail(auth, email);
+                  setAlertModal({
+                    isOpen: true,
+                    message: "Link de recuperação enviado!",
+                  });
+                }}
+                className="text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors"
+              >
+                Esqueci-me da senha
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
