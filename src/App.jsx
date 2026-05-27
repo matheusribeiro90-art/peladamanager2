@@ -752,9 +752,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   };
 
   const finishMatch = async () => {
+    const todayStr = new Date().toLocaleDateString("pt-BR");
+    const currentMonthStr = new Date().toLocaleString("pt-BR", {
+      month: "long",
+    });
+
     const sessionResult = {
       id: Date.now(),
-      date: new Date().toLocaleDateString("pt-BR"),
+      date: todayStr,
       teams: (generatedTeams || []).map((t, i) => ({
         name: `Time ${i + 1}`,
         wins: teamWins[i] || 0,
@@ -792,12 +797,18 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             sMatches += Number(teamMatches[idx]) || 0;
           }
         });
+
         let nDebt = Number(p.debt || 0);
+        let nDebtDetails = p.debtDetails ? [...p.debtDetails] : [];
+
         if (p.admStatus !== "adm-isento") {
-          if (p.type === "avulso")
+          if (p.type === "avulso") {
             nDebt += Number(currentPelada?.sessionFee || 0);
-          else if (p.type === "mensalista" && !p.hasPlayedThisMonth)
+            nDebtDetails.push(`Avulso: ${todayStr}`);
+          } else if (p.type === "mensalista" && !p.hasPlayedThisMonth) {
             nDebt += Number(currentPelada?.monthlyFee || 0);
+            nDebtDetails.push(`Mensalidade: ${currentMonthStr}`);
+          }
         }
         promises.push(
           setDoc(
@@ -815,6 +826,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               wins: nWins,
               matches: (Number(p.matches) || 0) + (sMatches || 1),
               debt: nDebt,
+              debtDetails: nDebtDetails,
               paid: nDebt === 0,
               hasPlayedThisMonth: true,
             }
@@ -1255,15 +1267,33 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
     const pUpd = peladaPlayers.find((p) => p.id === paymentModal.player.id);
     let nCash = Number(currentPelada.currentCash || 0),
       nDebt = Number(pUpd.debt || 0);
+    let nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
+
     if (paymentModal.mode === "pay") {
       nCash += amt;
       nDebt = Math.max(0, nDebt - amt);
+
+      if (nDebt === 0) {
+        nDebtDetails = [];
+      } else if (
+        paymentModal.selectedDetailIndices &&
+        paymentModal.selectedDetailIndices.length > 0
+      ) {
+        // Remove as etiquetas específicas que foram selecionadas e pagas
+        nDebtDetails = nDebtDetails.filter(
+          (_, idx) => !paymentModal.selectedDetailIndices.includes(idx)
+        );
+      }
     } else if (paymentModal.mode === "refund") {
       nCash -= amt;
       nDebt += amt;
+      nDebtDetails.push(`Estorno: +R$${amt.toFixed(2)}`);
     } else {
       nDebt = amt;
+      if (nDebt === 0) nDebtDetails = [];
+      else nDebtDetails = [`Ajuste manual: R$${amt.toFixed(2)}`];
     }
+
     await setDoc(
       doc(
         db,
@@ -1286,7 +1316,13 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         "players",
         pUpd.id.toString()
       ),
-      { ...pUpd, debt: nDebt, paid: nDebt === 0, hasPlayedThisMonth: true }
+      {
+        ...pUpd,
+        debt: nDebt,
+        debtDetails: nDebtDetails,
+        paid: nDebt === 0,
+        hasPlayedThisMonth: true,
+      }
     );
     setPaymentModal(null);
   };
@@ -1487,6 +1523,20 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                         {String(player.type || "mensalista")} • DÍVIDA: R${" "}
                         {Number(player.debt || 0).toFixed(2)}
                       </p>
+                      {player.debtDetails &&
+                        player.debtDetails.length > 0 &&
+                        Number(player.debt) > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1 max-w-[200px] md:max-w-xs">
+                            {player.debtDetails.map((det, i) => (
+                              <span
+                                key={i}
+                                className="text-[7.5px] font-black bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded uppercase"
+                              >
+                                {det}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                     </div>
                   </div>
                   <button
@@ -1496,6 +1546,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                         player,
                         amount: player.debt || "",
                         mode: "pay",
+                        selectedDetailIndices: [],
                       })
                     }
                     className={`px-5 py-2 rounded-2xl text-[10px] font-black ${theme.bgMain} text-white shadow-md active:scale-95 transition-transform`}
@@ -1653,9 +1704,10 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           )}
         </div>
       </section>
+
       {paymentModal && (
         <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl scale-in-center">
+          <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl scale-in-center overflow-y-auto max-h-[90vh]">
             <h2
               className={`text-xl font-black uppercase mb-1 italic ${theme.textMain}`}
             >
@@ -1664,11 +1716,19 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             <p className="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest">
               {String(paymentModal.player?.name || "")}
             </p>
+
             <div className="flex gap-2 mb-6 p-1 bg-slate-100 rounded-2xl shadow-inner">
               {["pay", "refund", "edit"].map((m) => (
                 <button
                   key={m}
-                  onClick={() => setPaymentModal({ ...paymentModal, mode: m })}
+                  onClick={() =>
+                    setPaymentModal({
+                      ...paymentModal,
+                      mode: m,
+                      amount: paymentModal.player?.debt || "",
+                      selectedDetailIndices: [],
+                    })
+                  }
                   className={`flex-1 py-2.5 rounded-xl font-black text-[9px] uppercase transition-all ${
                     paymentModal.mode === m
                       ? theme.bgSec + " text-white shadow-md"
@@ -1683,15 +1743,104 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 </button>
               ))}
             </div>
+
+            {/* BOTÕES DE BAIXA AUTOMÁTICA MÚLTIPLA */}
+            {paymentModal.mode === "pay" &&
+              paymentModal.player?.debtDetails?.length > 0 &&
+              Number(paymentModal.player.debt) > 0 && (
+                <div className="mb-6 space-y-2">
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-center mb-3">
+                    ⬇️ Selecione as Cobranças para Pagar ⬇️
+                  </p>
+                  {paymentModal.player.debtDetails.map((det, i) => {
+                    let val = 0;
+                    if (det.startsWith("Mensalidade"))
+                      val = Number(currentPelada?.monthlyFee || 0);
+                    else if (det.startsWith("Avulso"))
+                      val = Number(currentPelada?.sessionFee || 0);
+                    else return null;
+
+                    const isSelected = (
+                      paymentModal.selectedDetailIndices || []
+                    ).includes(i);
+
+                    return (
+                      <button
+                        key={i}
+                        onClick={() => {
+                          let newIndices =
+                            paymentModal.selectedDetailIndices || [];
+                          if (newIndices.includes(i))
+                            newIndices = newIndices.filter(
+                              (index) => index !== i
+                            );
+                          else newIndices = [...newIndices, i];
+
+                          let newAmount = 0;
+                          if (newIndices.length === 0) {
+                            newAmount = paymentModal.player.debt; // Sem seleções, volta pro valor total
+                          } else {
+                            newIndices.forEach((idx) => {
+                              const d = paymentModal.player.debtDetails[idx];
+                              if (d.startsWith("Mensalidade"))
+                                newAmount += Number(
+                                  currentPelada?.monthlyFee || 0
+                                );
+                              else if (d.startsWith("Avulso"))
+                                newAmount += Number(
+                                  currentPelada?.sessionFee || 0
+                                );
+                            });
+                          }
+                          setPaymentModal({
+                            ...paymentModal,
+                            amount: newAmount,
+                            selectedDetailIndices: newIndices,
+                          });
+                        }}
+                        className={`w-full p-3 rounded-xl border-2 text-left flex justify-between items-center transition-all ${
+                          isSelected
+                            ? "border-indigo-400 bg-indigo-50 shadow-sm"
+                            : "border-slate-100 bg-white hover:border-slate-200"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
+                              isSelected
+                                ? "bg-indigo-500 border-indigo-500 text-white"
+                                : "border-slate-300"
+                            }`}
+                          >
+                            {isSelected && <CheckCircle2 size={12} />}
+                          </div>
+                          <span className="text-[9px] font-black uppercase text-slate-700">
+                            {det}
+                          </span>
+                        </div>
+                        <span className="text-xs font-black text-emerald-600">
+                          R$ {val.toFixed(2)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
             <input
               type="number"
               className={`w-full p-4 rounded-2xl bg-slate-50 mb-6 text-center font-black text-2xl outline-none border-2 border-transparent ${theme.ring}`}
               value={paymentModal.amount}
               onChange={(e) =>
-                setPaymentModal({ ...paymentModal, amount: e.target.value })
+                setPaymentModal({
+                  ...paymentModal,
+                  amount: e.target.value,
+                  selectedDetailIndices: [],
+                })
               }
               placeholder="0.00"
             />
+
             <button
               onClick={handlePayment}
               className={`w-full py-4 rounded-2xl text-white font-black uppercase italic shadow-lg active:scale-95 transition-all ${theme.bgMain}`}
