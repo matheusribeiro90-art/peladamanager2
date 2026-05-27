@@ -93,7 +93,7 @@ const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
 // 👇 AQUI ESTÁ O CÓDIGO DE LIBERAÇÃO PARA NOVAS CONTAS 👇
-const APP_MASTER_CODE = "Samarone90";
+const APP_MASTER_CODE = "SAMARONE90";
 
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
