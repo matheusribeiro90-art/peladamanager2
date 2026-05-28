@@ -1,11 +1,20 @@
 {
+  "id": "/pelada-manager",
   "name": "Pelada Manager",
-  "short_name": "PeladaApp",
+  "short_name": "Pelada App",
+  "description": "Gerenciador de Peladas e Caixa",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#4338ca",
   "theme_color": "#4338ca",
+  "orientation": "portrait",
   "icons": [
+    {
+      "src": "/icone.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "/icone.png",
       "sizes": "512x512",
