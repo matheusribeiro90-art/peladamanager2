@@ -1215,7 +1215,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 // =========================================================================
 const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const { db, appId, showConfirm, theme, showAlert } = useContext(AppContext);
-  const [showExpenses, setShowExpenses] = useState(false);
+  const [activeFinTab, setActiveFinTab] = useState("caixa");
   const [isEditingFees, setIsEditingFees] = useState(false);
   const [newExpense, setNewExpense] = useState({
     description: "",
@@ -1228,7 +1228,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
     if (!currentPelada) return { cash: 0, out: 0, pending: 0, incomes: 0 };
     const transactions = currentPelada.expenses || [];
     const out = transactions.reduce(
-      (acc, e) => acc + (e.type === "in" ? 0 : Number(e.value) || 0),
+      (acc, e) => acc + (e.type === "out" ? Number(e.value) || 0 : 0),
       0
     );
     const incomes = transactions.reduce(
@@ -1270,31 +1270,52 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
     let nCash = Number(currentPelada.currentCash || 0),
       nDebt = Number(pUpd.debt || 0);
     let nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
+    let detailsStr = "";
 
     if (paymentModal.mode === "pay") {
       nCash += amt;
       nDebt = Math.max(0, nDebt - amt);
 
       if (nDebt === 0) {
+        detailsStr = "Quitação Total";
         nDebtDetails = [];
       } else if (
         paymentModal.selectedDetailIndices &&
         paymentModal.selectedDetailIndices.length > 0
       ) {
-        // Remove as etiquetas específicas que foram selecionadas e pagas
+        const paidItems = paymentModal.selectedDetailIndices.map(
+          (idx) => nDebtDetails[idx]
+        );
+        detailsStr = paidItems.join(" + ");
         nDebtDetails = nDebtDetails.filter(
           (_, idx) => !paymentModal.selectedDetailIndices.includes(idx)
         );
+      } else {
+        detailsStr = "Pagamento Parcial";
       }
     } else if (paymentModal.mode === "refund") {
       nCash -= amt;
       nDebt += amt;
       nDebtDetails.push(`Estorno: +R$${amt.toFixed(2)}`);
+      detailsStr = "Estorno";
     } else {
       nDebt = amt;
       if (nDebt === 0) nDebtDetails = [];
       else nDebtDetails = [`Ajuste manual: R$${amt.toFixed(2)}`];
+      detailsStr = "Ajuste de Saldo";
     }
+
+    const newLog = {
+      id: Date.now(),
+      playerName: String(pUpd.name),
+      amount: amt,
+      mode: paymentModal.mode,
+      date: new Date().toLocaleString("pt-BR", {
+        dateStyle: "short",
+        timeStyle: "short",
+      }),
+      details: detailsStr,
+    };
 
     await setDoc(
       doc(
@@ -1306,7 +1327,11 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         "peladas",
         currentPelada.id.toString()
       ),
-      { ...currentPelada, currentCash: nCash }
+      {
+        ...currentPelada,
+        currentCash: nCash,
+        paymentLog: [newLog, ...(currentPelada.paymentLog || [])],
+      }
     );
     await setDoc(
       doc(
@@ -1363,9 +1388,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         <div className="p-6 border-b flex justify-between items-center bg-slate-50/50">
           <div className="flex gap-4">
             <button
-              onClick={() => setShowExpenses(false)}
+              onClick={() => setActiveFinTab("caixa")}
               className={`text-xs font-black uppercase transition-all ${
-                !showExpenses
+                activeFinTab === "caixa"
                   ? theme.textSec + " border-b-2 " + theme.borderMain
                   : "text-slate-400"
               }`}
@@ -1373,14 +1398,24 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               Caixa
             </button>
             <button
-              onClick={() => setShowExpenses(true)}
+              onClick={() => setActiveFinTab("transactions")}
               className={`text-xs font-black uppercase transition-all ${
-                showExpenses
+                activeFinTab === "transactions"
                   ? theme.textSec + " border-b-2 " + theme.borderMain
                   : "text-slate-400"
               }`}
             >
               Transações
+            </button>
+            <button
+              onClick={() => setActiveFinTab("extrato")}
+              className={`text-xs font-black uppercase transition-all ${
+                activeFinTab === "extrato"
+                  ? theme.textSec + " border-b-2 " + theme.borderMain
+                  : "text-slate-400"
+              }`}
+            >
+              Extrato
             </button>
           </div>
           <button
@@ -1453,12 +1488,10 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                   showConfirm(
                     "Isto limpa o registo mensal dos atletas e a lista de transações do mês. O Saldo Atual calculado hoje vai se tornar o seu Fundo (Início). Confirmar?",
                     async () => {
-                      // MÁGICA DO SALDO AQUI:
-                      // Antes de apagar as transações, ele lê o total calculado e salva como a nova base!
                       const transactions = currentPelada.expenses || [];
                       const outT = transactions.reduce(
                         (acc, e) =>
-                          acc + (e.type === "in" ? 0 : Number(e.value) || 0),
+                          acc + (e.type === "out" ? Number(e.value) || 0 : 0),
                         0
                       );
                       const inT = transactions.reduce(
@@ -1498,6 +1531,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                             ...currentPelada,
                             currentCash: updatedBaseCash,
                             expenses: [],
+                            paymentLog: [],
                           }
                         )
                       );
@@ -1516,7 +1550,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         )}
 
         <div className="divide-y divide-slate-100">
-          {!showExpenses ? (
+          {activeFinTab === "caixa" &&
             peladaPlayers
               .filter((p) => Number(p.debt || 0) > 0 || p.hasPlayedThisMonth)
               .sort((a, b) => (Number(b.debt) || 0) - (Number(a.debt) || 0))
@@ -1578,8 +1612,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                     GERIR
                   </button>
                 </div>
-              ))
-          ) : (
+              ))}
+
+          {activeFinTab === "transactions" && (
             <div className="p-6">
               <div className="flex gap-2 mb-4 p-1 bg-slate-100 rounded-2xl shadow-inner">
                 <button
@@ -1726,6 +1761,71 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               </div>
             </div>
           )}
+
+          {activeFinTab === "extrato" && (
+            <div className="p-6">
+              <p className="text-[10px] font-black text-slate-400 uppercase mb-4 tracking-widest text-center">
+                Histórico de Pagamentos
+              </p>
+              {!currentPelada.paymentLog ||
+              currentPelada.paymentLog.length === 0 ? (
+                <div className="py-8 text-center text-slate-300 font-bold uppercase italic">
+                  Nenhum pagamento recebido
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {currentPelada.paymentLog.map((log) => (
+                    <div
+                      key={log.id}
+                      className="flex justify-between items-center p-4 bg-white rounded-2xl border border-slate-100 shadow-sm animate-in slide-in-from-right-4"
+                    >
+                      <div>
+                        <p className="font-black text-slate-800 text-xs uppercase">
+                          {log.playerName}
+                        </p>
+                        <p className="text-[9px] font-bold text-slate-400 uppercase mt-0.5">
+                          {log.date} • {log.details}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end">
+                        <span
+                          className={`font-black italic ${
+                            log.mode === "pay"
+                              ? "text-emerald-600"
+                              : log.mode === "refund"
+                              ? "text-red-600"
+                              : "text-indigo-600"
+                          }`}
+                        >
+                          {log.mode === "pay"
+                            ? "+"
+                            : log.mode === "refund"
+                            ? "-"
+                            : ""}{" "}
+                          R$ {Number(log.amount).toFixed(2)}
+                        </span>
+                        <span
+                          className={`text-[7px] font-black uppercase px-1.5 py-0.5 rounded mt-1 ${
+                            log.mode === "pay"
+                              ? "bg-emerald-50 text-emerald-500"
+                              : log.mode === "refund"
+                              ? "bg-red-50 text-red-500"
+                              : "bg-indigo-50 text-indigo-500"
+                          }`}
+                        >
+                          {log.mode === "pay"
+                            ? "Recebido"
+                            : log.mode === "refund"
+                            ? "Estornado"
+                            : "Ajuste"}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -1768,7 +1868,6 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               ))}
             </div>
 
-            {/* BOTÕES DE BAIXA AUTOMÁTICA MÚLTIPLA */}
             {paymentModal.mode === "pay" &&
               paymentModal.player?.debtDetails?.length > 0 &&
               Number(paymentModal.player.debt) > 0 && (
@@ -2100,7 +2199,6 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
   const isAdmin = isOwner || (currentPelada?.admins || []).includes(user?.uid);
   const currentSport = String(currentPelada?.sport || "futebol");
 
-  // Garante que grupos antigos tenham um código de administrador
   useEffect(() => {
     if (isOwner && !currentPelada.adminCode) {
       setDoc(
@@ -2122,7 +2220,6 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
     }
   }, [isOwner, currentPelada, db, appId]);
 
-  // Se ele estava na aba Financeiro e perdeu o admin (improvável, mas segurança extra), joga para jogadores
   useEffect(() => {
     if (activeTab === "financeiro" && !isAdmin) setActiveTab("jogadores");
   }, [isAdmin, activeTab]);
@@ -2134,7 +2231,6 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
     }
   };
 
-  // Filtra as abas visíveis baseadas no nível de acesso
   const navTabs = [
     { id: "jogadores", icon: Users },
     { id: "times", icon: Shuffle },
