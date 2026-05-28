@@ -1,7 +1,7 @@
 {
   "id": "/pelada-manager",
   "name": "Pelada Manager",
-  "short_name": "Pelada App",
+  "short_name": "Pelada Manager",
   "description": "Gerenciador de Peladas e Caixa",
   "start_url": "/",
   "display": "standalone",
