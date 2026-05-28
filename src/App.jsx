@@ -92,7 +92,6 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-// 👇 AQUI ESTÁ O CÓDIGO DE LIBERAÇÃO PARA NOVAS CONTAS 👇
 const APP_MASTER_CODE = "SAMARONE";
 
 const SoccerBall = ({ size = 24, className = "" }) => (
@@ -1448,11 +1447,28 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               >
                 Salvar Valores
               </button>
+
               <button
                 onClick={() =>
                   showConfirm(
-                    "Isto limpa o registo mensal dos atletas para novas cobranças. Confirmar?",
+                    "Isto limpa o registo mensal dos atletas e a lista de transações do mês. O Saldo Atual calculado hoje vai se tornar o seu Fundo (Início). Confirmar?",
                     async () => {
+                      // MÁGICA DO SALDO AQUI:
+                      // Antes de apagar as transações, ele lê o total calculado e salva como a nova base!
+                      const transactions = currentPelada.expenses || [];
+                      const outT = transactions.reduce(
+                        (acc, e) =>
+                          acc + (e.type === "in" ? 0 : Number(e.value) || 0),
+                        0
+                      );
+                      const inT = transactions.reduce(
+                        (acc, e) =>
+                          acc + (e.type === "in" ? Number(e.value) || 0 : 0),
+                        0
+                      );
+                      const updatedBaseCash =
+                        (Number(currentPelada.currentCash) || 0) + inT - outT;
+
                       const prs = peladaPlayers.map((p) =>
                         setDoc(
                           doc(
@@ -1478,9 +1494,14 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                             "peladas",
                             currentPelada.id.toString()
                           ),
-                          { ...currentPelada, expenses: [] }
+                          {
+                            ...currentPelada,
+                            currentCash: updatedBaseCash,
+                            expenses: [],
+                          }
                         )
                       );
+
                       await Promise.all(prs);
                       setIsEditingFees(false);
                     }
@@ -1781,7 +1802,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 
                           let newAmount = 0;
                           if (newIndices.length === 0) {
-                            newAmount = paymentModal.player.debt; // Sem seleções, volta pro valor total
+                            newAmount = paymentModal.player.debt;
                           } else {
                             newIndices.forEach((idx) => {
                               const d = paymentModal.player.debtDetails[idx];
@@ -2467,7 +2488,6 @@ export default function App() {
       sport: "futebol",
     });
 
-  // ESTADOS DA NOVA TELA DE LOGIN/CADASTRO
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [masterCodeInput, setMasterCodeInput] = useState("");
 
@@ -2542,10 +2562,18 @@ export default function App() {
       }
       try {
         await createUserWithEmailAndPassword(auth, email, password);
-      } catch {
-        setAuthError(
-          "Erro! E-mail em uso ou senha muito fraca (mín. 6 letras)."
-        );
+      } catch (error) {
+        if (error.code === "auth/email-already-in-use") {
+          setAuthError(
+            "Este e-mail já tem conta! Clique em 'Já tenho conta' abaixo."
+          );
+        } else if (error.code === "auth/weak-password") {
+          setAuthError("Senha muito fraca (mínimo de 6 letras).");
+        } else if (error.code === "auth/invalid-email") {
+          setAuthError("E-mail com formato inválido.");
+        } else {
+          setAuthError("Erro! Tente novamente.");
+        }
       }
     } else {
       try {
