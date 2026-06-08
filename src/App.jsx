@@ -645,7 +645,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       return;
     }
     try {
-      const newRule = [ruleP1, ruleP2];
+      const newRule = { p1: ruleP1, p2: ruleP2 };
       await setDoc(
         doc(
           db,
@@ -657,12 +657,12 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           currentPelada.id.toString()
         ),
         {
-          ...currentPelada,
           incompatibilities: [
             ...(currentPelada.incompatibilities || []),
             newRule,
           ],
-        }
+        },
+        { merge: true }
       );
       setRuleP1("");
       setRuleP2("");
@@ -687,9 +687,9 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         currentPelada.id.toString()
       ),
       {
-        ...currentPelada,
         incompatibilities: updatedRules,
-      }
+      },
+      { merge: true }
     );
   };
 
@@ -734,8 +734,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         // Verifica as regras de casais/rivais (se os dois estiverem no mesmo time, gera multa gigante)
         incompatibilities.forEach((pair) => {
           if (
-            teamIds.includes(Number(pair[0])) &&
-            teamIds.includes(Number(pair[1]))
+            teamIds.includes(Number(pair.p1 || pair[0])) &&
+            teamIds.includes(Number(pair.p2 || pair[1]))
           ) {
             incompPenalty += 50000000;
           }
@@ -1363,11 +1363,13 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               ) : (
                 incompatibilities.map((pair, idx) => {
                   const p1 =
-                    peladaPlayers.find((p) => String(p.id) === String(pair[0]))
-                      ?.name || "Desconhecido";
+                    peladaPlayers.find(
+                      (p) => String(p.id) === String(pair.p1 || pair[0])
+                    )?.name || "Desconhecido";
                   const p2 =
-                    peladaPlayers.find((p) => String(p.id) === String(pair[1]))
-                      ?.name || "Desconhecido";
+                    peladaPlayers.find(
+                      (p) => String(p.id) === String(pair.p2 || pair[1])
+                    )?.name || "Desconhecido";
                   return (
                     <div
                       key={idx}
