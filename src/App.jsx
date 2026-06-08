@@ -42,6 +42,7 @@ import {
   History as HistoryIcon,
   Lock,
   Printer,
+  GitPullRequestDraft,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -93,8 +94,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-// 👇 CÓDIGO MESTRE PARA CRIAR NOVAS CONTAS NO APP 👇
-const APP_MASTER_CODE = "SAMARONE";
+const APP_MASTER_CODE = "samarone";
 
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
@@ -556,10 +556,10 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: TIMES E SORTEIO PRO
+// COMPONENTE: TIMES E SORTEIO PRO (COM REGRAS DE SEPARAÇÃO)
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
-  const { db, appId, showAlert, showConfirm, theme, isVolley } =
+  const { db, appId, showAlert, showConfirm, theme, isVolley, isAdmin } =
     useContext(AppContext);
   const [playersPerTeam, setPlayersPerTeam] = useState(6);
   const [generatedTeams, setGeneratedTeams] = useState([]);
@@ -572,8 +572,17 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
   const [selectedForSwap, setSelectedForSwap] = useState(null);
   const [swapHistory, setSwapHistory] = useState([]);
-
   const [currentMatch, setCurrentMatch] = useState({ t1: "", t2: "" });
+
+  // Estado para as Regras (Restrições de Pares)
+  const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
+  const [ruleP1, setRuleP1] = useState("");
+  const [ruleP2, setRuleP2] = useState("");
+
+  const incompatibilities = useMemo(
+    () => currentPelada.incompatibilities || [],
+    [currentPelada]
+  );
 
   useEffect(() => {
     if (currentPelada?.activeMatch) {
@@ -629,6 +638,52 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     }
   };
 
+  const addRule = async () => {
+    if (!ruleP1 || !ruleP2 || ruleP1 === ruleP2) {
+      showAlert("Selecione dois jogadores diferentes.");
+      return;
+    }
+    const newRule = [ruleP1, ruleP2];
+    await setDoc(
+      doc(
+        db,
+        "artifacts",
+        appId,
+        "public",
+        "data",
+        "peladas",
+        currentPelada.id.toString()
+      ),
+      {
+        ...currentPelada,
+        incompatibilities: [...incompatibilities, newRule],
+      }
+    );
+    setRuleP1("");
+    setRuleP2("");
+  };
+
+  const removeRule = async (indexToRemove) => {
+    const updatedRules = incompatibilities.filter(
+      (_, idx) => idx !== indexToRemove
+    );
+    await setDoc(
+      doc(
+        db,
+        "artifacts",
+        appId,
+        "public",
+        "data",
+        "peladas",
+        currentPelada.id.toString()
+      ),
+      {
+        ...currentPelada,
+        incompatibilities: updatedRules,
+      }
+    );
+  };
+
   const generateTeams = () => {
     if (activePlayers.length < 2) {
       showAlert(`Mínimo de 2 atletas.`);
@@ -650,17 +705,31 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         starCounts = [],
         womenCounts = [],
         specCounts = [];
+      let incompPenalty = 0;
 
       currentTeams.forEach((team) => {
         let skill = 0,
           stars = 0,
           women = 0,
           specs = 0;
+        let teamIds = [];
+
         team.forEach((p) => {
+          teamIds.push(p.id);
           skill += Number(p.rating || 3);
           if (p.rating >= 5) stars++;
           if (p.gender === "F") women++;
           if (p.isSpecial) specs++;
+        });
+
+        // Verifica as regras de casais/rivais (se os dois estiverem no mesmo time, gera multa gigante)
+        incompatibilities.forEach((pair) => {
+          if (
+            teamIds.includes(Number(pair[0])) &&
+            teamIds.includes(Number(pair[1]))
+          ) {
+            incompPenalty += 50000000;
+          }
         });
 
         let normalizedSkill = (skill / team.length) * playersPerTeam;
@@ -675,11 +744,13 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       const womenDiff = Math.max(...womenCounts) - Math.min(...womenCounts);
       const specDiff = Math.max(...specCounts) - Math.min(...specCounts);
 
+      // Soma a penalidade das regras de separação
       const penalty =
         starsDiff * 1000000 +
         womenDiff * 500000 +
         specDiff * 100000 +
-        skillDiff * 500;
+        skillDiff * 500 +
+        incompPenalty;
 
       if (penalty < minPenalty) {
         minPenalty = penalty;
@@ -849,14 +920,29 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       {!isMatchActive ? (
         <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200 mt-4">
           <div className="flex justify-between items-center mb-4">
-            <h2
-              className={`text-lg font-black italic uppercase ${theme.textMain}`}
-            >
-              Times
-            </h2>
-            <p className="text-[10px] text-slate-400 font-bold uppercase italic">
-              {activePlayers.length} inscritos
-            </p>
+            <div>
+              <h2
+                className={`text-lg font-black italic uppercase ${theme.textMain}`}
+              >
+                Times
+              </h2>
+              <p className="text-[10px] text-slate-400 font-bold uppercase italic">
+                {activePlayers.length} inscritos hoje
+              </p>
+            </div>
+            {isAdmin && (
+              <button
+                onClick={() => setIsRulesModalOpen(true)}
+                className={`px-3 py-2 rounded-xl text-[9px] font-black uppercase flex items-center gap-1 transition-all ${
+                  incompatibilities.length > 0
+                    ? theme.bgMain + " text-white shadow-md"
+                    : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                }`}
+              >
+                <GitPullRequestDraft size={14} /> Regras (
+                {incompatibilities.length})
+              </button>
+            )}
           </div>
 
           <div
@@ -1204,6 +1290,100 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               className="w-full text-slate-400 font-bold py-4 text-xs uppercase italic mt-2"
             >
               Voltar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE REGRAS DE SEPARAÇÃO */}
+      {isRulesModalOpen && isAdmin && (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl scale-in-center">
+            <h2
+              className={`text-xl font-black uppercase mb-1 italic ${theme.textMain}`}
+            >
+              Regras de Sorteio
+            </h2>
+            <p className="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest leading-relaxed">
+              Crie pares de jogadores que{" "}
+              <strong className="text-red-500">NUNCA</strong> devem cair no
+              mesmo time (ex: marido/mulher, rivais).
+            </p>
+
+            <div className="space-y-3 mb-6">
+              <select
+                className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none font-bold text-sm"
+                value={ruleP1}
+                onChange={(e) => setRuleP1(e.target.value)}
+              >
+                <option value="">Selecione o Jogador 1</option>
+                {peladaPlayers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <div className="flex justify-center">
+                <X size={16} className="text-slate-300" />
+              </div>
+              <select
+                className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none font-bold text-sm"
+                value={ruleP2}
+                onChange={(e) => setRuleP2(e.target.value)}
+              >
+                <option value="">Selecione o Jogador 2</option>
+                {peladaPlayers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                onClick={addRule}
+                className={`w-full py-3 mt-2 rounded-xl text-white font-black uppercase text-[10px] shadow-md transition-all ${theme.bgSec}`}
+              >
+                + Adicionar Restrição
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-40 overflow-y-auto mb-6">
+              {incompatibilities.length === 0 ? (
+                <p className="text-center text-slate-300 text-xs font-bold uppercase italic py-4">
+                  Nenhuma restrição criada
+                </p>
+              ) : (
+                incompatibilities.map((pair, idx) => {
+                  const p1 =
+                    peladaPlayers.find((p) => String(p.id) === String(pair[0]))
+                      ?.name || "Desconhecido";
+                  const p2 =
+                    peladaPlayers.find((p) => String(p.id) === String(pair[1]))
+                      ?.name || "Desconhecido";
+                  return (
+                    <div
+                      key={idx}
+                      className="flex justify-between items-center p-3 bg-red-50 border border-red-100 rounded-xl"
+                    >
+                      <span className="text-[10px] font-black uppercase text-red-700">
+                        {p1} ⚔️ {p2}
+                      </span>
+                      <button
+                        onClick={() => removeRule(idx)}
+                        className="text-red-300 hover:text-red-500"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <button
+              onClick={() => setIsRulesModalOpen(false)}
+              className="w-full py-3 bg-slate-100 text-slate-500 rounded-xl font-black uppercase text-[10px] hover:bg-slate-200 transition-colors"
+            >
+              Fechar Janela
             </button>
           </div>
         </div>
@@ -3143,6 +3323,7 @@ export default function App() {
                     expenses: [],
                     paymentLog: [],
                     currentCash: 0,
+                    incompatibilities: [],
                   };
                   await setDoc(
                     doc(
