@@ -94,6 +94,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
+// 👇 CÓDIGO MESTRE PARA CRIAR NOVAS CONTAS NO APP 👇
 const APP_MASTER_CODE = "samarone";
 
 const SoccerBall = ({ size = 24, className = "" }) => (
@@ -643,24 +644,32 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       showAlert("Selecione dois jogadores diferentes.");
       return;
     }
-    const newRule = [ruleP1, ruleP2];
-    await setDoc(
-      doc(
-        db,
-        "artifacts",
-        appId,
-        "public",
-        "data",
-        "peladas",
-        currentPelada.id.toString()
-      ),
-      {
-        ...currentPelada,
-        incompatibilities: [...incompatibilities, newRule],
-      }
-    );
-    setRuleP1("");
-    setRuleP2("");
+    try {
+      const newRule = [ruleP1, ruleP2];
+      await setDoc(
+        doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "peladas",
+          currentPelada.id.toString()
+        ),
+        {
+          ...currentPelada,
+          incompatibilities: [
+            ...(currentPelada.incompatibilities || []),
+            newRule,
+          ],
+        }
+      );
+      setRuleP1("");
+      setRuleP2("");
+    } catch (err) {
+      console.error(err);
+      showAlert("Erro ao guardar a regra.");
+    }
   };
 
   const removeRule = async (indexToRemove) => {
