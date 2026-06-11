@@ -94,7 +94,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-const APP_MASTER_CODE = "samarone";
+const APP_MASTER_CODE = "SAMARONE";
 
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
