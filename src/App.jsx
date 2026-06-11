@@ -94,7 +94,6 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-// 👇 CÓDIGO MESTRE PARA CRIAR NOVAS CONTAS NO APP 👇
 const APP_MASTER_CODE = "samarone";
 
 const SoccerBall = ({ size = 24, className = "" }) => (
@@ -731,7 +730,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           if (p.isSpecial) specs++;
         });
 
-        // Verifica as regras de casais/rivais (se os dois estiverem no mesmo time, gera multa gigante)
         incompatibilities.forEach((pair) => {
           if (
             teamIds.includes(Number(pair.p1 || pair[0])) &&
@@ -753,7 +751,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       const womenDiff = Math.max(...womenCounts) - Math.min(...womenCounts);
       const specDiff = Math.max(...specCounts) - Math.min(...specCounts);
 
-      // Soma a penalidade das regras de separação
       const penalty =
         starsDiff * 1000000 +
         womenDiff * 500000 +
@@ -1478,7 +1475,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           </style>
         </head>
         <body>
-          <h1>Relatório Financeiro</h1>
+          <h1>Relatório Financeiro Completo</h1>
           <h2>Grupo: ${currentPelada.name}</h2>
           
           <div class="summary">
@@ -1530,7 +1527,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           <h3>Extrato de Pagamentos dos Atletas</h3>
           ${
             !currentPelada.paymentLog || currentPelada.paymentLog.length === 0
-              ? "<p>Nenhum pagamento registado.</p>"
+              ? "<p>Nenhum pagamento registado no histórico.</p>"
               : `
           <table>
             <tr><th>Data / Hora</th><th>Atleta</th><th>Operação</th><th>Referente a</th><th>Valor</th></tr>
@@ -1871,7 +1868,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               <button
                 onClick={() =>
                   showConfirm(
-                    "Isto fará com que o aplicativo volte a cobrar a mensalidade de todos os mensalistas ativos na próxima pelada que eles jogarem. Confirmar virada de mês?",
+                    "Isto fará com que o aplicativo volte a cobrar a mensalidade de todos os mensalistas na próxima pelada. O histórico financeiro e o saldo NÃO serão apagados. Confirmar?",
                     async () => {
                       const prs = peladaPlayers.map((p) =>
                         setDoc(
@@ -1890,7 +1887,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                       await Promise.all(prs);
                       setIsEditingFees(false);
                       showAlert(
-                        "Mês virado com sucesso! Extratos e caixa mantidos."
+                        "Mês virado com sucesso! Saldo e Extrato mantidos intactos."
                       );
                     }
                   )
@@ -2035,13 +2032,13 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                         {
                           ...currentPelada,
                           expenses: [
-                            ...(currentPelada.expenses || []),
                             {
                               id: Date.now(),
                               description: String(newExpense.description),
                               value: Number(newExpense.value),
                               type: newExpense.type,
                             },
+                            ...(currentPelada.expenses || []),
                           ],
                         }
                       );
@@ -2370,6 +2367,30 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
   const { theme } = useContext(AppContext);
   const [rankingFilter, setRankingFilter] = useState("all");
+
+  const availableMonths = useMemo(() => {
+    if (!currentPelada?.history) return [];
+    const months = new Set();
+    currentPelada.history.forEach((session) => {
+      const parts = String(session.date || "").split("/");
+      if (parts.length >= 3) {
+        months.add(`${parts[1]}/${parts[2]}`);
+      }
+    });
+    return Array.from(months).sort((a, b) => {
+      const [mA, yA] = a.split("/");
+      const [mB, yB] = b.split("/");
+      return new Date(yB, mB - 1) - new Date(yA, mA - 1);
+    });
+  }, [currentPelada?.history]);
+
+  const formatMonth = (mmYyyy) => {
+    const [m, y] = mmYyyy.split("/");
+    const date = new Date(y, m - 1);
+    const monthName = date.toLocaleString("pt-BR", { month: "long" });
+    return `${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${y}`;
+  };
+
   const processedRanking = useMemo(() => {
     let stats = {};
     peladaPlayers.forEach(
@@ -2428,6 +2449,11 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
             <option value="all" className="text-slate-900">
               Histórico Completo
             </option>
+            {availableMonths.map((m) => (
+              <option key={m} value={m} className="text-slate-900">
+                {formatMonth(m)}
+              </option>
+            ))}
           </select>
         </section>
         <div className="space-y-3 px-2">
