@@ -43,6 +43,7 @@ import {
   Lock,
   Printer,
   GitPullRequestDraft,
+  LogOut,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -2437,24 +2438,30 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
         <section
           className={`p-8 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden ${theme.bgMain}`}
         >
-          <Trophy className="absolute -right-4 -bottom-4 w-32 h-32 opacity-10 rotate-12" />
-          <h2 className="text-2xl font-black italic uppercase tracking-tighter">
+          {/* Adicionado pointer-events-none para o troféu não roubar os toques no telemóvel */}
+          <Trophy className="absolute -right-4 -bottom-4 w-32 h-32 opacity-10 rotate-12 pointer-events-none" />
+
+          <h2 className="text-2xl font-black italic uppercase tracking-tighter relative z-10">
             Ranking Global
           </h2>
-          <select
-            className="mt-6 bg-white/10 text-xs font-black p-3 rounded-xl w-full border border-white/20 outline-none"
-            value={rankingFilter}
-            onChange={(e) => setRankingFilter(e.target.value)}
-          >
-            <option value="all" className="text-slate-900">
-              Histórico Completo
-            </option>
-            {availableMonths.map((m) => (
-              <option key={m} value={m} className="text-slate-900">
-                {formatMonth(m)}
+
+          {/* Container com z-10 para garantir que fica por cima de tudo e aceita o clique */}
+          <div className="relative z-10 mt-6">
+            <select
+              className="bg-white/20 text-xs font-black p-3 rounded-xl w-full border border-white/30 outline-none cursor-pointer focus:ring-2 focus:ring-white/50 transition-all"
+              value={rankingFilter}
+              onChange={(e) => setRankingFilter(e.target.value)}
+            >
+              <option value="all" className="text-slate-900">
+                Histórico Completo
               </option>
-            ))}
-          </select>
+              {availableMonths.map((m) => (
+                <option key={m} value={m} className="text-slate-900">
+                  {formatMonth(m)}
+                </option>
+              ))}
+            </select>
+          </div>
         </section>
         <div className="space-y-3 px-2">
           {processedRanking.map((atleta, idx) => (
@@ -2663,14 +2670,12 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
               <h1 className="text-lg font-black italic uppercase tracking-tighter">
                 {String(currentPelada?.name || "Grupo")}
               </h1>
-              {isAdmin && (
-                <button
-                  onClick={() => setIsSportSettingsOpen(true)}
-                  className="p-1.5 bg-white/10 rounded-lg"
-                >
-                  <Settings size={16} />
-                </button>
-              )}
+              <button
+                onClick={() => setIsSportSettingsOpen(true)}
+                className="p-1.5 bg-white/10 rounded-lg hover:bg-white/20 transition-all"
+              >
+                <Settings size={16} />
+              </button>
             </div>
             <span
               className={`px-3 py-0.5 rounded-full text-[8px] font-black uppercase mt-1 tracking-widest italic ${theme.badge}`}
@@ -2744,22 +2749,26 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                 </button>
               </div>
 
-              <p className="text-[10px] font-black uppercase mb-2 text-slate-400 tracking-widest mt-6 flex items-center justify-center gap-1">
-                <Lock size={12} /> Código Administrador (Acesso Total)
-              </p>
-              <div className="bg-indigo-50 p-4 rounded-xl flex justify-between items-center shadow-sm border border-indigo-100">
-                <span
-                  className={`font-black text-2xl tracking-[0.2em] text-indigo-700`}
-                >
-                  {String(currentPelada?.adminCode || "GERANDO...")}
-                </span>
-                <button
-                  onClick={() => copyCode(currentPelada?.adminCode)}
-                  className={`p-3 rounded-lg transition-colors bg-white text-indigo-600 hover:bg-slate-100`}
-                >
-                  <Copy size={18} />
-                </button>
-              </div>
+              {isAdmin && (
+                <>
+                  <p className="text-[10px] font-black uppercase mb-2 text-slate-400 tracking-widest mt-6 flex items-center justify-center gap-1">
+                    <Lock size={12} /> Código Administrador (Acesso Total)
+                  </p>
+                  <div className="bg-indigo-50 p-4 rounded-xl flex justify-between items-center shadow-sm border border-indigo-100">
+                    <span
+                      className={`font-black text-2xl tracking-[0.2em] text-indigo-700`}
+                    >
+                      {String(currentPelada?.adminCode || "GERANDO...")}
+                    </span>
+                    <button
+                      onClick={() => copyCode(currentPelada?.adminCode)}
+                      className={`p-3 rounded-lg transition-colors bg-white text-indigo-600 hover:bg-slate-100`}
+                    >
+                      <Copy size={18} />
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl mb-6 shadow-sm border border-slate-100">
@@ -2899,7 +2908,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
               Fechar Menu
             </button>
 
-            {isOwner && (
+            {isOwner ? (
               <button
                 onClick={() =>
                   showConfirm(
@@ -2936,6 +2945,39 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                 className="w-full mt-4 text-[9px] font-black text-red-300 uppercase hover:text-red-500 transition-colors"
               >
                 Eliminar Grupo
+              </button>
+            ) : (
+              <button
+                onClick={() =>
+                  showConfirm("Deseja sair deste grupo?", async () => {
+                    const updatedMembers = (currentPelada.members || []).filter(
+                      (id) => id !== user.uid
+                    );
+                    const updatedAdmins = (currentPelada.admins || []).filter(
+                      (id) => id !== user.uid
+                    );
+                    await setDoc(
+                      doc(
+                        db,
+                        "artifacts",
+                        appId,
+                        "public",
+                        "data",
+                        "peladas",
+                        currentPelada.id.toString()
+                      ),
+                      {
+                        ...currentPelada,
+                        members: updatedMembers,
+                        admins: updatedAdmins,
+                      }
+                    );
+                    setView("pelada-list");
+                  })
+                }
+                className="w-full mt-4 text-[9px] font-black text-red-300 uppercase hover:text-red-500 transition-colors"
+              >
+                Sair do Grupo
               </button>
             )}
           </div>
@@ -3123,6 +3165,73 @@ export default function App() {
       setView("manage");
     } else {
       setAlertModal({ isOpen: true, message: "Código não encontrado!" });
+    }
+  };
+
+  const handleLeaveGroup = async (e, p) => {
+    e.stopPropagation();
+    if (p.ownerId === user.uid) {
+      setConfirmModal({
+        isOpen: true,
+        message: "Você é o dono. Deseja APAGAR este grupo permanentemente?",
+        onConfirm: async () => {
+          await deleteDoc(
+            doc(
+              db,
+              "artifacts",
+              appId,
+              "public",
+              "data",
+              "peladas",
+              p.id.toString()
+            )
+          );
+          players
+            .filter((pl) => pl.peladaId === p.id)
+            .forEach((pl) =>
+              deleteDoc(
+                doc(
+                  db,
+                  "artifacts",
+                  appId,
+                  "public",
+                  "data",
+                  "players",
+                  pl.id.toString()
+                )
+              )
+            );
+        },
+      });
+    } else {
+      setConfirmModal({
+        isOpen: true,
+        message: `Deseja sair do grupo "${p.name}"?`,
+        onConfirm: async () => {
+          const updatedMembers = (p.members || []).filter(
+            (id) => id !== user.uid
+          );
+          const updatedAdmins = (p.admins || []).filter(
+            (id) => id !== user.uid
+          );
+          await setDoc(
+            doc(
+              db,
+              "artifacts",
+              appId,
+              "public",
+              "data",
+              "peladas",
+              p.id.toString()
+            ),
+            {
+              ...p,
+              members: updatedMembers,
+              admins: updatedAdmins,
+            }
+          );
+        },
+      });
     }
   };
 
@@ -3480,7 +3589,24 @@ export default function App() {
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="text-slate-300" />
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={(e) => handleLeaveGroup(e, p)}
+                      className="p-2.5 bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                      title={
+                        p.ownerId === user?.uid
+                          ? "Apagar Grupo"
+                          : "Sair do Grupo"
+                      }
+                    >
+                      {p.ownerId === user?.uid ? (
+                        <Trash2 size={16} />
+                      ) : (
+                        <LogOut size={16} />
+                      )}
+                    </button>
+                    <ChevronRight className="text-slate-300" />
+                  </div>
                 </div>
               ))}
             </div>
