@@ -95,7 +95,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-const APP_MASTER_CODE = "SAMARONE";
+const APP_MASTER_CODE = "BOLA10";
 
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
@@ -1415,6 +1415,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   });
   const [paymentModal, setPaymentModal] = useState(null);
 
+  // Controle da nova tela de Relatório
+  const [showReport, setShowReport] = useState(false);
+
   const financialStats = useMemo(() => {
     if (!currentPelada) return { cash: 0, out: 0, pending: 0, incomes: 0 };
     const transactions = currentPelada.expenses || [];
@@ -1453,122 +1456,6 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
       }
     );
     setIsEditingFees(false);
-  };
-
-  const exportToPDF = () => {
-    const printWindow = window.open("", "_blank");
-    const html = `
-      <html>
-        <head>
-          <title>Relatório Financeiro - ${currentPelada.name}</title>
-          <style>
-            body { font-family: sans-serif; padding: 30px; color: #333; }
-            h1 { color: #4f46e5; text-transform: uppercase; font-style: italic; margin-bottom: 5px; }
-            h2 { color: #475569; font-size: 16px; margin-top: 0; }
-            h3 { margin-top: 30px; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; color: #1e293b; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 30px; }
-            th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; font-size: 13px; }
-            th { background-color: #f8fafc; text-transform: uppercase; font-size: 11px; color: #64748b;}
-            .positive { color: #059669; font-weight: bold; }
-            .negative { color: #dc2626; font-weight: bold; }
-            .summary { background: #f1f5f9; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
-            .summary p { margin: 8px 0; font-size: 14px; }
-          </style>
-        </head>
-        <body>
-          <h1>Relatório Financeiro Completo</h1>
-          <h2>Grupo: ${currentPelada.name}</h2>
-          
-          <div class="summary">
-            <p><strong>Gerado em:</strong> ${new Date().toLocaleDateString(
-              "pt-BR"
-            )} às ${new Date().toLocaleTimeString("pt-BR")}</p>
-            <p><strong>Saldo em Caixa Atual:</strong> <span class="positive">R$ ${financialStats.cash.toFixed(
-              2
-            )}</span></p>
-            <p><strong>Total de Entradas (Pagamentos + Extra):</strong> R$ ${(
-              currentPelada.paymentLog || []
-            )
-              .reduce(
-                (acc, log) =>
-                  acc + (log.mode === "pay" ? Number(log.amount) : 0),
-                0
-              )
-              .toFixed(2)}</p>
-            <p><strong>Total de Saídas (Gastos):</strong> <span class="negative">R$ ${financialStats.out.toFixed(
-              2
-            )}</span></p>
-          </div>
-
-          <h3>Transações Extraordinárias (Caixa)</h3>
-          ${
-            !currentPelada.expenses || currentPelada.expenses.length === 0
-              ? "<p>Nenhuma transação registada.</p>"
-              : `
-          <table>
-            <tr><th>Data do Registo</th><th>Descrição</th><th>Tipo</th><th>Valor</th></tr>
-            ${currentPelada.expenses
-              .map(
-                (exp) => `
-              <tr>
-                <td>-</td>
-                <td>${exp.description}</td>
-                <td>${exp.type === "in" ? "Entrada" : "Saída"}</td>
-                <td class="${
-                  exp.type === "in" ? "positive" : "negative"
-                }">R$ ${Number(exp.value).toFixed(2)}</td>
-              </tr>
-            `
-              )
-              .join("")}
-          </table>
-          `
-          }
-
-          <h3>Extrato de Pagamentos dos Atletas</h3>
-          ${
-            !currentPelada.paymentLog || currentPelada.paymentLog.length === 0
-              ? "<p>Nenhum pagamento registado no histórico.</p>"
-              : `
-          <table>
-            <tr><th>Data / Hora</th><th>Atleta</th><th>Operação</th><th>Referente a</th><th>Valor</th></tr>
-            ${currentPelada.paymentLog
-              .map(
-                (log) => `
-              <tr>
-                <td>${log.date}</td>
-                <td><strong>${log.playerName}</strong></td>
-                <td>${
-                  log.mode === "pay"
-                    ? "Recebimento"
-                    : log.mode === "refund"
-                    ? "Estorno"
-                    : "Ajuste"
-                }</td>
-                <td>${log.details}</td>
-                <td class="${
-                  log.mode === "pay"
-                    ? "positive"
-                    : log.mode === "refund"
-                    ? "negative"
-                    : ""
-                }">R$ ${Number(log.amount).toFixed(2)}</td>
-              </tr>
-            `
-              )
-              .join("")}
-          </table>
-          `
-          }
-        </body>
-      </html>
-    `;
-    printWindow.document.write(html);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-    }, 500);
   };
 
   const handlePayment = async () => {
@@ -1736,6 +1623,193 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
       }
     );
   };
+
+  // Se o Modal de Relatório estiver aberto, renderizamos ele por cima de tudo
+  if (showReport) {
+    return (
+      <div
+        id="print-section"
+        className="fixed inset-0 z-[9999] bg-white overflow-y-auto p-4 md:p-8 text-slate-800"
+      >
+        <style>{`
+          @media print {
+            body * { visibility: hidden; }
+            #print-section, #print-section * { visibility: visible; }
+            #print-section { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; }
+            .no-print { display: none !important; }
+          }
+        `}</style>
+
+        {/* Botões de Ação - Ficam invisíveis na hora da impressão */}
+        <div className="no-print flex justify-between items-center mb-8 border-b border-slate-200 pb-4">
+          <button
+            onClick={() => setShowReport(false)}
+            className="px-5 py-2.5 bg-slate-100 text-slate-600 rounded-xl font-black text-xs uppercase shadow-sm"
+          >
+            ⬅ Voltar
+          </button>
+          <button
+            onClick={() => window.print()}
+            className={`px-6 py-2.5 text-white font-black text-xs uppercase rounded-xl shadow-lg flex items-center gap-2 ${theme.bgMain}`}
+          >
+            <Printer size={16} /> Salvar / Imprimir
+          </button>
+        </div>
+
+        {/* Conteúdo do Relatório */}
+        <div className="max-w-4xl mx-auto font-sans">
+          <h1
+            className={`text-3xl font-black uppercase italic mb-1 ${theme.textMain}`}
+          >
+            Relatório Financeiro
+          </h1>
+          <h2 className="text-xl font-bold text-slate-500 mb-6">
+            {currentPelada.name}
+          </h2>
+
+          <div className="bg-slate-50 p-6 rounded-2xl mb-8 border border-slate-200">
+            <p className="text-sm mb-2">
+              <strong className="uppercase text-slate-500 text-xs">
+                Gerado em:
+              </strong>{" "}
+              {new Date().toLocaleDateString("pt-BR")} às{" "}
+              {new Date().toLocaleTimeString("pt-BR")}
+            </p>
+            <p className="text-sm mb-2">
+              <strong className="uppercase text-slate-500 text-xs">
+                Saldo Atual em Caixa:
+              </strong>{" "}
+              <span className="text-emerald-600 font-black text-lg">
+                R$ {financialStats.cash.toFixed(2)}
+              </span>
+            </p>
+            <p className="text-sm mb-2">
+              <strong className="uppercase text-slate-500 text-xs">
+                Total de Pagamentos Recebidos:
+              </strong>{" "}
+              R${" "}
+              {(currentPelada.paymentLog || [])
+                .reduce(
+                  (acc, log) =>
+                    acc + (log.mode === "pay" ? Number(log.amount) : 0),
+                  0
+                )
+                .toFixed(2)}
+            </p>
+            <p className="text-sm">
+              <strong className="uppercase text-slate-500 text-xs">
+                Total de Saídas (Despesas):
+              </strong>{" "}
+              <span className="text-red-600 font-bold">
+                R$ {financialStats.out.toFixed(2)}
+              </span>
+            </p>
+          </div>
+
+          <h3 className="text-lg font-black uppercase text-slate-800 border-b-2 border-slate-100 pb-2 mb-4 mt-8">
+            Transações (Caixa / Despesas)
+          </h3>
+          {!currentPelada.expenses || currentPelada.expenses.length === 0 ? (
+            <p className="text-slate-400 italic text-sm mb-8">
+              Nenhuma transação registada.
+            </p>
+          ) : (
+            <table className="w-full text-left border-collapse mb-8 text-sm">
+              <thead>
+                <tr className="bg-slate-100 text-slate-500 uppercase text-[10px] tracking-wider">
+                  <th className="p-3 border border-slate-200">Data</th>
+                  <th className="p-3 border border-slate-200">Descrição</th>
+                  <th className="p-3 border border-slate-200">Tipo</th>
+                  <th className="p-3 border border-slate-200 text-right">
+                    Valor
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {currentPelada.expenses.map((exp) => (
+                  <tr key={exp.id}>
+                    <td className="p-3 border border-slate-200 text-slate-400">
+                      -
+                    </td>
+                    <td className="p-3 border border-slate-200 font-bold text-slate-700">
+                      {exp.description}
+                    </td>
+                    <td className="p-3 border border-slate-200">
+                      {exp.type === "in" ? "Entrada" : "Saída"}
+                    </td>
+                    <td
+                      className={`p-3 border border-slate-200 text-right font-black ${
+                        exp.type === "in" ? "text-emerald-600" : "text-red-600"
+                      }`}
+                    >
+                      R$ {Number(exp.value).toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          <h3 className="text-lg font-black uppercase text-slate-800 border-b-2 border-slate-100 pb-2 mb-4 mt-8">
+            Extrato de Pagamentos dos Atletas
+          </h3>
+          {!currentPelada.paymentLog ||
+          currentPelada.paymentLog.length === 0 ? (
+            <p className="text-slate-400 italic text-sm mb-8">
+              Nenhum pagamento registado no histórico.
+            </p>
+          ) : (
+            <table className="w-full text-left border-collapse mb-8 text-sm">
+              <thead>
+                <tr className="bg-slate-100 text-slate-500 uppercase text-[10px] tracking-wider">
+                  <th className="p-3 border border-slate-200">Data / Hora</th>
+                  <th className="p-3 border border-slate-200">Atleta</th>
+                  <th className="p-3 border border-slate-200">Operação</th>
+                  <th className="p-3 border border-slate-200">Referente a</th>
+                  <th className="p-3 border border-slate-200 text-right">
+                    Valor
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {currentPelada.paymentLog.map((log) => (
+                  <tr key={log.id}>
+                    <td className="p-3 border border-slate-200 text-slate-500">
+                      {log.date}
+                    </td>
+                    <td className="p-3 border border-slate-200 font-black text-slate-800 uppercase">
+                      {log.playerName}
+                    </td>
+                    <td className="p-3 border border-slate-200 text-[10px] font-bold uppercase">
+                      {log.mode === "pay"
+                        ? "Recebimento"
+                        : log.mode === "refund"
+                        ? "Estorno"
+                        : "Ajuste"}
+                    </td>
+                    <td className="p-3 border border-slate-200 text-slate-600">
+                      {log.details}
+                    </td>
+                    <td
+                      className={`p-3 border border-slate-200 text-right font-black ${
+                        log.mode === "pay"
+                          ? "text-emerald-600"
+                          : log.mode === "refund"
+                          ? "text-red-600"
+                          : "text-slate-600"
+                      }`}
+                    >
+                      R$ {Number(log.amount).toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 mt-4 animate-in fade-in duration-500">
@@ -2121,7 +2195,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                   Histórico de Recebimentos
                 </p>
                 <button
-                  onClick={exportToPDF}
+                  onClick={() => setShowReport(true)}
                   className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[9px] font-black uppercase shadow-sm active:scale-95 transition-all ${theme.bgLight} ${theme.textSec}`}
                 >
                   <Printer size={14} /> Gerar PDF
@@ -2716,7 +2790,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
         )}
       </main>
 
-      {isSportSettingsOpen && isAdmin && (
+      {isSportSettingsOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-6">
           <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl animate-in zoom-in duration-200">
             <div className="flex justify-between items-center mb-6">
@@ -3168,73 +3242,6 @@ export default function App() {
     }
   };
 
-  const handleLeaveGroup = async (e, p) => {
-    e.stopPropagation();
-    if (p.ownerId === user.uid) {
-      setConfirmModal({
-        isOpen: true,
-        message: "Você é o dono. Deseja APAGAR este grupo permanentemente?",
-        onConfirm: async () => {
-          await deleteDoc(
-            doc(
-              db,
-              "artifacts",
-              appId,
-              "public",
-              "data",
-              "peladas",
-              p.id.toString()
-            )
-          );
-          players
-            .filter((pl) => pl.peladaId === p.id)
-            .forEach((pl) =>
-              deleteDoc(
-                doc(
-                  db,
-                  "artifacts",
-                  appId,
-                  "public",
-                  "data",
-                  "players",
-                  pl.id.toString()
-                )
-              )
-            );
-        },
-      });
-    } else {
-      setConfirmModal({
-        isOpen: true,
-        message: `Deseja sair do grupo "${p.name}"?`,
-        onConfirm: async () => {
-          const updatedMembers = (p.members || []).filter(
-            (id) => id !== user.uid
-          );
-          const updatedAdmins = (p.admins || []).filter(
-            (id) => id !== user.uid
-          );
-          await setDoc(
-            doc(
-              db,
-              "artifacts",
-              appId,
-              "public",
-              "data",
-              "peladas",
-              p.id.toString()
-            ),
-            {
-              ...p,
-              members: updatedMembers,
-              admins: updatedAdmins,
-            }
-          );
-        },
-      });
-    }
-  };
-
   if (loadingAuth)
     return (
       <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white">
@@ -3589,24 +3596,7 @@ export default function App() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={(e) => handleLeaveGroup(e, p)}
-                      className="p-2.5 bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                      title={
-                        p.ownerId === user?.uid
-                          ? "Apagar Grupo"
-                          : "Sair do Grupo"
-                      }
-                    >
-                      {p.ownerId === user?.uid ? (
-                        <Trash2 size={16} />
-                      ) : (
-                        <LogOut size={16} />
-                      )}
-                    </button>
-                    <ChevronRight className="text-slate-300" />
-                  </div>
+                  <ChevronRight className="text-slate-300" />
                 </div>
               ))}
             </div>
