@@ -97,7 +97,9 @@ const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
 const APP_MASTER_CODE = "SAMARONE";
 
-// ÍCONES PERSONALIZADOS
+// =========================================================================
+// ÍCONES PERSONALIZADOS (Líbero e Goleiro baseados nas imagens)
+// =========================================================================
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
     width={size}
@@ -131,52 +133,49 @@ const GloveIcon = ({ size = 24, className = "" }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="1.5"
+    strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
   >
-    <rect
-      x="5"
-      y="18"
-      width="14"
-      height="4"
-      rx="1"
-      fill="currentColor"
-      fillOpacity="0.7"
-    />
-    <path
-      d="M5 18v-5c0-1 1-2 2-2h10c1 0 2 1 2 2v5"
-      fill="currentColor"
-      fillOpacity="0.3"
-    />
-    <path d="M5 13c-1.5 0-2.5-1-2.5-2.5S3.5 8 5 8" />
-    <path d="M7 11V4a1.5 1.5 0 0 1 3 0v7" />
-    <path d="M10 11V2.5a1.5 1.5 0 0 1 3 0v8.5" />
-    <path d="M13 11V4a1.5 1.5 0 0 1 3 0v7" />
-    <path d="M16 11V6.5a1.5 1.5 0 0 1 3 0v5.5" />
+    {/* Base da mão / Dedos da Luva */}
+    <path d="M9 13H5V7c0-1.1.9-2 2-2s2 .9 2 2v2" />
+    <path d="M9 7V4c0-1.1.9-2 2-2s2 .9 2 2v4" />
+    <path d="M13 8V5c0-1.1.9-2 2-2s2 .9 2 2v6" />
+    <path d="M17 10V8c0-1.1.9-2 2-2s2 .9 2 2v2" />
+    <path d="M5 13v4h4" />
+    {/* Bola de Futebol Inferior */}
+    <circle cx="16" cy="16" r="6" fill="white" stroke="currentColor" />
+    <path d="M16 12l-2 3h4z" fill="currentColor" />
+    <path d="M14 15L11 17" />
+    <path d="M18 15L21 17" />
+    <path d="M16 17v4" />
   </svg>
 );
 
-const SleeveIcon = ({ size = 24, className = "" }) => (
+const LiberoIcon = ({ size = 24, className = "" }) => (
   <svg
     width={size}
     height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="1.5"
+    strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
   >
-    <path
-      d="M10.5 4.5c0 0-1.5 5.5 2 9.5s8.5 4.5 8.5 4.5c0 0-1 2.5-3.5 2C15 20 11 18 8 13.5S7.5 4.5 7.5 4.5Z"
-      fill="currentColor"
-      fillOpacity="0.4"
-    />
-    <path d="M7 8.5h4" />
-    <path d="M15 19l2-3.5" />
+    {/* Bola a voar */}
+    <circle cx="4" cy="15" r="3" fill="currentColor" />
+    {/* Cabeça do Líbero */}
+    <circle cx="10" cy="12" r="2.5" />
+    {/* Tronco Mergulhando */}
+    <path d="M12.5 12l4 1" />
+    {/* Braços esticados (Manchete) */}
+    <path d="M12.5 12c-1 2-2.5 3.5-5.5 3" />
+    {/* Pernas saltando */}
+    <path d="M16.5 13l3.5-3" />
+    <path d="M16.5 13l4.5 1.5" />
   </svg>
 );
 
@@ -394,7 +393,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                       title={isVolley ? "Líbero" : "Goleiro"}
                     >
                       {isVolley ? (
-                        <SleeveIcon size={12} />
+                        <LiberoIcon size={12} />
                       ) : (
                         <GloveIcon size={12} />
                       )}
@@ -621,7 +620,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: TIMES E SORTEIO PRO (COM REGRAS DE SEPARAÇÃO E HIERARQUIA)
+// COMPONENTE: TIMES E SORTEIO PRO (REGRAS DE SEPARAÇÃO E FIM DO DE FORA)
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const { db, appId, showAlert, showConfirm, theme, isVolley, isAdmin } =
@@ -631,7 +630,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [teamWins, setTeamWins] = useState({});
   const [teamMatches, setTeamMatches] = useState({});
   const [isMatchActive, setIsMatchActive] = useState(false);
-  const [leftoverPlayers, setLeftoverPlayers] = useState([]);
   const [presenceConfirmMode, setPresenceConfirmMode] = useState(false);
   const [confirmedPlayers, setConfirmedPlayers] = useState([]);
 
@@ -654,10 +652,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       const am = currentPelada.activeMatch;
       try {
         setGeneratedTeams(JSON.parse(am.generatedTeams || "[]"));
-        setLeftoverPlayers(JSON.parse(am.leftoverPlayers || "[]"));
       } catch (e) {
         setGeneratedTeams([]);
-        setLeftoverPlayers([]);
       }
       setTeamWins(am.teamWins || {});
       setTeamMatches(am.teamMatches || {});
@@ -666,7 +662,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     } else {
       setIsMatchActive(false);
       setGeneratedTeams([]);
-      setLeftoverPlayers([]);
       setSwapHistory([]);
       setCurrentMatch({ t1: "", t2: "" });
     }
@@ -674,7 +669,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
   const activePlayers = peladaPlayers.filter((p) => p.isPlayingToday !== false);
 
-  const syncMatchToCloud = async (wins, mtch, teams, leftovers, cMatch) => {
+  const syncMatchToCloud = async (wins, mtch, teams, cMatch) => {
     try {
       await setDoc(
         doc(
@@ -690,7 +685,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           ...currentPelada,
           activeMatch: {
             generatedTeams: JSON.stringify(teams || generatedTeams),
-            leftoverPlayers: JSON.stringify(leftovers || leftoverPlayers),
             teamWins: wins || teamWins,
             teamMatches: mtch || teamMatches,
             currentMatch: cMatch || currentMatch,
@@ -763,79 +757,119 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       return;
     }
 
-    // Calcula quantas equipas completas podemos formar (se houver menos que 1 equipa inteira, forma 1)
-    const numTeams = Math.floor(activePlayers.length / playersPerTeam) || 1;
+    // O sistema agora calcula os tamanhos exatos permitindo equipas incompletas em vez de deixar de fora
+    const targetSizes = [];
+    let remaining = activePlayers.length;
+    while (remaining > 0) {
+      if (remaining >= playersPerTeam) {
+        targetSizes.push(playersPerTeam);
+        remaining -= playersPerTeam;
+      } else {
+        targetSizes.push(remaining);
+        remaining = 0;
+      }
+    }
+    const numTeams = targetSizes.length;
 
     let bestTeams = [],
-      minPenalty = Infinity,
-      bestLeftovers = [];
+      minPenalty = Infinity;
 
     for (let i = 0; i < 15000; i++) {
-      // 1. Baralha todos para definir quem joga e quem fica de fora aleatoriamente
-      let shuffledAll = [...activePlayers].sort(() => Math.random() - 0.5);
+      let pool = [...activePlayers].sort(() => Math.random() - 0.5);
 
-      let playingNow = shuffledAll.slice(0, numTeams * playersPerTeam);
-      let leftovers = shuffledAll.slice(numTeams * playersPerTeam);
+      let women = pool.filter((p) => p.gender === "F");
+      let specials = pool.filter((p) => p.gender !== "F" && p.isSpecial);
+      let men = pool.filter((p) => p.gender !== "F" && !p.isSpecial);
 
-      // 2. Ordena os que VÃO jogar nesta rodada para garantir a hierarquia: Mulheres -> Especiais -> Homens
-      let women = playingNow.filter((p) => p.gender === "F");
-      let specials = playingNow.filter((p) => p.gender !== "F" && p.isSpecial);
-      let men = playingNow.filter((p) => p.gender !== "F" && !p.isSpecial);
-
-      // draftPool fica empilhado na ordem certa. As mulheres serão distribuídas primeiro para garantir equilíbrio absoluto.
+      // Hierarquia perfeita: Mulheres primeiro, depois Especiais, por fim Homens.
       let draftPool = [...women, ...specials, ...men];
       let currentTeams = Array.from({ length: numTeams }, () => []);
 
-      // 3. Distribuição "Round Robin" (Distribui 1 a 1 para cada equipa)
-      draftPool.forEach((p, idx) => {
-        currentTeams[idx % numTeams].push(p);
+      let teamIndex = 0;
+      draftPool.forEach((p) => {
+        let startIdx = teamIndex;
+        while (currentTeams[teamIndex].length >= targetSizes[teamIndex]) {
+          teamIndex = (teamIndex + 1) % numTeams;
+          if (teamIndex === startIdx) break; // Trava de segurança
+        }
+        if (currentTeams[teamIndex].length < targetSizes[teamIndex]) {
+          currentTeams[teamIndex].push(p);
+        }
+        teamIndex = (teamIndex + 1) % numTeams;
       });
 
-      // 4. Calcular Penalidades e Desequilíbrios
       let totalSkills = [],
-        starCounts = [];
+        starCounts = [],
+        womenCounts = [],
+        specCounts = [];
       let incompPenalty = 0;
 
       currentTeams.forEach((team) => {
         let skill = 0,
-          stars = 0;
+          stars = 0,
+          w = 0,
+          s = 0;
         let teamIds = team.map((p) => p.id);
 
         team.forEach((p) => {
           skill += Number(p.rating || 3);
           if (p.rating >= 5) stars++;
+          if (p.gender === "F") w++;
+          if (p.isSpecial) s++;
         });
 
-        // Verifica as regras de incompatibilidade
         incompatibilities.forEach((pair) => {
           if (
             teamIds.includes(Number(pair.p1 || pair[0])) &&
             teamIds.includes(Number(pair.p2 || pair[1]))
           ) {
-            incompPenalty += 50000000; // Multa gigante se estiverem na mesma equipa
+            incompPenalty += 50000000;
           }
         });
 
-        totalSkills.push(skill);
-        starCounts.push(stars);
+        // Só fazemos penalização de Skill nas equipas cheias, para o Time 3 não desequilibrar a matemática
+        if (team.length === playersPerTeam) {
+          let normalizedSkill =
+            team.length > 0 ? (skill / team.length) * playersPerTeam : 0;
+          totalSkills.push(normalizedSkill);
+          starCounts.push(stars);
+          womenCounts.push(w);
+          specCounts.push(s);
+        }
       });
 
-      const skillDiff = Math.max(...totalSkills) - Math.min(...totalSkills);
-      const starsDiff = Math.max(...starCounts) - Math.min(...starCounts);
+      const skillDiff =
+        totalSkills.length > 0
+          ? Math.max(...totalSkills) - Math.min(...totalSkills)
+          : 0;
+      const starsDiff =
+        starCounts.length > 0
+          ? Math.max(...starCounts) - Math.min(...starCounts)
+          : 0;
+      const womenDiff =
+        womenCounts.length > 0
+          ? Math.max(...womenCounts) - Math.min(...womenCounts)
+          : 0;
+      const specDiff =
+        specCounts.length > 0
+          ? Math.max(...specCounts) - Math.min(...specCounts)
+          : 0;
 
-      // Soma a penalidade final (como Mulheres e Especiais já foram distribuídos uniformemente pelo draftPool, a penalidade foca em Skills e Incompatibilidade)
-      const penalty = starsDiff * 1000 + skillDiff * 10 + incompPenalty;
+      const penalty =
+        starsDiff * 1000000 +
+        womenDiff * 500000 +
+        specDiff * 100000 +
+        skillDiff * 500 +
+        incompPenalty;
 
       if (penalty < minPenalty) {
         minPenalty = penalty;
         bestTeams = currentTeams;
-        bestLeftovers = leftovers;
       }
       if (penalty === 0) break;
     }
 
     setGeneratedTeams(bestTeams);
-    setLeftoverPlayers(bestLeftovers);
     const initialWins = {},
       initialMatches = {};
     bestTeams.forEach((_, i) => {
@@ -898,7 +932,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setTeamMatches(newMatches);
     setCurrentMatch({ t1: "", t2: "" });
 
-    syncMatchToCloud(newWins, newMatches, null, null, { t1: "", t2: "" });
+    syncMatchToCloud(newWins, newMatches, null, { t1: "", t2: "" });
   };
 
   const finishMatch = async () => {
@@ -1073,22 +1107,27 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-left mb-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-left mb-6">
                 {generatedTeams.map((team, tIdx) => (
                   <div
                     key={tIdx}
                     className={`bg-white border-2 rounded-xl overflow-hidden shadow-sm ${theme.borderLight}`}
                   >
                     <div
-                      className={`p-1.5 px-2 flex justify-between items-center text-white font-black italic text-[9px] ${theme.bgMain}`}
+                      className={`p-1.5 px-3 flex justify-between items-center text-white font-black italic text-xs ${theme.bgMain}`}
                     >
                       <span>Time {tIdx + 1}</span>
-                      <span className="bg-white/20 px-1.5 py-0.5 rounded-full">
-                        Nota:{" "}
-                        {team.reduce((a, b) => a + Number(b.rating || 0), 0)}
-                      </span>
+                      <div className="flex gap-2">
+                        <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
+                          {team.length} jog
+                        </span>
+                        <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
+                          Nota:{" "}
+                          {team.reduce((a, b) => a + Number(b.rating || 0), 0)}
+                        </span>
+                      </div>
                     </div>
-                    <div className="p-1.5 space-y-1">
+                    <div className="p-1.5 space-y-1 bg-slate-50">
                       {team.map((p, pIdx) => {
                         const isSel =
                           selectedForSwap?.tIdx === tIdx &&
@@ -1097,40 +1136,40 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                           <button
                             key={p.id}
                             onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                            className={`w-full flex items-center justify-between p-1 px-1.5 rounded transition-all border ${
+                            className={`w-full flex items-center justify-between p-2 rounded transition-all border ${
                               isSel
                                 ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
-                                : "bg-slate-50/50 border-transparent"
+                                : "bg-white border-slate-100 shadow-sm hover:border-slate-200"
                             }`}
                           >
-                            <div className="flex items-center gap-1.5 truncate">
+                            <div className="flex items-center gap-2 truncate">
                               <div
-                                className={`w-2 h-2 shrink-0 rounded-full ${
+                                className={`w-2.5 h-2.5 shrink-0 rounded-full ${
                                   p.gender === "F"
                                     ? "bg-pink-400"
                                     : "bg-blue-400"
                                 }`}
                               />
-                              <span className="text-[9px] font-bold text-slate-700 uppercase italic truncate">
+                              <span className="text-[11px] font-bold text-slate-700 uppercase italic truncate">
                                 {String(p.name || "").split(" ")[0]}
                               </span>
                               {p.isSpecial && (
                                 <span
-                                  className="shrink-0 text-slate-400 ml-0.5"
+                                  className={`shrink-0 flex items-center justify-center p-1 rounded-md bg-slate-100 text-slate-500`}
                                   title={isVolley ? "Líbero" : "Goleiro"}
                                 >
                                   {isVolley ? (
-                                    <SleeveIcon size={12} />
+                                    <LiberoIcon size={14} />
                                   ) : (
-                                    <GloveIcon size={12} />
+                                    <GloveIcon size={14} />
                                   )}
                                 </span>
                               )}
                             </div>
                             {p.rating >= 5 && (
                               <Star
-                                size={8}
-                                className="fill-yellow-400 text-yellow-400 min-w-[8px] shrink-0"
+                                size={10}
+                                className="fill-yellow-400 text-yellow-400 min-w-[10px] shrink-0"
                               />
                             )}
                           </button>
@@ -1141,33 +1180,9 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 ))}
               </div>
 
-              {leftoverPlayers.length > 0 && (
-                <div className="bg-slate-50 p-4 rounded-[1rem] mb-6 border border-slate-100 text-center shadow-inner">
-                  <p className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">
-                    De Fora / Próximos ({leftoverPlayers.length})
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-1.5">
-                    {leftoverPlayers.map((p) => (
-                      <span
-                        key={p.id}
-                        className="text-[10px] font-bold px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 shadow-sm uppercase"
-                      >
-                        {String(p.name || "").split(" ")[0]}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               <button
                 onClick={() => {
-                  syncMatchToCloud(
-                    teamWins,
-                    teamMatches,
-                    generatedTeams,
-                    leftoverPlayers,
-                    currentMatch
-                  );
+                  syncMatchToCloud(teamWins, teamMatches, generatedTeams);
                   setIsMatchActive(true);
                 }}
                 className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-lg active:scale-95 transition-all"
@@ -1194,7 +1209,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                       onClick={() => {
                         const v = i;
                         setCurrentMatch((p) => ({ ...p, t1: v }));
-                        syncMatchToCloud(null, null, null, null, {
+                        syncMatchToCloud(null, null, null, {
                           ...currentMatch,
                           t1: v,
                         });
@@ -1222,7 +1237,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                       onClick={() => {
                         const v = i;
                         setCurrentMatch((p) => ({ ...p, t2: v }));
-                        syncMatchToCloud(null, null, null, null, {
+                        syncMatchToCloud(null, null, null, {
                           ...currentMatch,
                           t2: v,
                         });
@@ -1563,6 +1578,122 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
       }
     );
     setIsEditingFees(false);
+  };
+
+  const exportToPDF = () => {
+    const printWindow = window.open("", "_blank");
+    const html = `
+      <html>
+        <head>
+          <title>Relatório Financeiro - ${currentPelada.name}</title>
+          <style>
+            body { font-family: sans-serif; padding: 30px; color: #333; }
+            h1 { color: #4f46e5; text-transform: uppercase; font-style: italic; margin-bottom: 5px; }
+            h2 { color: #475569; font-size: 16px; margin-top: 0; }
+            h3 { margin-top: 30px; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; color: #1e293b; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 30px; }
+            th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; font-size: 13px; }
+            th { background-color: #f8fafc; text-transform: uppercase; font-size: 11px; color: #64748b;}
+            .positive { color: #059669; font-weight: bold; }
+            .negative { color: #dc2626; font-weight: bold; }
+            .summary { background: #f1f5f9; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+            .summary p { margin: 8px 0; font-size: 14px; }
+          </style>
+        </head>
+        <body>
+          <h1>Relatório Financeiro Completo</h1>
+          <h2>Grupo: ${currentPelada.name}</h2>
+          
+          <div class="summary">
+            <p><strong>Gerado em:</strong> ${new Date().toLocaleDateString(
+              "pt-BR"
+            )} às ${new Date().toLocaleTimeString("pt-BR")}</p>
+            <p><strong>Saldo em Caixa Atual:</strong> <span class="positive">R$ ${financialStats.cash.toFixed(
+              2
+            )}</span></p>
+            <p><strong>Total de Entradas (Pagamentos + Extra):</strong> R$ ${(
+              currentPelada.paymentLog || []
+            )
+              .reduce(
+                (acc, log) =>
+                  acc + (log.mode === "pay" ? Number(log.amount) : 0),
+                0
+              )
+              .toFixed(2)}</p>
+            <p><strong>Total de Saídas (Gastos):</strong> <span class="negative">R$ ${financialStats.out.toFixed(
+              2
+            )}</span></p>
+          </div>
+
+          <h3>Transações Extraordinárias (Caixa)</h3>
+          ${
+            !currentPelada.expenses || currentPelada.expenses.length === 0
+              ? "<p>Nenhuma transação registada.</p>"
+              : `
+          <table>
+            <tr><th>Data do Registo</th><th>Descrição</th><th>Tipo</th><th>Valor</th></tr>
+            ${currentPelada.expenses
+              .map(
+                (exp) => `
+              <tr>
+                <td>-</td>
+                <td>${exp.description}</td>
+                <td>${exp.type === "in" ? "Entrada" : "Saída"}</td>
+                <td class="${
+                  exp.type === "in" ? "positive" : "negative"
+                }">R$ ${Number(exp.value).toFixed(2)}</td>
+              </tr>
+            `
+              )
+              .join("")}
+          </table>
+          `
+          }
+
+          <h3>Extrato de Pagamentos dos Atletas</h3>
+          ${
+            !currentPelada.paymentLog || currentPelada.paymentLog.length === 0
+              ? "<p>Nenhum pagamento registado no histórico.</p>"
+              : `
+          <table>
+            <tr><th>Data / Hora</th><th>Atleta</th><th>Operação</th><th>Referente a</th><th>Valor</th></tr>
+            ${currentPelada.paymentLog
+              .map(
+                (log) => `
+              <tr>
+                <td>${log.date}</td>
+                <td><strong>${log.playerName}</strong></td>
+                <td>${
+                  log.mode === "pay"
+                    ? "Recebimento"
+                    : log.mode === "refund"
+                    ? "Estorno"
+                    : "Ajuste"
+                }</td>
+                <td>${log.details}</td>
+                <td class="${
+                  log.mode === "pay"
+                    ? "positive"
+                    : log.mode === "refund"
+                    ? "negative"
+                    : ""
+                }">R$ ${Number(log.amount).toFixed(2)}</td>
+              </tr>
+            `
+              )
+              .join("")}
+          </table>
+          `
+          }
+        </body>
+      </html>
+    `;
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+    }, 500);
   };
 
   const handlePayment = async () => {
