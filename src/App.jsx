@@ -97,6 +97,7 @@ const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
 const APP_MASTER_CODE = "BOLA10";
 
+// ÍCONES PERSONALIZADOS
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
     width={size}
@@ -130,9 +131,11 @@ const GloveIcon = ({ size = 24, className = "" }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
     className={className}
   >
-    {/* Munhequeira */}
     <rect
       x="5"
       y="18"
@@ -140,48 +143,18 @@ const GloveIcon = ({ size = 24, className = "" }) => (
       height="4"
       rx="1"
       fill="currentColor"
-      fillOpacity="0.3"
-      strokeWidth="1.5"
-    />
-    {/* Palma da mão acolchoada */}
-    <path
-      d="M5 18 v-4 a2 2 0 0 1 2 -2 h10 a2 2 0 0 1 2 2 v4"
-      fill="currentColor"
-      fillOpacity="0.3"
-      strokeWidth="1.5"
-    />
-    {/* Dedo Polegar */}
-    <path
-      d="M4 14 V9.5 a1.5 1.5 0 0 1 3 0 V12"
-      fill="currentColor"
-      fillOpacity="0.3"
-      strokeWidth="1.5"
-    />
-    {/* Dedos (Indicador, Médio, Anelar, Mínimo) */}
-    <path
-      d="M7 12 V5.5 a1.5 1.5 0 0 1 3 0 V10"
-      fill="currentColor"
-      fillOpacity="0.3"
-      strokeWidth="1.5"
+      fillOpacity="0.7"
     />
     <path
-      d="M10 10 V3.5 a1.5 1.5 0 0 1 3 0 V10"
+      d="M5 18v-5c0-1 1-2 2-2h10c1 0 2 1 2 2v5"
       fill="currentColor"
       fillOpacity="0.3"
-      strokeWidth="1.5"
     />
-    <path
-      d="M13 10 V5.5 a1.5 1.5 0 0 1 3 0 V11"
-      fill="currentColor"
-      fillOpacity="0.3"
-      strokeWidth="1.5"
-    />
-    <path
-      d="M16 11 V8.5 a1.5 1.5 0 0 1 3 0 V14"
-      fill="currentColor"
-      fillOpacity="0.3"
-      strokeWidth="1.5"
-    />
+    <path d="M5 13c-1.5 0-2.5-1-2.5-2.5S3.5 8 5 8" />
+    <path d="M7 11V4a1.5 1.5 0 0 1 3 0v7" />
+    <path d="M10 11V2.5a1.5 1.5 0 0 1 3 0v8.5" />
+    <path d="M13 11V4a1.5 1.5 0 0 1 3 0v7" />
+    <path d="M16 11V6.5a1.5 1.5 0 0 1 3 0v5.5" />
   </svg>
 );
 
@@ -192,26 +165,18 @@ const SleeveIcon = ({ size = 24, className = "" }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
     className={className}
   >
-    {/* Silhueta do Braço e Punho Fechado */}
     <path
-      d="M17 4 v 10 a 4 4 0 0 1 -4 4 H 6"
-      strokeWidth="5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      d="M10.5 4.5c0 0-1.5 5.5 2 9.5s8.5 4.5 8.5 4.5c0 0-1 2.5-3.5 2C15 20 11 18 8 13.5S7.5 4.5 7.5 4.5Z"
+      fill="currentColor"
+      fillOpacity="0.4"
     />
-    <circle cx="5" cy="18" r="2.5" fill="currentColor" stroke="none" />
-    {/* Manguito a cobrir o braço (camada com opacidade) */}
-    <path
-      d="M17 8 v 6 a 4 4 0 0 1 -4 4 H 9"
-      strokeWidth="6"
-      stroke="currentColor"
-      strokeOpacity="0.4"
-    />
-    {/* Costuras/Elásticos do Manguito */}
-    <path d="M14.5 8 h 5" strokeWidth="1.5" strokeLinecap="round" />
-    <path d="M9 15.5 v 5" strokeWidth="1.5" strokeLinecap="round" />
+    <path d="M7 8.5h4" />
+    <path d="M15 19l2-3.5" />
   </svg>
 );
 
@@ -424,7 +389,10 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                     </div>
                   )}
                   {player.isSpecial && (
-                    <div className="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                    <div
+                      className="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm"
+                      title={isVolley ? "Líbero" : "Goleiro"}
+                    >
                       {isVolley ? (
                         <SleeveIcon size={12} />
                       ) : (
@@ -653,7 +621,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: TIMES E SORTEIO PRO (COM REGRAS DE SEPARAÇÃO)
+// COMPONENTE: TIMES E SORTEIO PRO (COM REGRAS DE SEPARAÇÃO E HIERARQUIA)
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const { db, appId, showAlert, showConfirm, theme, isVolley, isAdmin } =
@@ -795,75 +763,79 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       return;
     }
 
+    // Calcula quantas equipas completas podemos formar (se houver menos que 1 equipa inteira, forma 1)
+    const numTeams = Math.floor(activePlayers.length / playersPerTeam) || 1;
+
     let bestTeams = [],
-      minPenalty = Infinity;
+      minPenalty = Infinity,
+      bestLeftovers = [];
 
     for (let i = 0; i < 15000; i++) {
-      let pool = [...activePlayers].sort(() => Math.random() - 0.5);
-      let currentTeams = [];
+      // 1. Baralha todos para definir quem joga e quem fica de fora aleatoriamente
+      let shuffledAll = [...activePlayers].sort(() => Math.random() - 0.5);
 
-      while (pool.length > 0) {
-        currentTeams.push(pool.splice(0, playersPerTeam));
-      }
+      let playingNow = shuffledAll.slice(0, numTeams * playersPerTeam);
+      let leftovers = shuffledAll.slice(numTeams * playersPerTeam);
 
+      // 2. Ordena os que VÃO jogar nesta rodada para garantir a hierarquia: Mulheres -> Especiais -> Homens
+      let women = playingNow.filter((p) => p.gender === "F");
+      let specials = playingNow.filter((p) => p.gender !== "F" && p.isSpecial);
+      let men = playingNow.filter((p) => p.gender !== "F" && !p.isSpecial);
+
+      // draftPool fica empilhado na ordem certa. As mulheres serão distribuídas primeiro para garantir equilíbrio absoluto.
+      let draftPool = [...women, ...specials, ...men];
+      let currentTeams = Array.from({ length: numTeams }, () => []);
+
+      // 3. Distribuição "Round Robin" (Distribui 1 a 1 para cada equipa)
+      draftPool.forEach((p, idx) => {
+        currentTeams[idx % numTeams].push(p);
+      });
+
+      // 4. Calcular Penalidades e Desequilíbrios
       let totalSkills = [],
-        starCounts = [],
-        womenCounts = [],
-        specCounts = [];
+        starCounts = [];
       let incompPenalty = 0;
 
       currentTeams.forEach((team) => {
         let skill = 0,
-          stars = 0,
-          women = 0,
-          specs = 0;
-        let teamIds = [];
+          stars = 0;
+        let teamIds = team.map((p) => p.id);
 
         team.forEach((p) => {
-          teamIds.push(p.id);
           skill += Number(p.rating || 3);
           if (p.rating >= 5) stars++;
-          if (p.gender === "F") women++;
-          if (p.isSpecial) specs++;
         });
 
+        // Verifica as regras de incompatibilidade
         incompatibilities.forEach((pair) => {
           if (
             teamIds.includes(Number(pair.p1 || pair[0])) &&
             teamIds.includes(Number(pair.p2 || pair[1]))
           ) {
-            incompPenalty += 50000000;
+            incompPenalty += 50000000; // Multa gigante se estiverem na mesma equipa
           }
         });
 
-        let normalizedSkill = (skill / team.length) * playersPerTeam;
-        totalSkills.push(normalizedSkill);
+        totalSkills.push(skill);
         starCounts.push(stars);
-        womenCounts.push(women);
-        specCounts.push(specs);
       });
 
       const skillDiff = Math.max(...totalSkills) - Math.min(...totalSkills);
       const starsDiff = Math.max(...starCounts) - Math.min(...starCounts);
-      const womenDiff = Math.max(...womenCounts) - Math.min(...womenCounts);
-      const specDiff = Math.max(...specCounts) - Math.min(...specCounts);
 
-      const penalty =
-        starsDiff * 1000000 +
-        womenDiff * 500000 +
-        specDiff * 100000 +
-        skillDiff * 500 +
-        incompPenalty;
+      // Soma a penalidade final (como Mulheres e Especiais já foram distribuídos uniformemente pelo draftPool, a penalidade foca em Skills e Incompatibilidade)
+      const penalty = starsDiff * 1000 + skillDiff * 10 + incompPenalty;
 
       if (penalty < minPenalty) {
         minPenalty = penalty;
         bestTeams = currentTeams;
+        bestLeftovers = leftovers;
       }
       if (penalty === 0) break;
     }
 
     setGeneratedTeams(bestTeams);
-    setLeftoverPlayers([]);
+    setLeftoverPlayers(bestLeftovers);
     const initialWins = {},
       initialMatches = {};
     bestTeams.forEach((_, i) => {
@@ -1148,9 +1120,9 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                                   title={isVolley ? "Líbero" : "Goleiro"}
                                 >
                                   {isVolley ? (
-                                    <SleeveIcon size={10} />
+                                    <SleeveIcon size={12} />
                                   ) : (
-                                    <GloveIcon size={10} />
+                                    <GloveIcon size={12} />
                                   )}
                                 </span>
                               )}
@@ -1168,6 +1140,24 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   </div>
                 ))}
               </div>
+
+              {leftoverPlayers.length > 0 && (
+                <div className="bg-slate-50 p-4 rounded-[1rem] mb-6 border border-slate-100 text-center shadow-inner">
+                  <p className="text-[9px] font-black text-slate-400 uppercase mb-3 tracking-widest">
+                    De Fora / Próximos ({leftoverPlayers.length})
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {leftoverPlayers.map((p) => (
+                      <span
+                        key={p.id}
+                        className="text-[10px] font-bold px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 shadow-sm uppercase"
+                      >
+                        {String(p.name || "").split(" ")[0]}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <button
                 onClick={() => {
@@ -2629,14 +2619,12 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
         <section
           className={`p-8 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden ${theme.bgMain}`}
         >
-          {/* Adicionado pointer-events-none para o troféu não roubar os toques no telemóvel */}
           <Trophy className="absolute -right-4 -bottom-4 w-32 h-32 opacity-10 rotate-12 pointer-events-none" />
 
           <h2 className="text-2xl font-black italic uppercase tracking-tighter relative z-10">
             Ranking Global
           </h2>
 
-          {/* Container com z-10 para garantir que fica por cima de tudo e aceita o clique */}
           <div className="relative z-10 mt-6">
             <select
               className="bg-white/20 text-xs font-black p-3 rounded-xl w-full border border-white/30 outline-none cursor-pointer focus:ring-2 focus:ring-white/50 transition-all"
