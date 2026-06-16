@@ -123,6 +123,44 @@ const SoccerBall = ({ size = 24, className = "" }) => (
   </svg>
 );
 
+const GloveIcon = ({ size = 24, className = "" }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path
+      d="M17 11V7a2 2 0 0 0-4 0v4H9V5a2 2 0 0 0-4 0v10a7 7 0 0 0 14 0v-4h-2z"
+      fill="currentColor"
+      fillOpacity="0.4"
+    />
+  </svg>
+);
+
+const SleeveIcon = ({ size = 24, className = "" }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M7 4l10 2v12l-10 2z" fill="currentColor" fillOpacity="0.4" />
+    <path d="M7 8l10 2" />
+    <path d="M7 16l10 2" />
+  </svg>
+);
+
 const AppContext = createContext({});
 
 // =========================================================================
@@ -333,7 +371,11 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                   )}
                   {player.isSpecial && (
                     <div className="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                      <CircleDot size={10} />
+                      {isVolley ? (
+                        <SleeveIcon size={12} />
+                      ) : (
+                        <GloveIcon size={12} />
+                      )}
                     </div>
                   )}
                 </div>
@@ -1035,13 +1077,34 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                                 : "bg-slate-50/50 border-transparent"
                             }`}
                           >
-                            <span className="text-[9px] font-bold text-slate-700 uppercase italic truncate">
-                              {String(p.name || "").split(" ")[0]}
-                            </span>
+                            <div className="flex items-center gap-1.5 truncate">
+                              <div
+                                className={`w-2 h-2 shrink-0 rounded-full ${
+                                  p.gender === "F"
+                                    ? "bg-pink-400"
+                                    : "bg-blue-400"
+                                }`}
+                              />
+                              <span className="text-[9px] font-bold text-slate-700 uppercase italic truncate">
+                                {String(p.name || "").split(" ")[0]}
+                              </span>
+                              {p.isSpecial && (
+                                <span
+                                  className="shrink-0 text-slate-400 ml-0.5"
+                                  title={isVolley ? "Líbero" : "Goleiro"}
+                                >
+                                  {isVolley ? (
+                                    <SleeveIcon size={10} />
+                                  ) : (
+                                    <GloveIcon size={10} />
+                                  )}
+                                </span>
+                              )}
+                            </div>
                             {p.rating >= 5 && (
                               <Star
                                 size={8}
-                                className="fill-yellow-400 text-yellow-400 min-w-[8px]"
+                                className="fill-yellow-400 text-yellow-400 min-w-[8px] shrink-0"
                               />
                             )}
                           </button>
