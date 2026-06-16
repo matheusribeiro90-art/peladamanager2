@@ -130,15 +130,57 @@ const GloveIcon = ({ size = 24, className = "" }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
     className={className}
   >
-    <path
-      d="M17 11V7a2 2 0 0 0-4 0v4H9V5a2 2 0 0 0-4 0v10a7 7 0 0 0 14 0v-4h-2z"
+    {/* Munhequeira */}
+    <rect
+      x="5"
+      y="18"
+      width="14"
+      height="4"
+      rx="1"
       fill="currentColor"
-      fillOpacity="0.4"
+      fillOpacity="0.3"
+      strokeWidth="1.5"
+    />
+    {/* Palma da mão acolchoada */}
+    <path
+      d="M5 18 v-4 a2 2 0 0 1 2 -2 h10 a2 2 0 0 1 2 2 v4"
+      fill="currentColor"
+      fillOpacity="0.3"
+      strokeWidth="1.5"
+    />
+    {/* Dedo Polegar */}
+    <path
+      d="M4 14 V9.5 a1.5 1.5 0 0 1 3 0 V12"
+      fill="currentColor"
+      fillOpacity="0.3"
+      strokeWidth="1.5"
+    />
+    {/* Dedos (Indicador, Médio, Anelar, Mínimo) */}
+    <path
+      d="M7 12 V5.5 a1.5 1.5 0 0 1 3 0 V10"
+      fill="currentColor"
+      fillOpacity="0.3"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M10 10 V3.5 a1.5 1.5 0 0 1 3 0 V10"
+      fill="currentColor"
+      fillOpacity="0.3"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M13 10 V5.5 a1.5 1.5 0 0 1 3 0 V11"
+      fill="currentColor"
+      fillOpacity="0.3"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M16 11 V8.5 a1.5 1.5 0 0 1 3 0 V14"
+      fill="currentColor"
+      fillOpacity="0.3"
+      strokeWidth="1.5"
     />
   </svg>
 );
@@ -150,14 +192,26 @@ const SleeveIcon = ({ size = 24, className = "" }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
     className={className}
   >
-    <path d="M7 4l10 2v12l-10 2z" fill="currentColor" fillOpacity="0.4" />
-    <path d="M7 8l10 2" />
-    <path d="M7 16l10 2" />
+    {/* Silhueta do Braço e Punho Fechado */}
+    <path
+      d="M17 4 v 10 a 4 4 0 0 1 -4 4 H 6"
+      strokeWidth="5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <circle cx="5" cy="18" r="2.5" fill="currentColor" stroke="none" />
+    {/* Manguito a cobrir o braço (camada com opacidade) */}
+    <path
+      d="M17 8 v 6 a 4 4 0 0 1 -4 4 H 9"
+      strokeWidth="6"
+      stroke="currentColor"
+      strokeOpacity="0.4"
+    />
+    {/* Costuras/Elásticos do Manguito */}
+    <path d="M14.5 8 h 5" strokeWidth="1.5" strokeLinecap="round" />
+    <path d="M9 15.5 v 5" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 
