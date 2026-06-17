@@ -1296,12 +1296,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                                   </span>
                                 )}
                               </div>
-                              {p.rating >= 5 && (
-                                <Star
-                                  size={9}
-                                  className="fill-yellow-400 text-yellow-400 min-w-[9px] shrink-0"
-                                />
-                              )}
                             </button>
                           );
                         })}
