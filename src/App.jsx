@@ -623,8 +623,16 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 // COMPONENTE: TIMES E SORTEIO PRO (REGRAS DE SEPARAÇÃO E FIM DO DE FORA)
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
-  const { db, appId, showAlert, showConfirm, theme, isVolley, isAdmin } =
-    useContext(AppContext);
+  const {
+    db,
+    appId,
+    showAlert,
+    showConfirm,
+    theme,
+    isVolley,
+    isAdmin,
+    showRatings,
+  } = useContext(AppContext);
   const [playersPerTeam, setPlayersPerTeam] = useState(6);
   const [generatedTeams, setGeneratedTeams] = useState([]);
   const [teamWins, setTeamWins] = useState({});
@@ -659,13 +667,22 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       setTeamMatches(am.teamMatches || {});
       setCurrentMatch(am.currentMatch || { t1: "", t2: "" });
       setIsMatchActive(true);
+    } else if (currentPelada?.draftMatch) {
+      // CARREGA O RASCUNHO SE EXISTIR (Evita perder o sorteio se o app for fechado)
+      const dm = currentPelada.draftMatch;
+      try {
+        setGeneratedTeams(JSON.parse(dm.generatedTeams || "[]"));
+      } catch (e) {
+        setGeneratedTeams([]);
+      }
+      setIsMatchActive(false);
     } else {
       setIsMatchActive(false);
       setGeneratedTeams([]);
       setSwapHistory([]);
       setCurrentMatch({ t1: "", t2: "" });
     }
-  }, [currentPelada?.activeMatch]);
+  }, [currentPelada?.activeMatch, currentPelada?.draftMatch]);
 
   const activePlayers = peladaPlayers.filter((p) => p.isPlayingToday !== false);
 
@@ -683,6 +700,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         ),
         {
           ...currentPelada,
+          draftMatch: null, // Apaga o rascunho porque a partida virou oficial
           activeMatch: {
             generatedTeams: JSON.stringify(teams || generatedTeams),
             teamWins: wins || teamWins,
@@ -691,6 +709,31 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             lastUpdate: Date.now(),
           },
         }
+      );
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const syncDraftToCloud = async (teams) => {
+    try {
+      await setDoc(
+        doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "peladas",
+          currentPelada.id.toString()
+        ),
+        {
+          draftMatch: {
+            generatedTeams: JSON.stringify(teams),
+            lastUpdate: Date.now(),
+          },
+        },
+        { merge: true }
       );
     } catch (err) {
       console.error(err);
@@ -881,6 +924,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setSelectedForSwap(null);
     setSwapHistory([]);
     setCurrentMatch({ t1: "", t2: "" });
+    syncDraftToCloud(bestTeams); // Guarda automaticamente mal é sorteado
   };
 
   const handleSwapPlayer = (tIdx, pIdx) => {
@@ -903,6 +947,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       newTeams[tIdx][pIdx] = pA;
       setGeneratedTeams(newTeams);
       setSelectedForSwap(null);
+      syncDraftToCloud(newTeams); // Atualiza o rascunho com a troca manual
     }
   };
 
@@ -912,6 +957,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setGeneratedTeams(previousState);
     setSwapHistory(swapHistory.slice(0, -1));
     setSelectedForSwap(null);
+    syncDraftToCloud(previousState); // Atualiza o rascunho voltando atrás
   };
 
   const handleMatchResult = (winnerIdx, isDraw = false) => {
@@ -967,6 +1013,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           ...currentPelada,
           history: [sessionResult, ...(currentPelada.history || [])],
           activeMatch: null,
+          draftMatch: null,
         }
       ),
     ];
@@ -1121,10 +1168,16 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                         <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
                           {team.length} jog
                         </span>
-                        <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
-                          Nota:{" "}
-                          {team.reduce((a, b) => a + Number(b.rating || 0), 0)}
-                        </span>
+                        {/* A soma das notas agora fica oculta se as notas gerais estiverem fechadas */}
+                        {showRatings && (
+                          <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
+                            Nota:{" "}
+                            {team.reduce(
+                              (a, b) => a + Number(b.rating || 0),
+                              0
+                            )}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="p-1.5 space-y-1 bg-slate-50">
@@ -1180,14 +1233,69 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 ))}
               </div>
 
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={() => {
+                    let text = `🏆 *Sorteio: ${currentPelada.name}*\n\n`;
+                    generatedTeams.forEach((team, idx) => {
+                      text += `*Time ${idx + 1}:*\n`;
+                      team.forEach((p) => {
+                        let spec = p.isSpecial
+                          ? isVolley
+                            ? " (Líbero)"
+                            : " (Goleiro)"
+                          : "";
+                        text += `• ${String(p.name).split(" ")[0]}${spec}\n`;
+                      });
+                      text += `\n`;
+                    });
+                    if (navigator.share) {
+                      navigator
+                        .share({ title: "Sorteio da Pelada", text: text })
+                        .catch(console.error);
+                    } else {
+                      window.open(
+                        `https://api.whatsapp.com/send?text=${encodeURIComponent(
+                          text
+                        )}`
+                      );
+                    }
+                  }}
+                  className="flex-1 bg-blue-500 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
+                >
+                  <Share2 size={18} /> Partilhar
+                </button>
+                <button
+                  onClick={() => {
+                    syncMatchToCloud(teamWins, teamMatches, generatedTeams);
+                    setIsMatchActive(true);
+                  }}
+                  className="flex-1 bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
+                >
+                  <Play size={18} /> Iniciar
+                </button>
+              </div>
+
               <button
-                onClick={() => {
-                  syncMatchToCloud(teamWins, teamMatches, generatedTeams);
-                  setIsMatchActive(true);
+                onClick={async () => {
+                  setGeneratedTeams([]);
+                  await setDoc(
+                    doc(
+                      db,
+                      "artifacts",
+                      appId,
+                      "public",
+                      "data",
+                      "peladas",
+                      currentPelada.id.toString()
+                    ),
+                    { draftMatch: null },
+                    { merge: true }
+                  );
                 }}
-                className="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-lg active:scale-95 transition-all"
+                className="w-full mt-5 text-[10px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors"
               >
-                <Play size={18} /> Iniciar Pelada
+                Apagar Sorteio Atual
               </button>
             </div>
           )}
@@ -1360,7 +1468,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     "peladas",
                     currentPelada.id.toString()
                   ),
-                  { ...currentPelada, activeMatch: null }
+                  { activeMatch: null, draftMatch: null },
+                  { merge: true }
                 );
               })
             }
