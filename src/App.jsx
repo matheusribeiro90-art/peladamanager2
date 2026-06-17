@@ -44,6 +44,7 @@ import {
   Printer,
   GitPullRequestDraft,
   LogOut,
+  ImageIcon,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -620,7 +621,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: TIMES E SORTEIO PRO (REGRAS DE SEPARAÇÃO E FIM DO DE FORA)
+// COMPONENTE: TIMES E SORTEIO PRO (COM COMPARTILHAR IMAGEM E DRAFT)
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const {
@@ -644,6 +645,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [selectedForSwap, setSelectedForSwap] = useState(null);
   const [swapHistory, setSwapHistory] = useState([]);
   const [currentMatch, setCurrentMatch] = useState({ t1: "", t2: "" });
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
   // Estado para as Regras (Restrições de Pares)
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
@@ -824,7 +826,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       let specials = pool.filter((p) => p.gender !== "F" && p.isSpecial);
       let men = pool.filter((p) => p.gender !== "F" && !p.isSpecial);
 
-      // Hierarquia perfeita: Mulheres primeiro, depois Especiais, por fim Homens.
       let draftPool = [...women, ...specials, ...men];
       let currentTeams = Array.from({ length: numTeams }, () => []);
 
@@ -833,7 +834,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         let startIdx = teamIndex;
         while (currentTeams[teamIndex].length >= targetSizes[teamIndex]) {
           teamIndex = (teamIndex + 1) % numTeams;
-          if (teamIndex === startIdx) break; // Trava de segurança
+          if (teamIndex === startIdx) break;
         }
         if (currentTeams[teamIndex].length < targetSizes[teamIndex]) {
           currentTeams[teamIndex].push(p);
@@ -870,7 +871,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           }
         });
 
-        // Só fazemos penalização de Skill nas equipas cheias, para o Time 3 não desequilibrar a matemática
         if (team.length === playersPerTeam) {
           let normalizedSkill =
             team.length > 0 ? (skill / team.length) * playersPerTeam : 0;
@@ -958,6 +958,66 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setSwapHistory(swapHistory.slice(0, -1));
     setSelectedForSwap(null);
     syncDraftToCloud(previousState); // Atualiza o rascunho voltando atrás
+  };
+
+  const handleShareImage = async () => {
+    try {
+      setIsGeneratingImage(true);
+
+      // Carrega dinamicamente a biblioteca html2canvas se ela não existir
+      if (!window.html2canvas) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src =
+            "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.body.appendChild(script);
+        });
+      }
+
+      // Espera um segundinho extra para garantir que fontes/css terminaram de renderizar
+      await new Promise((r) => setTimeout(r, 300));
+
+      const element = document.getElementById("teams-export-area");
+
+      const canvas = await window.html2canvas(element, {
+        backgroundColor: "#f8fafc", // Fundo igual ao bg-slate-50
+        scale: 2, // Resolução em Alta Qualidade
+        useCORS: true,
+      });
+
+      canvas.toBlob(async (blob) => {
+        const file = new File([blob], "sorteio_times.png", {
+          type: "image/png",
+        });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: "Times Sorteados",
+              files: [file],
+            });
+          } catch (err) {
+            console.error("Partilha cancelada ou não suportada", err);
+          }
+        } else {
+          // Fallback para computadores que não suportam o compartilhamento nativo de imagem
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "sorteio_times.png";
+          a.click();
+          URL.revokeObjectURL(url);
+          showAlert("Imagem guardada! Agora você pode enviar no grupo.");
+        }
+        setIsGeneratingImage(false);
+      }, "image/png");
+    } catch (err) {
+      console.error(err);
+      showAlert("Erro ao gerar a imagem de partilha.");
+      setIsGeneratingImage(false);
+    }
   };
 
   const handleMatchResult = (winnerIdx, isDraw = false) => {
@@ -1154,116 +1214,113 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-left mb-6">
-                {generatedTeams.map((team, tIdx) => (
-                  <div
-                    key={tIdx}
-                    className={`bg-white border-2 rounded-xl overflow-hidden shadow-sm ${theme.borderLight}`}
-                  >
+              {/* ===== ÁREA DE EXPORTAÇÃO DA IMAGEM ===== */}
+              <div
+                id="teams-export-area"
+                className="p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-6"
+              >
+                <div className="text-center mb-6">
+                  <h3 className="text-xl font-black italic uppercase text-slate-800 tracking-tighter">
+                    🏆 {currentPelada.name}
+                  </h3>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    {new Date().toLocaleDateString("pt-BR")} •{" "}
+                    {activePlayers.length} Atletas Inscritos
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                  {generatedTeams.map((team, tIdx) => (
                     <div
-                      className={`p-1.5 px-3 flex justify-between items-center text-white font-black italic text-xs ${theme.bgMain}`}
+                      key={tIdx}
+                      className={`bg-white border-2 rounded-xl overflow-hidden shadow-sm ${theme.borderLight}`}
                     >
-                      <span>Time {tIdx + 1}</span>
-                      <div className="flex gap-2">
-                        <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
-                          {team.length} jog
-                        </span>
-                        {/* A soma das notas agora fica oculta se as notas gerais estiverem fechadas */}
-                        {showRatings && (
+                      <div
+                        className={`p-2 px-3 flex justify-between items-center text-white font-black italic text-xs ${theme.bgMain}`}
+                      >
+                        <span>Time {tIdx + 1}</span>
+                        <div className="flex gap-2">
                           <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
-                            Nota:{" "}
-                            {team.reduce(
-                              (a, b) => a + Number(b.rating || 0),
-                              0
-                            )}
+                            {team.length} jog
                           </span>
-                        )}
+                          {/* A soma das notas agora fica oculta se as notas gerais estiverem fechadas */}
+                          {showRatings && (
+                            <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
+                              Nota:{" "}
+                              {team.reduce(
+                                (a, b) => a + Number(b.rating || 0),
+                                0
+                              )}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="p-2 space-y-1">
+                        {team.map((p, pIdx) => {
+                          const isSel =
+                            selectedForSwap?.tIdx === tIdx &&
+                            selectedForSwap?.pIdx === pIdx;
+                          return (
+                            <button
+                              key={p.id}
+                              onClick={() => handleSwapPlayer(tIdx, pIdx)}
+                              className={`w-full flex items-center justify-between p-2 rounded transition-all border ${
+                                isSel
+                                  ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
+                                  : "bg-white border-slate-100 hover:border-slate-200 shadow-sm"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 truncate">
+                                <div
+                                  className={`w-2.5 h-2.5 shrink-0 rounded-full ${
+                                    p.gender === "F"
+                                      ? "bg-pink-400"
+                                      : "bg-blue-400"
+                                  }`}
+                                />
+                                <span className="text-[11px] font-bold text-slate-700 uppercase italic truncate">
+                                  {String(p.name || "").split(" ")[0]}
+                                </span>
+                                {p.isSpecial && (
+                                  <span
+                                    className={`shrink-0 flex items-center justify-center p-1 rounded-md bg-slate-100 text-slate-500`}
+                                    title={isVolley ? "Líbero" : "Goleiro"}
+                                  >
+                                    {isVolley ? (
+                                      <LiberoIcon size={14} />
+                                    ) : (
+                                      <GloveIcon size={14} />
+                                    )}
+                                  </span>
+                                )}
+                              </div>
+                              {p.rating >= 5 && (
+                                <Star
+                                  size={10}
+                                  className="fill-yellow-400 text-yellow-400 min-w-[10px] shrink-0"
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
-                    <div className="p-1.5 space-y-1 bg-slate-50">
-                      {team.map((p, pIdx) => {
-                        const isSel =
-                          selectedForSwap?.tIdx === tIdx &&
-                          selectedForSwap?.pIdx === pIdx;
-                        return (
-                          <button
-                            key={p.id}
-                            onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                            className={`w-full flex items-center justify-between p-2 rounded transition-all border ${
-                              isSel
-                                ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
-                                : "bg-white border-slate-100 shadow-sm hover:border-slate-200"
-                            }`}
-                          >
-                            <div className="flex items-center gap-2 truncate">
-                              <div
-                                className={`w-2.5 h-2.5 shrink-0 rounded-full ${
-                                  p.gender === "F"
-                                    ? "bg-pink-400"
-                                    : "bg-blue-400"
-                                }`}
-                              />
-                              <span className="text-[11px] font-bold text-slate-700 uppercase italic truncate">
-                                {String(p.name || "").split(" ")[0]}
-                              </span>
-                              {p.isSpecial && (
-                                <span
-                                  className={`shrink-0 flex items-center justify-center p-1 rounded-md bg-slate-100 text-slate-500`}
-                                  title={isVolley ? "Líbero" : "Goleiro"}
-                                >
-                                  {isVolley ? (
-                                    <LiberoIcon size={14} />
-                                  ) : (
-                                    <GloveIcon size={14} />
-                                  )}
-                                </span>
-                              )}
-                            </div>
-                            {p.rating >= 5 && (
-                              <Star
-                                size={10}
-                                className="fill-yellow-400 text-yellow-400 min-w-[10px] shrink-0"
-                              />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
 
-              <div className="flex gap-3 mt-6">
+              <div className="flex gap-3">
                 <button
-                  onClick={() => {
-                    let text = `🏆 *Sorteio: ${currentPelada.name}*\n\n`;
-                    generatedTeams.forEach((team, idx) => {
-                      text += `*Time ${idx + 1}:*\n`;
-                      team.forEach((p) => {
-                        let spec = p.isSpecial
-                          ? isVolley
-                            ? " (Líbero)"
-                            : " (Goleiro)"
-                          : "";
-                        text += `• ${String(p.name).split(" ")[0]}${spec}\n`;
-                      });
-                      text += `\n`;
-                    });
-                    if (navigator.share) {
-                      navigator
-                        .share({ title: "Sorteio da Pelada", text: text })
-                        .catch(console.error);
-                    } else {
-                      window.open(
-                        `https://api.whatsapp.com/send?text=${encodeURIComponent(
-                          text
-                        )}`
-                      );
-                    }
-                  }}
-                  className="flex-1 bg-blue-500 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
+                  onClick={handleShareImage}
+                  disabled={isGeneratingImage}
+                  className="flex-1 bg-blue-500 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all disabled:opacity-70"
                 >
-                  <Share2 size={18} /> Partilhar
+                  {isGeneratingImage ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    <ImageIcon size={18} />
+                  )}{" "}
+                  Partilhar Imagem
                 </button>
                 <button
                   onClick={() => {
@@ -1272,7 +1329,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   }}
                   className="flex-1 bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
                 >
-                  <Play size={18} /> Iniciar
+                  <Play size={18} /> Iniciar Pelada
                 </button>
               </div>
 
