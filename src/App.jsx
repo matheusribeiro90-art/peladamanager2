@@ -985,6 +985,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         backgroundColor: "#f8fafc", // Fundo igual ao bg-slate-50
         scale: 2, // Resolução em Alta Qualidade
         useCORS: true,
+        windowWidth: element.scrollWidth,
+        windowHeight: element.scrollHeight,
       });
 
       canvas.toBlob(async (blob) => {
@@ -1264,40 +1266,40 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             <button
                               key={p.id}
                               onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                              className={`w-full flex items-center justify-between p-2 rounded transition-all border ${
+                              className={`w-full flex items-center justify-between p-1.5 rounded transition-all border ${
                                 isSel
                                   ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
                                   : "bg-white border-slate-100 hover:border-slate-200 shadow-sm"
                               }`}
                             >
-                              <div className="flex items-center gap-2 truncate">
+                              <div className="flex items-center gap-1.5 min-w-0 pr-1">
                                 <div
-                                  className={`w-2.5 h-2.5 shrink-0 rounded-full ${
+                                  className={`w-2 h-2 shrink-0 rounded-full ${
                                     p.gender === "F"
                                       ? "bg-pink-400"
                                       : "bg-blue-400"
                                   }`}
                                 />
-                                <span className="text-[11px] font-bold text-slate-700 uppercase italic truncate">
+                                <span className="text-[10px] font-bold text-slate-700 uppercase italic whitespace-normal break-words leading-tight text-left">
                                   {String(p.name || "").split(" ")[0]}
                                 </span>
                                 {p.isSpecial && (
                                   <span
-                                    className={`shrink-0 flex items-center justify-center p-1 rounded-md bg-slate-100 text-slate-500`}
+                                    className={`shrink-0 flex items-center justify-center p-0.5 rounded bg-slate-100 text-slate-500`}
                                     title={isVolley ? "Líbero" : "Goleiro"}
                                   >
                                     {isVolley ? (
-                                      <LiberoIcon size={14} />
+                                      <LiberoIcon size={12} />
                                     ) : (
-                                      <GloveIcon size={14} />
+                                      <GloveIcon size={12} />
                                     )}
                                   </span>
                                 )}
                               </div>
                               {p.rating >= 5 && (
                                 <Star
-                                  size={10}
-                                  className="fill-yellow-400 text-yellow-400 min-w-[10px] shrink-0"
+                                  size={9}
+                                  className="fill-yellow-400 text-yellow-400 min-w-[9px] shrink-0"
                                 />
                               )}
                             </button>
