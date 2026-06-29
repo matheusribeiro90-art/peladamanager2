@@ -46,6 +46,8 @@ import {
   LogOut,
   ImageIcon,
   Zap,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -68,6 +70,9 @@ import {
   deleteDoc,
 } from "firebase/firestore";
 
+// =========================================================================
+// CONFIGURAÇÃO FIREBASE & SEGURANÇA
+// =========================================================================
 const myFirebaseConfig = {
   apiKey: "AIzaSyCusoFjGH2uYBpv3eAwYSJU8fyaoAaBuLg",
   authDomain: "peladamanager-beaa0.firebaseapp.com",
@@ -96,6 +101,9 @@ const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
 const APP_MASTER_CODE = "BOLA10";
 
+// =========================================================================
+// ÍCONES PERSONALIZADOS
+// =========================================================================
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
     width={size}
@@ -129,21 +137,20 @@ const GloveIcon = ({ size = 24, className = "" }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
+    strokeWidth="1.5"
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
   >
-    <path d="M9 13H5V7c0-1.1.9-2 2-2s2 .9 2 2v2" />
-    <path d="M9 7V4c0-1.1.9-2 2-2s2 .9 2 2v4" />
-    <path d="M13 8V5c0-1.1.9-2 2-2s2 .9 2 2v6" />
-    <path d="M17 10V8c0-1.1.9-2 2-2s2 .9 2 2v2" />
-    <path d="M5 13v4h4" />
-    <circle cx="16" cy="16" r="6" fill="white" stroke="currentColor" />
-    <path d="M16 12l-2 3h4z" fill="currentColor" />
-    <path d="M14 15L11 17" />
-    <path d="M18 15L21 17" />
-    <path d="M16 17v4" />
+    <path d="M8 15V5a2 2 0 0 1 4 0v4" />
+    <path d="M12 9V3a2 2 0 0 1 4 0v6" />
+    <path d="M16 9V4a2 2 0 0 1 4 0v7" />
+    <path d="M4 15v-2a2 2 0 0 1 4 0v2" />
+    <path d="M4 15c0 4 3 6 6 6h5" />
+    <path d="M4 15h11" strokeDasharray="2 2" opacity="0.5" />
+    <circle cx="17" cy="16" r="5" fill="currentColor" fillOpacity="0.15" />
+    <path d="M17 11.5l-1.5 2h3z" />
+    <path d="M15.5 13.5l-1.5 2M18.5 13.5l1.5 2M17 16v3" />
   </svg>
 );
 
@@ -154,7 +161,7 @@ const LiberoIcon = ({ size = 24, className = "" }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
+    strokeWidth="1.5"
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
@@ -170,6 +177,9 @@ const LiberoIcon = ({ size = 24, className = "" }) => (
 
 const AppContext = createContext({});
 
+// =========================================================================
+// COMPONENTE: JOGADORES
+// =========================================================================
 const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const { db, appId, showConfirm, showRatings, theme, isVolley, isAdmin } =
     useContext(AppContext);
@@ -619,6 +629,9 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   );
 };
 
+// =========================================================================
+// COMPONENTE: TIMES E SORTEIO PRO (NOVA LÓGICA DE ALEATÓRIO REAL SEM SORTEIO)
+// =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const {
     db,
@@ -1857,6 +1870,9 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   );
 };
 
+// =========================================================================
+// COMPONENTE: FINANCEIRO
+// =========================================================================
 const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const { db, appId, showConfirm, theme, showAlert } = useContext(AppContext);
   const [activeFinTab, setActiveFinTab] = useState("caixa");
@@ -2040,6 +2056,28 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               : prev.amount,
             selectedDetailIndices: [],
           }));
+      }
+    );
+  };
+
+  const handleForgiveAll = () => {
+    showConfirm(
+      "Zerar toda a dívida sem registrar no extrato? (Isentar)",
+      async () => {
+        const pUpd = peladaPlayers.find((p) => p.id === paymentModal.player.id);
+        await setDoc(
+          doc(
+            db,
+            "artifacts",
+            appId,
+            "public",
+            "data",
+            "players",
+            pUpd.id.toString()
+          ),
+          { ...pUpd, debt: 0, debtDetails: [], paid: true }
+        );
+        setPaymentModal(null);
       }
     );
   };
@@ -2346,10 +2384,11 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               >
                 Salvar Valores
               </button>
+
               <button
                 onClick={() =>
                   showConfirm(
-                    "Cobrar mensalidade de todos os mensalistas agora?",
+                    "Esta ação irá cobrar todos os mensalistas, LIMPAR o histórico de despesas/entradas deste mês e transferir o saldo atual para ser o fundo do próximo mês. Confirmar a virada de mês?",
                     async () => {
                       const prs = peladaPlayers.map((p) =>
                         setDoc(
@@ -2366,8 +2405,31 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                         )
                       );
                       await Promise.all(prs);
+
+                      // FIX: Zera as transações passadas e o extrato de pagamentos, transferindo o Saldo Real calculado para o Cash Fixo do novo mês
+                      await setDoc(
+                        doc(
+                          db,
+                          "artifacts",
+                          appId,
+                          "public",
+                          "data",
+                          "peladas",
+                          currentPelada.id.toString()
+                        ),
+                        {
+                          ...currentPelada,
+                          expenses: [], // Limpa saídas e entradas
+                          paymentLog: [], // Limpa o extrato de mensalidades pagas
+                          currentCash: financialStats.cash, // O Saldo Atual calculado vira o ponto de partida!
+                        },
+                        { merge: true }
+                      );
+
                       setIsEditingFees(false);
-                      showAlert("Mês virado com sucesso!");
+                      showAlert(
+                        "Mês virado com sucesso! Extratos limpos e Saldo Atual transferido."
+                      );
                     }
                   )
                 }
@@ -2856,9 +2918,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
         return;
 
       if (session.mode === "random") {
-        // As vitórias já foram somadas diretamente no jogador durante o save rápido,
-        // mas para exibir no ranking retroativo filtrado por mês, podemos ler da base de dados global
-        // ou recriar a estrutura se o histórico salvasse os pontos lá (Para simplicidade, o ranking geral pega da DB direta do jogador).
+        // As vitórias já foram somadas diretamente no jogador durante o save rápido
       } else {
         (session.teams || []).forEach((team) => {
           (team.players || []).forEach((name) => {
