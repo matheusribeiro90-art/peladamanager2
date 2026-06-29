@@ -99,7 +99,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-const APP_MASTER_CODE = "BOLA10";
+const APP_MASTER_CODE = "SAMARONE";
 
 // =========================================================================
 // ÍCONES PERSONALIZADOS
