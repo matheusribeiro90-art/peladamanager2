@@ -753,19 +753,12 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
   const activePlayers = peladaPlayers.filter((p) => p.isPlayingToday !== false);
 
-  // --- LÓGICA DO MODO ALEATÓRIO (LISTA DIRETA EM ORDEM ALFABÉTICA) ---
+  // --- LÓGICA DO MODO ALEATÓRIO (APENAS PRESENTES EM ORDEM ALFABÉTICA) ---
   const alphabeticalPlayers = useMemo(() => {
-    return [...peladaPlayers].sort((a, b) =>
-      String(a.name || "").localeCompare(String(b.name || ""))
-    );
+    return peladaPlayers
+      .filter((p) => p.isPlayingToday !== false)
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
   }, [peladaPlayers]);
-
-  const togglePresenceDirect = async (p) => {
-    await setDoc(
-      doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
-      { ...p, isPlayingToday: p.isPlayingToday === false ? true : false }
-    );
-  };
 
   const updateRandomStat = (playerId, field, delta) => {
     setRandomSessionStats((prev) => {
@@ -910,6 +903,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           </div>
 
           <div className="divide-y divide-slate-100 bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden shadow-inner">
+            {alphabeticalPlayers.length === 0 && (
+              <div className="py-8 text-center text-slate-400 font-bold uppercase italic text-xs">
+                Nenhum atleta marcado como presente.
+              </div>
+            )}
             {alphabeticalPlayers.map((p) => {
               const stats = randomSessionStats[p.id] || { wins: 0, matches: 0 };
               return (
@@ -918,20 +916,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   className="p-3 px-4 flex flex-col md:flex-row md:items-center justify-between bg-white hover:bg-slate-50 transition-colors gap-3"
                 >
                   <div className="flex items-center gap-3">
-                    <button onClick={() => togglePresenceDirect(p)}>
-                      {p.isPlayingToday !== false ? (
-                        <CheckCircle2 className="text-emerald-500" size={24} />
-                      ) : (
-                        <Circle className="text-slate-300" size={24} />
-                      )}
-                    </button>
-                    <span
-                      className={`font-black uppercase italic text-sm ${
-                        p.isPlayingToday === false
-                          ? "text-slate-400 line-through"
-                          : "text-slate-800"
-                      }`}
-                    >
+                    <CheckCircle2 className="text-emerald-500" size={20} />
+                    <span className="font-black uppercase italic text-sm text-slate-800">
                       {String(p.name || "").split(" ")[0]}{" "}
                       {String(p.name || "").split(" ").length > 1
                         ? String(p.name || "")
@@ -941,56 +927,52 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     </span>
                   </div>
 
-                  {p.isPlayingToday !== false && (
-                    <div className="flex gap-4 justify-end md:justify-center">
-                      <div className="flex flex-col items-center">
-                        <span className="text-[8px] font-black text-slate-400 uppercase mb-1 tracking-widest">
-                          Partidas
+                  <div className="flex gap-4 justify-end md:justify-center">
+                    <div className="flex flex-col items-center">
+                      <span className="text-[8px] font-black text-slate-400 uppercase mb-1 tracking-widest">
+                        Partidas
+                      </span>
+                      <div className="flex items-center gap-2 bg-slate-100 rounded-lg p-1 border border-slate-200">
+                        <button
+                          onClick={() => updateRandomStat(p.id, "matches", -1)}
+                          className="p-1 bg-white rounded shadow-sm text-slate-500 active:scale-95 hover:bg-slate-50"
+                        >
+                          <ChevronDown size={14} />
+                        </button>
+                        <span className="font-black text-sm w-5 text-center text-slate-700">
+                          {stats.matches}
                         </span>
-                        <div className="flex items-center gap-2 bg-slate-100 rounded-lg p-1 border border-slate-200">
-                          <button
-                            onClick={() =>
-                              updateRandomStat(p.id, "matches", -1)
-                            }
-                            className="p-1 bg-white rounded shadow-sm text-slate-500 active:scale-95 hover:bg-slate-50"
-                          >
-                            <ChevronDown size={14} />
-                          </button>
-                          <span className="font-black text-sm w-5 text-center text-slate-700">
-                            {stats.matches}
-                          </span>
-                          <button
-                            onClick={() => updateRandomStat(p.id, "matches", 1)}
-                            className="p-1 bg-white rounded shadow-sm text-slate-500 active:scale-95 hover:bg-slate-50"
-                          >
-                            <ChevronUp size={14} />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex flex-col items-center">
-                        <span className="text-[8px] font-black text-emerald-500 uppercase mb-1 tracking-widest">
-                          Vitórias
-                        </span>
-                        <div className="flex items-center gap-2 bg-emerald-50 rounded-lg p-1 border border-emerald-100">
-                          <button
-                            onClick={() => updateRandomStat(p.id, "wins", -1)}
-                            className="p-1 bg-white rounded shadow-sm text-emerald-600 active:scale-95 hover:bg-emerald-100"
-                          >
-                            <ChevronDown size={14} />
-                          </button>
-                          <span className="font-black text-sm w-5 text-center text-emerald-600">
-                            {stats.wins}
-                          </span>
-                          <button
-                            onClick={() => updateRandomStat(p.id, "wins", 1)}
-                            className="p-1 bg-white rounded shadow-sm text-emerald-600 active:scale-95 hover:bg-emerald-100"
-                          >
-                            <ChevronUp size={14} />
-                          </button>
-                        </div>
+                        <button
+                          onClick={() => updateRandomStat(p.id, "matches", 1)}
+                          className="p-1 bg-white rounded shadow-sm text-slate-500 active:scale-95 hover:bg-slate-50"
+                        >
+                          <ChevronUp size={14} />
+                        </button>
                       </div>
                     </div>
-                  )}
+                    <div className="flex flex-col items-center">
+                      <span className="text-[8px] font-black text-emerald-500 uppercase mb-1 tracking-widest">
+                        Vitórias
+                      </span>
+                      <div className="flex items-center gap-2 bg-emerald-50 rounded-lg p-1 border border-emerald-100">
+                        <button
+                          onClick={() => updateRandomStat(p.id, "wins", -1)}
+                          className="p-1 bg-white rounded shadow-sm text-emerald-600 active:scale-95 hover:bg-emerald-100"
+                        >
+                          <ChevronDown size={14} />
+                        </button>
+                        <span className="font-black text-sm w-5 text-center text-emerald-600">
+                          {stats.wins}
+                        </span>
+                        <button
+                          onClick={() => updateRandomStat(p.id, "wins", 1)}
+                          className="p-1 bg-white rounded shadow-sm text-emerald-600 active:scale-95 hover:bg-emerald-100"
+                        >
+                          <ChevronUp size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               );
             })}
