@@ -199,513 +199,6 @@ const LiberoIcon = ({ size = 24, className = "" }) => (
 const AppContext = createContext({});
 
 // =========================================================================
-// COMPONENTE: JOGADORES
-// =========================================================================
-const PlayersTab = ({ currentPelada, peladaPlayers }) => {
-  const { db, appId, showConfirm, showRatings, theme, isVolley, isAdmin } =
-    useContext(AppContext);
-  const [isPlayerFormOpen, setIsPlayerFormOpen] = useState(false);
-  const [editingPlayerId, setEditingPlayerId] = useState(null);
-  const [newPlayer, setNewPlayer] = useState({
-    name: "",
-    gender: "M",
-    rating: 3,
-    type: "mensalista",
-    isSpecial: false,
-    admStatus: "comum",
-  });
-  const [sortBy, setSortBy] = useState("name");
-  const [searchTerm, setSearchTerm] = useState("");
-
-  const isRandomMode = currentPelada?.drawMode === "random";
-  const avulsoPlans = useMemo(
-    () => getAvulsoPlans(currentPelada),
-    [currentPelada]
-  );
-
-  const activePlayers = useMemo(
-    () => peladaPlayers.filter((p) => p.isPlayingToday !== false),
-    [peladaPlayers]
-  );
-  const isAllSelected =
-    activePlayers.length === peladaPlayers.length && peladaPlayers.length > 0;
-
-  const toggleAllPlayers = async () => {
-    const nextState = !isAllSelected;
-    const promises = peladaPlayers.map((p) =>
-      setDoc(
-        doc(
-          db,
-          "artifacts",
-          appId,
-          "public",
-          "data",
-          "players",
-          p.id.toString()
-        ),
-        { ...p, isPlayingToday: nextState }
-      )
-    );
-    await Promise.all(promises);
-  };
-
-  const togglePlayingToday = async (p) => {
-    await setDoc(
-      doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
-      { ...p, isPlayingToday: p.isPlayingToday === false ? true : false }
-    );
-  };
-
-  const savePlayer = async () => {
-    if (!newPlayer.name) return;
-    const cleanName = newPlayer.name.trim();
-    const pToSave = editingPlayerId
-      ? {
-          ...newPlayer,
-          name: cleanName,
-          id: editingPlayerId,
-          peladaId: currentPelada.id,
-        }
-      : {
-          ...newPlayer,
-          name: cleanName,
-          id: Date.now(),
-          peladaId: currentPelada.id,
-          paid: true,
-          debt: 0,
-          wins: 0,
-          matches: 0,
-          isPlayingToday: true,
-          hasPlayedThisMonth: false,
-        };
-
-    await setDoc(
-      doc(
-        db,
-        "artifacts",
-        appId,
-        "public",
-        "data",
-        "players",
-        pToSave.id.toString()
-      ),
-      pToSave
-    );
-    setIsPlayerFormOpen(false);
-    setEditingPlayerId(null);
-    setNewPlayer({
-      name: "",
-      gender: "M",
-      rating: 3,
-      type: "mensalista",
-      isSpecial: false,
-      admStatus: "comum",
-    });
-  };
-
-  const sortedPlayers = useMemo(() => {
-    let filtered = peladaPlayers;
-    if (searchTerm.trim()) {
-      const lowerTerm = searchTerm.toLowerCase();
-      filtered = peladaPlayers.filter((p) =>
-        String(p.name || "")
-          .toLowerCase()
-          .includes(lowerTerm)
-      );
-    }
-
-    return [...filtered].sort((a, b) => {
-      if (sortBy === "status") {
-        if (a.isPlayingToday !== b.isPlayingToday)
-          return a.isPlayingToday ? -1 : 1;
-        return String(a.name || "").localeCompare(String(b.name || ""));
-      }
-      if (sortBy === "name")
-        return String(a.name || "").localeCompare(String(b.name || ""));
-      if (sortBy === "rating") {
-        if (b.rating !== a.rating)
-          return Number(b.rating || 0) - Number(a.rating || 0);
-        return String(a.name || "").localeCompare(String(b.name || ""));
-      }
-      if (sortBy === "gender") {
-        if (a.gender !== b.gender)
-          return String(a.gender || "").localeCompare(String(b.gender || ""));
-        return String(a.name || "").localeCompare(String(b.name || ""));
-      }
-      if (sortBy === "type") {
-        if (a.type !== b.type)
-          return String(a.type || "").localeCompare(String(b.type || ""));
-        return String(a.name || "").localeCompare(String(b.name || ""));
-      }
-      return 0;
-    });
-  }, [peladaPlayers, sortBy, searchTerm]);
-
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-end px-4 pt-4 mb-2">
-        <div>
-          <h2 className="text-xl font-black italic uppercase text-slate-800">
-            Inscritos
-          </h2>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            {activePlayers.length} atletas hoje
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={toggleAllPlayers}
-            className={`text-[10px] font-black uppercase px-3 py-2 rounded-xl transition-all ${theme.textSec} ${theme.bgLight}`}
-          >
-            {isAllSelected ? "Limpar" : "Todos"}
-          </button>
-          {isAdmin && (
-            <button
-              onClick={() => {
-                setEditingPlayerId(null);
-                setIsPlayerFormOpen(true);
-              }}
-              className={`text-white p-3 rounded-2xl shadow-lg active:scale-95 transition-all ${theme.bgMain}`}
-            >
-              <Plus size={20} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="px-4 mb-2">
-        <div className="relative">
-          <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            size={16}
-          />
-          <input
-            type="text"
-            placeholder="Pesquisar atleta..."
-            className={`w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-2xl outline-none transition-all text-xs font-bold text-slate-700 shadow-sm ${theme.ring}`}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-          {searchTerm && (
-            <button
-              onClick={() => setSearchTerm("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between px-4 mb-2 bg-slate-100 p-2 rounded-2xl border border-slate-200 shadow-inner mx-4">
-        <div className="flex items-center gap-1 text-[10px] font-black uppercase text-slate-500">
-          <Filter size={14} /> Ordenar:
-        </div>
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          className="text-[10px] font-bold text-slate-700 bg-transparent outline-none cursor-pointer uppercase"
-        >
-          <option value="name">A-Z</option>
-          <option value="status">Presença</option>
-          <option value="rating">Técnica</option>
-          <option value="gender">Gênero</option>
-          <option value="type">Plano</option>
-        </select>
-      </div>
-
-      <section className="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 overflow-hidden mx-2">
-        <div className="divide-y divide-slate-100">
-          {sortedPlayers.length === 0 && (
-            <div className="py-16 text-center text-slate-300">
-              <Users size={48} className="mx-auto mb-4 opacity-50" />
-              <p className="font-bold uppercase italic">
-                Vazio ou Não Encontrado
-              </p>
-            </div>
-          )}
-          {sortedPlayers.map((player) => {
-            let typeDisplay =
-              player.type === "mensalista" ? "Mensalista" : player.type;
-            const matchedPlan = avulsoPlans.find((p) => p.id === player.type);
-            if (matchedPlan) typeDisplay = matchedPlan.name;
-
-            return (
-              <div
-                key={player.id}
-                className={`p-4 px-5 flex items-center justify-between transition-all ${
-                  player.isPlayingToday === false
-                    ? "opacity-50 grayscale bg-slate-50"
-                    : ""
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <button onClick={() => togglePlayingToday(player)}>
-                    {player.isPlayingToday !== false ? (
-                      <CheckCircle2 className="text-emerald-500" size={26} />
-                    ) : (
-                      <Circle className="text-slate-300" size={26} />
-                    )}
-                  </button>
-                  <div
-                    className={`relative w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg ${
-                      player.gender === "F" ? "bg-pink-500" : "bg-blue-500"
-                    } shadow-md`}
-                  >
-                    {String(player.name || "?").trim()[0]}
-                    {player.admStatus !== "comum" && (
-                      <div
-                        className={`absolute -top-2 -left-2 text-white w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm ${theme.bgSec}`}
-                      >
-                        <Crown size={10} />
-                      </div>
-                    )}
-                    {player.isSpecial && (
-                      <div
-                        className="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm"
-                        title={isVolley ? "Líbero" : "Goleiro"}
-                      >
-                        {isVolley ? (
-                          <LiberoIcon size={12} />
-                        ) : (
-                          <GloveIcon size={12} />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <h3
-                      className={`font-black text-slate-800 uppercase italic text-sm ${
-                        player.isPlayingToday === false
-                          ? "line-through opacity-50"
-                          : ""
-                      }`}
-                    >
-                      {String(player.name || "").trim()}
-                    </h3>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span
-                        className={`text-[8px] uppercase px-1.5 py-0.5 rounded font-black ${
-                          player.type === "mensalista"
-                            ? `${theme.bgLight} ${theme.textSec}`
-                            : "bg-orange-100 text-orange-600"
-                        }`}
-                      >
-                        {typeDisplay}
-                      </span>
-                      {showRatings && !isRandomMode && (
-                        <div className="flex gap-1">
-                          {Array.from({
-                            length: Number(player.rating || 1),
-                          }).map((_, i) => (
-                            <div
-                              key={i}
-                              className="w-1 h-1 bg-yellow-400 rounded-full"
-                            ></div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                {isAdmin && (
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => {
-                        setEditingPlayerId(player.id);
-                        setNewPlayer({ ...player });
-                        setIsPlayerFormOpen(true);
-                      }}
-                      className="p-2.5 bg-slate-50 text-slate-400 rounded-xl hover:bg-slate-100"
-                    >
-                      <Pencil size={18} />
-                    </button>
-                    <button
-                      onClick={() =>
-                        showConfirm(`Remover ${player.name}?`, async () => {
-                          await deleteDoc(
-                            doc(
-                              db,
-                              "artifacts",
-                              appId,
-                              "public",
-                              "data",
-                              "players",
-                              player.id.toString()
-                            )
-                          );
-                        })
-                      }
-                      className="p-2.5 bg-slate-50 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Modal Jogador */}
-      {isPlayerFormOpen && isAdmin && (
-        <div className="fixed inset-0 z-[110] flex items-end md:items-center justify-center bg-slate-900/80 backdrop-blur-sm p-0 md:p-6">
-          <div className="bg-white w-full max-w-xl md:rounded-[2.5rem] rounded-t-[2.5rem] shadow-2xl p-8 max-h-[90vh] overflow-y-auto animate-in slide-in-from-bottom-10">
-            <div className="flex justify-between items-center mb-6">
-              <h2
-                className={`text-xl font-black italic uppercase ${theme.textMain}`}
-              >
-                {editingPlayerId ? "Editar Atleta" : "Novo Atleta"}
-              </h2>
-              <button
-                onClick={() => setIsPlayerFormOpen(false)}
-                className="p-2 bg-slate-100 rounded-full"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <input
-                type="text"
-                placeholder="Nome Completo"
-                className={`w-full md:col-span-3 px-5 py-3 rounded-2xl bg-slate-50 outline-none font-bold ${theme.ring} border-2 border-transparent transition-all`}
-                value={newPlayer.name}
-                onChange={(e) =>
-                  setNewPlayer({ ...newPlayer, name: e.target.value })
-                }
-              />
-
-              <div className="flex gap-3 md:col-span-3">
-                <button
-                  onClick={() => setNewPlayer({ ...newPlayer, gender: "M" })}
-                  className={`flex-1 py-3 rounded-2xl font-black text-xs uppercase ${
-                    newPlayer.gender === "M"
-                      ? "bg-blue-500 text-white shadow-md"
-                      : "bg-slate-100 text-slate-400"
-                  }`}
-                >
-                  Homem
-                </button>
-                <button
-                  onClick={() => setNewPlayer({ ...newPlayer, gender: "F" })}
-                  className={`flex-1 py-3 rounded-2xl font-black text-xs uppercase ${
-                    newPlayer.gender === "F"
-                      ? "bg-pink-500 text-white shadow-md"
-                      : "bg-slate-100 text-slate-400"
-                  }`}
-                >
-                  Mulher
-                </button>
-              </div>
-
-              <div className="md:col-span-3 flex gap-2 p-1 bg-slate-100 rounded-2xl">
-                {["comum", "adm-pagante", "adm-isento"].map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setNewPlayer({ ...newPlayer, admStatus: s })}
-                    className={`flex-1 py-2.5 rounded-xl font-black text-[9px] uppercase transition-all ${
-                      newPlayer.admStatus === s
-                        ? `bg-white shadow-sm ${theme.textSec}`
-                        : "text-slate-400"
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-
-              <div className="md:col-span-3 flex flex-wrap gap-2 p-1 bg-slate-100 rounded-2xl">
-                <button
-                  onClick={() =>
-                    setNewPlayer({ ...newPlayer, type: "mensalista" })
-                  }
-                  className={`flex-1 py-2.5 px-2 rounded-xl font-black text-[9px] uppercase transition-all ${
-                    newPlayer.type === "mensalista"
-                      ? `bg-white shadow-sm ${theme.textSec}`
-                      : "text-slate-400"
-                  }`}
-                >
-                  Mensal
-                </button>
-                {avulsoPlans.map((plan) => (
-                  <button
-                    key={plan.id}
-                    onClick={() =>
-                      setNewPlayer({ ...newPlayer, type: plan.id })
-                    }
-                    className={`flex-1 py-2.5 px-2 rounded-xl font-black text-[9px] uppercase transition-all ${
-                      newPlayer.type === plan.id
-                        ? "bg-white text-orange-600 shadow-sm"
-                        : "text-slate-400"
-                    }`}
-                  >
-                    {plan.name}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center justify-between bg-slate-50 p-3 rounded-2xl md:col-span-3">
-                <span className="text-[10px] font-black uppercase text-slate-500">
-                  {isVolley ? "Líbero" : "Goleiro"}?
-                </span>
-                <button
-                  onClick={() =>
-                    setNewPlayer({
-                      ...newPlayer,
-                      isSpecial: !newPlayer.isSpecial,
-                    })
-                  }
-                  className={`w-12 h-6 rounded-full relative transition-all ${
-                    newPlayer.isSpecial ? theme.bgSec : "bg-slate-300"
-                  }`}
-                >
-                  <div
-                    className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-sm ${
-                      newPlayer.isSpecial ? "left-7" : "left-1"
-                    }`}
-                  ></div>
-                </button>
-              </div>
-
-              {!isRandomMode && (
-                <div className="md:col-span-3 text-center py-2">
-                  <p className="text-[10px] font-black text-slate-400 uppercase mb-2">
-                    Avaliação Técnica
-                  </p>
-                  <div className="flex justify-center gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        size={28}
-                        className={`cursor-pointer transition-all ${
-                          star <= newPlayer.rating
-                            ? "fill-yellow-400 text-yellow-400 scale-110"
-                            : "text-slate-200"
-                        }`}
-                        onClick={() =>
-                          setNewPlayer({ ...newPlayer, rating: star })
-                        }
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            <button
-              onClick={savePlayer}
-              className={`w-full mt-6 text-white py-4 rounded-2xl font-black uppercase italic shadow-lg active:scale-95 transition-all ${theme.bgMain}`}
-            >
-              Salvar Atleta
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// =========================================================================
 // COMPONENTE: TIMES E SORTEIO (UNIFICADO PARA MANUAL/ALEATÓRIO/JUSTO)
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
@@ -724,6 +217,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [generatedTeams, setGeneratedTeams] = useState([]);
   const [teamWins, setTeamWins] = useState({});
   const [teamMatches, setTeamMatches] = useState({});
+  const [sessionPlayerStats, setSessionPlayerStats] = useState({}); // RASTREADOR INDIVIDUAL (NOVO)
+
   const [isMatchActive, setIsMatchActive] = useState(false);
   const [presenceConfirmMode, setPresenceConfirmMode] = useState(false);
   const [confirmedPlayers, setConfirmedPlayers] = useState([]);
@@ -760,6 +255,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       }
       setTeamWins(am.teamWins || {});
       setTeamMatches(am.teamMatches || {});
+      setSessionPlayerStats(am.sessionPlayerStats || {});
       setCurrentMatch(am.currentMatch || { t1: "", t2: "" });
       setIsMatchActive(true);
     } else if (currentPelada?.draftMatch) {
@@ -775,10 +271,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       setGeneratedTeams([]);
       setSwapHistory([]);
       setCurrentMatch({ t1: "", t2: "" });
+      setSessionPlayerStats({});
     }
   }, [currentPelada?.activeMatch, currentPelada?.draftMatch]);
 
-  const syncMatchToCloud = async (wins, mtch, teams, cMatch) => {
+  const syncMatchToCloud = async (wins, mtch, teams, cMatch, pStats) => {
     try {
       await setDoc(
         doc(
@@ -798,6 +295,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             teamWins: wins || teamWins,
             teamMatches: mtch || teamMatches,
             currentMatch: cMatch || currentMatch,
+            sessionPlayerStats: pStats || sessionPlayerStats,
             lastUpdate: Date.now(),
           },
         }
@@ -911,7 +409,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
       let draftPool;
       if (isRandomMode) {
-        draftPool = pool; // 100% Aleatório
+        draftPool = pool;
       } else {
         let women = pool.filter((p) => p.gender === "F");
         let specials = pool.filter((p) => p.gender !== "F" && p.isSpecial);
@@ -990,7 +488,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           ? Math.max(...specCounts) - Math.min(...specCounts)
           : 0;
 
-      // Se for Modo Aleatório, ignora tudo menos a regra de incompatibilidade!
       const penalty = isRandomMode
         ? incompPenalty
         : starsDiff * 1000000 +
@@ -1015,6 +512,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     });
     setTeamWins(initialWins);
     setTeamMatches(initialMatches);
+    setSessionPlayerStats({});
     setSelectedForSwap(null);
     setSwapHistory([]);
     setCurrentMatch({ t1: "", t2: "" });
@@ -1022,7 +520,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   };
 
   const handleSwapPlayer = (tIdx, pIdx) => {
-    if (isMatchActive) return;
     if (!selectedForSwap) {
       setSelectedForSwap({ tIdx, pIdx });
     } else {
@@ -1034,14 +531,21 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         ...swapHistory,
         JSON.parse(JSON.stringify(generatedTeams)),
       ]);
+
       const newTeams = [...generatedTeams];
       const pA = newTeams[selectedForSwap.tIdx][selectedForSwap.pIdx];
       const pB = newTeams[tIdx][pIdx];
       newTeams[selectedForSwap.tIdx][selectedForSwap.pIdx] = pB;
       newTeams[tIdx][pIdx] = pA;
+
       setGeneratedTeams(newTeams);
       setSelectedForSwap(null);
-      syncDraftToCloud(newTeams);
+
+      if (isMatchActive) {
+        syncMatchToCloud(null, null, newTeams, null, null);
+      } else {
+        syncDraftToCloud(newTeams);
+      }
     }
   };
 
@@ -1051,21 +555,50 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setGeneratedTeams(previousState);
     setSwapHistory(swapHistory.slice(0, -1));
     setSelectedForSwap(null);
-    syncDraftToCloud(previousState);
+
+    if (isMatchActive) {
+      syncMatchToCloud(null, null, previousState, null, null);
+    } else {
+      syncDraftToCloud(previousState);
+    }
   };
 
   const handleMatchResult = (winnerIdx, isDraw) => {
     const newWins = { ...teamWins };
     const newMatches = { ...teamMatches };
+    const newPlayerStats = { ...sessionPlayerStats };
 
+    // Atualiza Stats das Equipas na Tabela
     newMatches[currentMatch.t1] = (newMatches[currentMatch.t1] || 0) + 1;
     newMatches[currentMatch.t2] = (newMatches[currentMatch.t2] || 0) + 1;
     if (!isDraw && winnerIdx !== null)
       newWins[winnerIdx] = (newWins[winnerIdx] || 0) + 1;
 
+    // MAGIA: Atualiza Stats INDIVIDUAIS de quem jogou esta partida
+    const updatePStats = (tIdx, isWin) => {
+      generatedTeams[tIdx].forEach((p) => {
+        if (!newPlayerStats[p.id])
+          newPlayerStats[p.id] = { matches: 0, wins: 0 };
+        newPlayerStats[p.id].matches += 1;
+        if (isWin) newPlayerStats[p.id].wins += 1;
+      });
+    };
+
+    if (currentMatch.t1 !== "")
+      updatePStats(currentMatch.t1, winnerIdx === currentMatch.t1);
+    if (currentMatch.t2 !== "")
+      updatePStats(currentMatch.t2, winnerIdx === currentMatch.t2);
+
     setTeamWins(newWins);
     setTeamMatches(newMatches);
-    syncMatchToCloud(newWins, newMatches);
+    setSessionPlayerStats(newPlayerStats);
+    syncMatchToCloud(
+      newWins,
+      newMatches,
+      null,
+      { t1: "", t2: "" },
+      newPlayerStats
+    );
     setCurrentMatch({ t1: "", t2: "" });
   };
 
@@ -1108,14 +641,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
     peladaPlayers.forEach((p) => {
       if (confirmedPlayers.includes(p.id)) {
-        let tIdx = -1;
-        generatedTeams.forEach((t, i) => {
-          if (t.find((player) => player.id === p.id)) tIdx = i;
-        });
+        // Agora busca o rastreador individual perfeito (ignorando a equipa final do jogador)
+        let pSession = sessionPlayerStats[p.id] || { wins: 0, matches: 0 };
+        let nWins = Number(p.wins || 0) + pSession.wins;
+        let sMatches = Number(p.matches || 0) + pSession.matches;
 
-        let nWins = Number(p.wins || 0) + (tIdx > -1 ? teamWins[tIdx] || 0 : 0);
-        let sMatches =
-          Number(p.matches || 0) + (tIdx > -1 ? teamMatches[tIdx] || 0 : 0);
         let nDebt = Number(p.debt || 0);
         let nDebtDetails = p.debtDetails ? [...p.debtDetails] : [];
 
@@ -1169,6 +699,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setGeneratedTeams([]);
     setTeamWins({});
     setTeamMatches({});
+    setSessionPlayerStats({});
     setCurrentMatch({ t1: "", t2: "" });
     setIsMatchActive(false);
     setActiveTab("historico");
@@ -1178,7 +709,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const handleShareImage = async () => {
     try {
       setIsGeneratingImage(true);
-
       if (!window.html2canvas) {
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
@@ -1189,7 +719,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           document.body.appendChild(script);
         });
       }
-
       await new Promise((r) => setTimeout(r, 300));
 
       const element = document.getElementById("teams-export-area");
@@ -1241,15 +770,16 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   };
 
   return (
-    <div className="space-y-4 mt-4">
-      {!isMatchActive ? (
-        <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200 animate-in fade-in">
+    <div className="space-y-4 mt-4 animate-in fade-in duration-500">
+      {/* SEÇÃO 1: CONFIGURAÇÃO INICIAL (Só aparece se os times não estiverem sorteados) */}
+      {generatedTeams.length === 0 && (
+        <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
           <div className="flex justify-between items-center mb-4">
             <div>
               <h2
                 className={`text-lg font-black italic uppercase ${theme.textMain}`}
               >
-                Times
+                Formar Times
               </h2>
               <p className="text-[10px] text-slate-400 font-bold uppercase italic">
                 {activePlayers.length} inscritos hoje
@@ -1275,7 +805,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           >
             <div className="flex items-center gap-3 w-full md:w-auto">
               <span className="text-[9px] font-black uppercase opacity-60">
-                Jogadores:
+                Jogadores p/ Time:
               </span>
               <button
                 onClick={() =>
@@ -1302,126 +832,155 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             <div className="flex flex-col w-full md:w-auto text-center md:text-right">
               {isRandomMode && (
                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1 italic">
-                  Sorteio sem considerar nota
+                  Ignora Notas Técnicas
                 </span>
               )}
               <button
                 onClick={generateTeams}
                 className={`w-full text-white px-6 py-3 rounded-xl font-black uppercase italic shadow-lg active:scale-95 transition-all flex justify-center items-center gap-2 ${theme.bgMain}`}
               >
-                <Shuffle size={14} /> Sortear Aleatoriamente
+                <Shuffle size={14} />{" "}
+                {isRandomMode
+                  ? "Sortear 100% Aleatório"
+                  : "Sortear Equilibrado"}
               </button>
             </div>
           </div>
+        </section>
+      )}
 
-          {generatedTeams.length > 0 && (
-            <div className="animate-in fade-in duration-500">
-              <div className="flex justify-between items-center mb-2 px-1">
-                <p className="text-[9px] font-black text-indigo-500 uppercase flex items-center gap-1">
-                  <ArrowLeftRight size={10} /> Toque duplo para mover/trocar
-                </p>
-                {swapHistory.length > 0 && (
-                  <button
-                    onClick={undoLastSwap}
-                    className="text-[9px] font-black text-slate-600 uppercase flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg active:scale-95"
-                  >
-                    <RotateCcw size={10} /> Desfazer
-                  </button>
-                )}
-              </div>
-
-              {/* Área de Exportação da Imagem */}
-              <div
-                id="teams-export-area"
-                className="p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-6"
+      {/* SEÇÃO 2: TIMES E CONTROLO DE JOGO UNIFICADO */}
+      {generatedTeams.length > 0 && (
+        <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200 animate-in fade-in duration-500">
+          <div className="flex justify-between items-center mb-2 px-1">
+            <h2
+              className={`text-lg font-black italic uppercase ${theme.textMain}`}
+            >
+              Times Formados
+            </h2>
+            {swapHistory.length > 0 && (
+              <button
+                onClick={undoLastSwap}
+                className="text-[9px] font-black text-slate-600 uppercase flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg active:scale-95"
               >
-                <div className="text-center mb-6">
-                  <h3 className="text-xl font-black italic uppercase text-slate-800 tracking-tighter">
-                    🏆 {currentPelada.name}
-                  </h3>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    {new Date().toLocaleDateString("pt-BR")} •{" "}
-                    {activePlayers.length} Atletas Inscritos
-                  </p>
-                </div>
+                <RotateCcw size={10} /> Desfazer
+              </button>
+            )}
+          </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
-                  {generatedTeams.map((team, tIdx) => (
-                    <div
-                      key={tIdx}
-                      className={`bg-white border-2 rounded-xl overflow-hidden shadow-sm ${theme.borderLight}`}
-                    >
-                      <div
-                        className={`p-2 px-3 flex justify-between items-center text-white font-black italic text-xs ${theme.bgMain}`}
-                      >
-                        <span>Time {tIdx + 1}</span>
-                        <div className="flex gap-2">
-                          <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
-                            {team.length} jog
-                          </span>
-                          {showRatings && !isRandomMode && (
-                            <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
-                              Nota:{" "}
-                              {team.reduce(
-                                (a, b) => a + Number(b.rating || 0),
-                                0
-                              )}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="p-2 space-y-1 min-h-[40px]">
-                        {team.map((p, pIdx) => {
-                          const isSel =
-                            selectedForSwap?.tIdx === tIdx &&
-                            selectedForSwap?.pIdx === pIdx;
-                          return (
-                            <button
-                              key={p.id}
-                              onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                              className={`w-full flex items-center justify-between p-1.5 rounded transition-all border ${
-                                isSel
-                                  ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
-                                  : "bg-white border-slate-100 hover:border-slate-200 shadow-sm"
-                              }`}
-                            >
-                              <div className="flex items-center gap-1.5 min-w-0 pr-1">
-                                <div
-                                  className={`w-2 h-2 shrink-0 rounded-full ${
-                                    p.gender === "F"
-                                      ? "bg-pink-400"
-                                      : "bg-blue-400"
-                                  }`}
-                                />
-                                <span className="text-[10px] font-bold text-slate-700 uppercase italic whitespace-normal break-words leading-tight text-left">
-                                  {
-                                    String(p.name || "")
-                                      .trim()
-                                      .split(/\s+/)[0]
-                                  }
-                                </span>
-                                {p.isSpecial && (
-                                  <span
-                                    className={`shrink-0 flex items-center justify-center p-0.5 rounded bg-slate-100 text-slate-500`}
-                                    title={isVolley ? "Líbero" : "Goleiro"}
-                                  >
-                                    {isVolley ? (
-                                      <LiberoIcon size={12} />
-                                    ) : (
-                                      <GloveIcon size={12} />
-                                    )}
-                                  </span>
-                                )}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
+          <div className="bg-indigo-50 border border-indigo-100 p-2.5 rounded-xl mb-4 flex items-center gap-2">
+            <ArrowLeftRight size={14} className="text-indigo-500 shrink-0" />
+            <p className="text-[9px] font-black text-indigo-700 uppercase tracking-tight">
+              Toque em 2 jogadores para trocá-los de equipa (Pode fazer isso
+              mesmo após Iniciar o Jogo)!
+            </p>
+          </div>
+
+          {/* Área visual das Equipas */}
+          <div
+            id="teams-export-area"
+            className="p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-6"
+          >
+            <div className="text-center mb-6">
+              <h3 className="text-xl font-black italic uppercase text-slate-800 tracking-tighter">
+                🏆 {currentPelada.name}
+              </h3>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                {new Date().toLocaleDateString("pt-BR")} •{" "}
+                {activePlayers.length} Atletas Inscritos
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+              {generatedTeams.map((team, tIdx) => (
+                <div
+                  key={tIdx}
+                  className={`bg-white border-2 rounded-xl overflow-hidden shadow-sm ${theme.borderLight}`}
+                >
+                  <div
+                    className={`p-2 px-3 flex justify-between items-center text-white font-black italic text-xs ${theme.bgMain}`}
+                  >
+                    <span>Time {tIdx + 1}</span>
+                    <div className="flex gap-2">
+                      <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
+                        {team.length} jog
+                      </span>
+                      {showRatings && !isRandomMode && (
+                        <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px]">
+                          Nota:{" "}
+                          {team.reduce((a, b) => a + Number(b.rating || 0), 0)}
+                        </span>
+                      )}
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
+                  <div className="p-2 space-y-1 min-h-[40px]">
+                    {team.map((p, pIdx) => {
+                      const isSel =
+                        selectedForSwap?.tIdx === tIdx &&
+                        selectedForSwap?.pIdx === pIdx;
+                      const pStats = sessionPlayerStats[p.id]; // Exibe o status individual em tempo real
 
+                      return (
+                        <button
+                          key={p.id}
+                          onClick={() => handleSwapPlayer(tIdx, pIdx)}
+                          className={`w-full flex items-center justify-between p-1.5 rounded transition-all border ${
+                            isSel
+                              ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
+                              : "bg-white border-slate-100 hover:border-slate-200 shadow-sm"
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0 pr-1">
+                            <div
+                              className={`w-2 h-2 shrink-0 rounded-full ${
+                                p.gender === "F" ? "bg-pink-400" : "bg-blue-400"
+                              }`}
+                            />
+                            <span className="text-[10px] font-bold text-slate-700 uppercase italic whitespace-normal break-words leading-tight text-left">
+                              {
+                                String(p.name || "")
+                                  .trim()
+                                  .split(/\s+/)[0]
+                              }
+                            </span>
+
+                            {/* PONTUAÇÃO INDIVIDUAL EXIBIDA (Magia Ativa!) */}
+                            {pStats && pStats.matches > 0 && (
+                              <span
+                                className={`text-[8px] font-black shrink-0 ${
+                                  pStats.wins > 0
+                                    ? "text-emerald-500"
+                                    : "text-slate-400"
+                                }`}
+                              >
+                                ({pStats.wins}V/{pStats.matches}J)
+                              </span>
+                            )}
+
+                            {p.isSpecial && (
+                              <span
+                                className={`shrink-0 flex items-center justify-center p-0.5 rounded bg-slate-100 text-slate-500`}
+                                title={isVolley ? "Líbero" : "Goleiro"}
+                              >
+                                {isVolley ? (
+                                  <LiberoIcon size={12} />
+                                ) : (
+                                  <GloveIcon size={12} />
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {!isMatchActive ? (
+            <div className="space-y-4">
               <div className="flex gap-3">
                 <button
                   onClick={handleShareImage}
@@ -1437,7 +996,13 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 </button>
                 <button
                   onClick={() => {
-                    syncMatchToCloud(teamWins, teamMatches, generatedTeams);
+                    syncMatchToCloud(
+                      teamWins,
+                      teamMatches,
+                      generatedTeams,
+                      currentMatch,
+                      sessionPlayerStats
+                    );
                     setIsMatchActive(true);
                   }}
                   className="flex-1 bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
@@ -1445,7 +1010,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   <Play size={18} /> Iniciar Jogo
                 </button>
               </div>
-
               <button
                 onClick={async () => {
                   setGeneratedTeams([]);
@@ -1463,201 +1027,207 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     { merge: true }
                   );
                 }}
-                className="w-full mt-5 text-[10px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors"
+                className="w-full text-[10px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors"
               >
                 Apagar Sorteio Atual
               </button>
             </div>
-          )}
-        </section>
-      ) : (
-        <div className="space-y-4 animate-in slide-in-from-bottom-4">
-          <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-black text-sm uppercase text-slate-800 flex items-center gap-2">
+          ) : (
+            <div className="mt-6 pt-6 border-t border-slate-100 animate-in slide-in-from-bottom-4">
+              <h3 className="font-black text-sm uppercase text-slate-800 flex items-center gap-2 mb-4">
                 <Swords size={16} className={theme.textMain} /> Próxima Partida
               </h3>
-              {/* Botão sútil para voltar ao modo de escalação/troca */}
-              <button
-                onClick={() => {
-                  syncMatchToCloud(teamWins, teamMatches, generatedTeams);
-                  setIsMatchActive(false);
-                }}
-                className="text-[9px] font-black uppercase bg-slate-100 text-slate-500 px-2 py-1 rounded-md hover:bg-slate-200"
-              >
-                Ver / Trocar Jogadores
-              </button>
-            </div>
 
-            <div className="flex flex-col items-center gap-4 mb-4">
-              <div className="flex w-full items-center justify-between gap-2">
-                <div className="flex-1 flex flex-wrap gap-2 justify-end">
-                  {generatedTeams.map((_, i) => (
-                    <button
-                      key={`t1-${i}`}
-                      onClick={() => {
-                        const v = i;
-                        setCurrentMatch((p) => ({ ...p, t1: v }));
-                        syncMatchToCloud(null, null, null, {
-                          ...currentMatch,
-                          t1: v,
-                        });
-                      }}
-                      className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center transition-all ${
-                        currentMatch.t1 === i
-                          ? theme.bgMain + " text-white shadow-md scale-110"
-                          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                      }`}
-                    >
-                      {i + 1}
-                    </button>
-                  ))}
+              <div className="flex flex-col items-center gap-4 mb-4">
+                <div className="flex w-full items-center justify-between gap-2">
+                  <div className="flex-1 flex flex-wrap gap-2 justify-end">
+                    {generatedTeams.map((_, i) => (
+                      <button
+                        key={`t1-${i}`}
+                        onClick={() => {
+                          const v = i;
+                          setCurrentMatch((p) => ({ ...p, t1: v }));
+                          syncMatchToCloud(
+                            null,
+                            null,
+                            null,
+                            { ...currentMatch, t1: v },
+                            null
+                          );
+                        }}
+                        className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center transition-all ${
+                          currentMatch.t1 === i
+                            ? theme.bgMain + " text-white shadow-md scale-110"
+                            : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                        }`}
+                      >
+                        {i + 1}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="font-black text-slate-300 text-xl px-2">
+                    X
+                  </span>
+                  <div className="flex-1 flex flex-wrap gap-2 justify-start">
+                    {generatedTeams.map((_, i) => (
+                      <button
+                        key={`t2-${i}`}
+                        onClick={() => {
+                          const v = i;
+                          setCurrentMatch((p) => ({ ...p, t2: v }));
+                          syncMatchToCloud(
+                            null,
+                            null,
+                            null,
+                            { ...currentMatch, t2: v },
+                            null
+                          );
+                        }}
+                        className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center transition-all ${
+                          currentMatch.t2 === i
+                            ? theme.bgSec + " text-white shadow-md scale-110"
+                            : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                        }`}
+                      >
+                        {i + 1}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">
+                  Selecione os Times para o Jogo Atual
+                </p>
+              </div>
 
-                <span className="font-black text-slate-300 text-xl px-2">
-                  X
-                </span>
-
-                <div className="flex-1 flex flex-wrap gap-2 justify-start">
-                  {generatedTeams.map((_, i) => (
-                    <button
-                      key={`t2-${i}`}
-                      onClick={() => {
-                        const v = i;
-                        setCurrentMatch((p) => ({ ...p, t2: v }));
-                        syncMatchToCloud(null, null, null, {
-                          ...currentMatch,
-                          t2: v,
-                        });
-                      }}
-                      className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center transition-all ${
-                        currentMatch.t2 === i
-                          ? theme.bgSec + " text-white shadow-md scale-110"
-                          : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                      }`}
+              {currentMatch.t1 !== "" &&
+                currentMatch.t2 !== "" &&
+                currentMatch.t1 !== currentMatch.t2 && (
+                  <div className="animate-in zoom-in-95 duration-200 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <p className="text-[10px] font-black text-slate-400 uppercase text-center mb-3 tracking-widest">
+                      Resultado da Partida
+                    </p>
+                    <div
+                      className={`grid ${
+                        !isVolley ? "grid-cols-3" : "grid-cols-2"
+                      } gap-2`}
                     >
-                      {i + 1}
-                    </button>
+                      <button
+                        onClick={() =>
+                          handleMatchResult(currentMatch.t1, false)
+                        }
+                        className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
+                      >
+                        Venceu T{Number(currentMatch.t1) + 1}
+                      </button>
+                      {!isVolley && (
+                        <button
+                          onClick={() => handleMatchResult(null, true)}
+                          className="py-3 bg-slate-300 text-slate-700 rounded-lg font-black text-[10px] uppercase shadow-sm active:scale-95 transition-transform"
+                        >
+                          Empate
+                        </button>
+                      )}
+                      <button
+                        onClick={() =>
+                          handleMatchResult(currentMatch.t2, false)
+                        }
+                        className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
+                      >
+                        Venceu T{Number(currentMatch.t2) + 1}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+              <div className="mt-8 mb-6">
+                <h3 className="font-black text-sm uppercase text-slate-800 mb-4 flex items-center gap-2">
+                  <Award size={16} className="text-yellow-500" /> Tabela Global
+                  das Equipas
+                </h3>
+                <div className="space-y-2">
+                  {generatedTeams.map((team, idx) => (
+                    <div
+                      key={idx}
+                      className="flex justify-between items-center p-3 bg-slate-50 rounded-xl border border-slate-100"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-black text-xs uppercase text-slate-700 italic">
+                          Time {idx + 1}
+                        </span>
+                      </div>
+                      <div className="flex gap-4 text-center">
+                        <div>
+                          <span className="block text-[8px] font-black uppercase text-slate-400">
+                            Partidas
+                          </span>
+                          <span className="text-sm font-black text-slate-700">
+                            {teamMatches[idx] || 0}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-[8px] font-black uppercase text-emerald-400">
+                            Vitórias
+                          </span>
+                          <span className="text-sm font-black text-emerald-600">
+                            {teamWins[idx] || 0}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">
-                Selecione os Times
-              </p>
-            </div>
 
-            {currentMatch.t1 !== "" &&
-              currentMatch.t2 !== "" &&
-              currentMatch.t1 !== currentMatch.t2 && (
-                <div className="animate-in zoom-in-95 duration-200 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-400 uppercase text-center mb-3 tracking-widest">
-                    Resultado da Partida
-                  </p>
-                  <div
-                    className={`grid ${
-                      !isVolley ? "grid-cols-3" : "grid-cols-2"
-                    } gap-2`}
-                  >
-                    <button
-                      onClick={() => handleMatchResult(currentMatch.t1, false)}
-                      className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
-                    >
-                      Venceu Time {Number(currentMatch.t1) + 1}
-                    </button>
-                    {!isVolley && (
-                      <button
-                        onClick={() => handleMatchResult(null, true)}
-                        className="py-3 bg-slate-300 text-slate-700 rounded-lg font-black text-[10px] uppercase shadow-sm active:scale-95 transition-transform"
-                      >
-                        Empate
-                      </button>
-                    )}
-                    <button
-                      onClick={() => handleMatchResult(currentMatch.t2, false)}
-                      className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
-                    >
-                      Venceu Time {Number(currentMatch.t2) + 1}
-                    </button>
-                  </div>
-                </div>
-              )}
-          </section>
-
-          <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
-            <h3 className="font-black text-sm uppercase text-slate-800 mb-4 flex items-center gap-2">
-              <Trophy size={16} className="text-yellow-500" /> Tabela Geral
-            </h3>
-            <div className="space-y-2">
-              {generatedTeams.map((team, idx) => (
-                <div
-                  key={idx}
-                  className="flex justify-between items-center p-3 bg-slate-50 rounded-xl border border-slate-100"
+              <div className="flex gap-2">
+                <button
+                  onClick={handleShareImage}
+                  disabled={isGeneratingImage}
+                  className="w-16 bg-blue-500 flex items-center justify-center text-white py-4 rounded-2xl shadow-xl active:scale-95 transition-all disabled:opacity-70"
                 >
-                  <div className="flex flex-col">
-                    <span className="font-black text-xs uppercase text-slate-700 italic">
-                      Time {idx + 1}
-                    </span>
-                    <span className="text-[8px] font-bold text-slate-400 mt-1 uppercase max-w-[120px] truncate">
-                      {team.map((p) => String(p.name).split(" ")[0]).join(", ")}
-                    </span>
-                  </div>
-                  <div className="flex gap-4 text-center">
-                    <div>
-                      <span className="block text-[8px] font-black uppercase text-slate-400">
-                        Partidas
-                      </span>
-                      <span className="text-sm font-black text-slate-700">
-                        {teamMatches[idx] || 0}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[8px] font-black uppercase text-emerald-400">
-                        Vitórias
-                      </span>
-                      <span className="text-sm font-black text-emerald-600">
-                        {teamWins[idx] || 0}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                  {isGeneratingImage ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    <ImageIcon size={18} />
+                  )}
+                </button>
+                <button
+                  onClick={() => {
+                    setConfirmedPlayers(activePlayers.map((p) => p.id));
+                    setPresenceConfirmMode(true);
+                  }}
+                  className="flex-1 bg-slate-800 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
+                >
+                  <CheckCircle2 size={18} /> Encerrar e Salvar
+                </button>
+              </div>
+              <button
+                onClick={() =>
+                  showConfirm("Cancelar e perder este placar?", async () => {
+                    await setDoc(
+                      doc(
+                        db,
+                        "artifacts",
+                        appId,
+                        "public",
+                        "data",
+                        "peladas",
+                        currentPelada.id.toString()
+                      ),
+                      { activeMatch: null, draftMatch: null },
+                      { merge: true }
+                    );
+                  })
+                }
+                className="w-full mt-4 py-3 text-[10px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors"
+              >
+                Cancelar Tudo (Sair)
+              </button>
             </div>
-          </section>
-
-          <button
-            onClick={() => {
-              setConfirmedPlayers(activePlayers.map((p) => p.id));
-              setPresenceConfirmMode(true);
-            }}
-            className="w-full bg-slate-800 text-white py-5 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
-          >
-            <CheckCircle2 size={18} /> Encerrar Pelada e Salvar
-          </button>
-          <button
-            onClick={() =>
-              showConfirm("Cancelar e perder este placar?", async () => {
-                await setDoc(
-                  doc(
-                    db,
-                    "artifacts",
-                    appId,
-                    "public",
-                    "data",
-                    "peladas",
-                    currentPelada.id.toString()
-                  ),
-                  { activeMatch: null, draftMatch: null },
-                  { merge: true }
-                );
-              })
-            }
-            className="w-full mt-2 py-3 text-[10px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors"
-          >
-            Cancelar Tudo
-          </button>
-        </div>
+          )}
+        </section>
       )}
 
+      {/* Modais Antigos de Regras e Confirmação de Presença... */}
       {/* Modal Confirmar Presença e Encerrar */}
       {presenceConfirmMode && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-slate-900/80 backdrop-blur-md animate-in fade-in">
@@ -1712,7 +1282,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         </div>
       )}
 
-      {/* Modal de Regras de Separação (Incompatibilidades) */}
+      {/* Modal de Regras */}
       {isRulesModalOpen && isAdmin && (
         <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-200 p-4">
           <div className="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -1724,7 +1294,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             <p className="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest leading-relaxed">
               Crie pares de jogadores que{" "}
               <strong className="text-red-500">NUNCA</strong> devem cair no
-              mesmo time (ex: marido/mulher, rivais).
+              mesmo time.
             </p>
 
             <div className="space-y-3 mb-6">
@@ -1809,7 +1379,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     </div>
   );
 };
-
 // =========================================================================
 // COMPONENTE: FINANCEIRO
 // =========================================================================
