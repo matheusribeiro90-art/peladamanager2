@@ -46,9 +46,9 @@ import {
   LogOut,
   ImageIcon,
   Zap,
-  ChevronUp,
-  ChevronDown,
   Search,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -69,6 +69,9 @@ import {
   doc,
   setDoc,
   deleteDoc,
+  getDocs,
+  query,
+  where,
 } from "firebase/firestore";
 
 // =========================================================================
@@ -199,6 +202,8 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const isRandomMode = currentPelada?.drawMode === "random";
+  const hasTwoAvulsos = currentPelada?.hasTwoAvulsos === true;
+
   const activePlayers = useMemo(
     () => peladaPlayers.filter((p) => p.isPlayingToday !== false),
     [peladaPlayers]
@@ -234,10 +239,17 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 
   const savePlayer = async () => {
     if (!newPlayer.name) return;
+    const cleanName = newPlayer.name.trim(); // Remove espaços vazios
     const pToSave = editingPlayerId
-      ? { ...newPlayer, id: editingPlayerId, peladaId: currentPelada.id }
+      ? {
+          ...newPlayer,
+          name: cleanName,
+          id: editingPlayerId,
+          peladaId: currentPelada.id,
+        }
       : {
           ...newPlayer,
+          name: cleanName,
           id: Date.now(),
           peladaId: currentPelada.id,
           paid: true,
@@ -247,6 +259,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
           isPlayingToday: true,
           hasPlayedThisMonth: false,
         };
+
     await setDoc(
       doc(
         db,
@@ -341,7 +354,6 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
         </div>
       </div>
 
-      {/* BARRA DE PESQUISA */}
       <div className="px-4 mb-2">
         <div className="relative">
           <Search
@@ -415,7 +427,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                     player.gender === "F" ? "bg-pink-500" : "bg-blue-500"
                   } shadow-md`}
                 >
-                  {String(player.name || "?")[0]}
+                  {String(player.name || "?").trim()[0]}
                   {player.admStatus !== "comum" && (
                     <div
                       className={`absolute -top-2 -left-2 text-white w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm ${theme.bgSec}`}
@@ -444,7 +456,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                         : ""
                     }`}
                   >
-                    {String(player.name || "")}
+                    {String(player.name || "").trim()}
                   </h3>
                   <div className="flex items-center gap-2 mt-1">
                     <span
@@ -590,30 +602,48 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                 >
                   Mensal
                 </button>
-                <button
-                  onClick={() =>
-                    setNewPlayer({ ...newPlayer, type: "avulso2h" })
-                  }
-                  className={`flex-1 py-2.5 rounded-xl font-black text-[9px] uppercase transition-all ${
-                    newPlayer.type === "avulso2h"
-                      ? "bg-white text-orange-600 shadow-sm"
-                      : "text-slate-400"
-                  }`}
-                >
-                  Avulso 2H
-                </button>
-                <button
-                  onClick={() =>
-                    setNewPlayer({ ...newPlayer, type: "avulso3h" })
-                  }
-                  className={`flex-1 py-2.5 rounded-xl font-black text-[9px] uppercase transition-all ${
-                    newPlayer.type === "avulso3h"
-                      ? "bg-white text-red-600 shadow-sm"
-                      : "text-slate-400"
-                  }`}
-                >
-                  Avulso 3H
-                </button>
+
+                {hasTwoAvulsos ? (
+                  <>
+                    <button
+                      onClick={() =>
+                        setNewPlayer({ ...newPlayer, type: "avulso2h" })
+                      }
+                      className={`flex-1 py-2.5 rounded-xl font-black text-[9px] uppercase transition-all ${
+                        newPlayer.type === "avulso2h"
+                          ? "bg-white text-orange-600 shadow-sm"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      Avulso 2H
+                    </button>
+                    <button
+                      onClick={() =>
+                        setNewPlayer({ ...newPlayer, type: "avulso3h" })
+                      }
+                      className={`flex-1 py-2.5 rounded-xl font-black text-[9px] uppercase transition-all ${
+                        newPlayer.type === "avulso3h"
+                          ? "bg-white text-red-600 shadow-sm"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      Avulso 3H
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() =>
+                      setNewPlayer({ ...newPlayer, type: "avulso" })
+                    }
+                    className={`flex-1 py-2.5 rounded-xl font-black text-[9px] uppercase transition-all ${
+                      newPlayer.type === "avulso"
+                        ? "bg-white text-orange-600 shadow-sm"
+                        : "text-slate-400"
+                    }`}
+                  >
+                    Avulso
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center justify-between bg-slate-50 p-3 rounded-2xl md:col-span-3">
@@ -677,7 +707,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: TIMES E SORTEIO PRO (NOVO MODO ALEATÓRIO DIRETO & EQUILIBRADO)
+// COMPONENTE: TIMES E SORTEIO PRO (NOVO PAINEL DE JOGO ALEATÓRIO E SORTEIO)
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const {
@@ -690,6 +720,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     isAdmin,
     showRatings,
   } = useContext(AppContext);
+
+  // Estados do Sorteio
   const [playersPerTeam, setPlayersPerTeam] = useState(6);
   const [generatedTeams, setGeneratedTeams] = useState([]);
   const [teamWins, setTeamWins] = useState({});
@@ -697,14 +729,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [isMatchActive, setIsMatchActive] = useState(false);
   const [presenceConfirmMode, setPresenceConfirmMode] = useState(false);
   const [confirmedPlayers, setConfirmedPlayers] = useState([]);
-
   const [selectedForSwap, setSelectedForSwap] = useState(null);
   const [swapHistory, setSwapHistory] = useState([]);
   const [currentMatch, setCurrentMatch] = useState({ t1: "", t2: "" });
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
-  // Estados do Modo Aleatório Rápido
+  // Estados do Modo Aleatório (Painel Tático)
   const [randomSessionStats, setRandomSessionStats] = useState({});
+  const [playerPositions, setPlayerPositions] = useState({});
 
   // Regras
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
@@ -716,12 +748,17 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     [currentPelada]
   );
   const isRandomMode = currentPelada.drawMode === "random";
+  const activePlayers = useMemo(
+    () => peladaPlayers.filter((p) => p.isPlayingToday !== false),
+    [peladaPlayers]
+  );
 
   useEffect(() => {
     if (isRandomMode) {
-      if (currentPelada?.draftMatch?.randomStats) {
+      if (currentPelada?.draftMatch?.randomStats)
         setRandomSessionStats(currentPelada.draftMatch.randomStats);
-      }
+      if (currentPelada?.draftMatch?.playerPositions)
+        setPlayerPositions(currentPelada.draftMatch.playerPositions);
     } else {
       if (currentPelada?.activeMatch) {
         const am = currentPelada.activeMatch;
@@ -751,48 +788,103 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     }
   }, [currentPelada?.activeMatch, currentPelada?.draftMatch, isRandomMode]);
 
-  const activePlayers = peladaPlayers.filter((p) => p.isPlayingToday !== false);
-
-  // --- LÓGICA DO MODO ALEATÓRIO (APENAS PRESENTES EM ORDEM ALFABÉTICA) ---
   const alphabeticalPlayers = useMemo(() => {
     return peladaPlayers
       .filter((p) => p.isPlayingToday !== false)
-      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+      .sort((a, b) =>
+        String(a.name || "")
+          .trim()
+          .localeCompare(String(b.name || "").trim())
+      );
   }, [peladaPlayers]);
 
-  const updateRandomStat = (playerId, field, delta) => {
-    setRandomSessionStats((prev) => {
-      const playerStats = prev[playerId] || { wins: 0, matches: 0 };
-      const newVal = Math.max(0, playerStats[field] + delta);
-      const newState = {
-        ...prev,
-        [playerId]: { ...playerStats, [field]: newVal },
-      };
-
-      setDoc(
-        doc(
-          db,
-          "artifacts",
-          appId,
-          "public",
-          "data",
-          "peladas",
-          currentPelada.id.toString()
-        ),
-        {
-          draftMatch: { randomStats: newState, lastUpdate: Date.now() },
+  const updateRandomPosition = (playerId, pos) => {
+    const newPositions = { ...playerPositions, [playerId]: pos };
+    setPlayerPositions(newPositions);
+    setDoc(
+      doc(
+        db,
+        "artifacts",
+        appId,
+        "public",
+        "data",
+        "peladas",
+        currentPelada.id.toString()
+      ),
+      {
+        draftMatch: {
+          randomStats: randomSessionStats,
+          playerPositions: newPositions,
+          lastUpdate: Date.now(),
         },
-        { merge: true }
-      ).catch(console.error);
+      },
+      { merge: true }
+    ).catch(console.error);
+  };
 
-      return newState;
-    });
+  const handleRegisterRandomMatch = (winner) => {
+    // 't1', 't2', or 'draw'
+    const t1Players = activePlayers.filter(
+      (p) => playerPositions[p.id] === "t1"
+    );
+    const t2Players = activePlayers.filter(
+      (p) => playerPositions[p.id] === "t2"
+    );
+
+    if (t1Players.length === 0 && t2Players.length === 0) {
+      showAlert(
+        "Selecione os jogadores em T1 ou T2 antes de registrar a partida!"
+      );
+      return;
+    }
+
+    const newStats = { ...randomSessionStats };
+
+    const processTeam = (teamArray, isWinner) => {
+      teamArray.forEach((p) => {
+        if (!newStats[p.id]) newStats[p.id] = { wins: 0, matches: 0 };
+        newStats[p.id].matches += 1;
+        if (isWinner) newStats[p.id].wins += 1;
+      });
+    };
+
+    processTeam(t1Players, winner === "t1");
+    processTeam(t2Players, winner === "t2");
+
+    setRandomSessionStats(newStats);
+    setDoc(
+      doc(
+        db,
+        "artifacts",
+        appId,
+        "public",
+        "data",
+        "peladas",
+        currentPelada.id.toString()
+      ),
+      {
+        draftMatch: {
+          randomStats: newStats,
+          playerPositions,
+          lastUpdate: Date.now(),
+        },
+      },
+      { merge: true }
+    ).catch(console.error);
+
+    showAlert(
+      `Partida registrada com sucesso! ${
+        winner === "draw"
+          ? "Foi Empate!"
+          : winner === "t1"
+          ? "T1 Venceu!"
+          : "T2 Venceu!"
+      }`
+    );
   };
 
   const finishRandomMatch = async () => {
-    const playedIds = peladaPlayers
-      .filter((p) => p.isPlayingToday !== false)
-      .map((p) => p.id);
+    const playedIds = activePlayers.map((p) => p.id);
     const todayStr = new Date().toLocaleDateString("pt-BR");
     const currentMonthStr = new Date().toLocaleString("pt-BR", {
       month: "long",
@@ -835,10 +927,13 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         let nDebtDetails = p.debtDetails ? [...p.debtDetails] : [];
 
         if (p.admStatus !== "adm-isento") {
-          if (p.type === "avulso" || p.type === "avulso2h") {
+          if (p.type === "avulso") {
             nDebt += Number(
-              currentPelada?.sessionFee2h || currentPelada?.sessionFee || 0
+              currentPelada?.sessionFee || currentPelada?.sessionFee2h || 0
             );
+            nDebtDetails.push(`Avulso: ${todayStr}`);
+          } else if (p.type === "avulso2h") {
+            nDebt += Number(currentPelada?.sessionFee2h || 0);
             nDebtDetails.push(`Avulso 2H: ${todayStr}`);
           } else if (p.type === "avulso3h") {
             nDebt += Number(currentPelada?.sessionFee3h || 0);
@@ -876,10 +971,9 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
     await Promise.all(promises);
     setRandomSessionStats({});
+    setPlayerPositions({});
     setActiveTab("historico");
-    showAlert(
-      "Pelada Aleatória encerrada! Dados salvos e cobranças geradas no Caixa."
-    );
+    showAlert("Pelada Aleatória encerrada! Dados salvos e cobranças geradas.");
   };
 
   if (isRandomMode) {
@@ -891,10 +985,10 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               <h2
                 className={`text-lg font-black italic uppercase ${theme.textMain}`}
               >
-                Modo Aleatório
+                Painel de Jogo
               </h2>
               <p className="text-[10px] text-slate-400 font-bold uppercase italic">
-                Lista Alfabética Rápida
+                Modo Aleatório Rápido
               </p>
             </div>
             <div className="bg-slate-100 p-2 rounded-xl text-slate-500">
@@ -902,16 +996,42 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             </div>
           </div>
 
+          <div className="grid grid-cols-3 gap-2 mb-6">
+            <button
+              onClick={() => handleRegisterRandomMatch("t1")}
+              className={`py-4 rounded-xl text-white font-black uppercase shadow-md active:scale-95 transition-transform text-[10px] ${theme.bgMain}`}
+            >
+              Vitória T1
+            </button>
+            <button
+              onClick={() => handleRegisterRandomMatch("draw")}
+              className="py-4 bg-slate-200 text-slate-600 rounded-xl font-black uppercase shadow-sm active:scale-95 transition-transform text-[10px]"
+            >
+              Empate
+            </button>
+            <button
+              onClick={() => handleRegisterRandomMatch("t2")}
+              className={`py-4 rounded-xl text-white font-black uppercase shadow-md active:scale-95 transition-transform text-[10px] ${theme.bgSec}`}
+            >
+              Vitória T2
+            </button>
+          </div>
+
+          <div className="flex justify-between text-[10px] font-black uppercase text-slate-400 mb-2 px-2">
+            <span>Atletas Presentes ({alphabeticalPlayers.length})</span>
+            <span className="text-center">Tático</span>
+          </div>
+
           <div className="divide-y divide-slate-100 bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden shadow-inner">
             {alphabeticalPlayers.length === 0 && (
               <div className="py-8 text-center text-slate-400 font-bold uppercase italic text-xs">
-                Nenhum atleta marcado como presente.
+                Nenhum atleta marcado como presente na aba de Inscritos.
               </div>
             )}
             {alphabeticalPlayers.map((p) => {
               const stats = randomSessionStats[p.id] || { wins: 0, matches: 0 };
+              const pos = playerPositions[p.id] || "bench";
 
-              // Limpa espaços extras e formata o nome com a inicial sem dar erro de undefined
               const nameParts = String(p.name || "")
                 .trim()
                 .split(/\s+/);
@@ -923,63 +1043,51 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               return (
                 <div
                   key={p.id}
-                  className="p-2 flex items-center justify-between bg-white hover:bg-slate-50 transition-colors gap-2 border-b border-slate-50 last:border-0"
+                  className="p-1.5 px-3 flex items-center justify-between bg-white hover:bg-slate-50 transition-colors gap-2 border-b border-slate-50 last:border-0"
                 >
-                  <div className="flex items-center gap-2 truncate">
-                    <CheckCircle2
-                      className="text-emerald-500 shrink-0"
-                      size={16}
-                    />
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span className="font-black uppercase italic text-xs text-slate-800 truncate">
                       {displayName}
                     </span>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase mt-0.5 whitespace-nowrap">
+                      <span className="text-emerald-500 font-black">
+                        {stats.wins}V
+                      </span>{" "}
+                      / {stats.matches}J
+                    </span>
                   </div>
 
-                  <div className="flex gap-2 shrink-0">
-                    <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-1 border border-slate-200">
-                      <button
-                        onClick={() => updateRandomStat(p.id, "matches", -1)}
-                        className="p-1 bg-white rounded shadow-sm text-slate-500 active:scale-95 hover:bg-slate-50"
-                      >
-                        <ChevronDown size={14} />
-                      </button>
-                      <div className="flex flex-col items-center justify-center w-5">
-                        <span className="text-[6px] font-black text-slate-400 uppercase leading-none">
-                          Jogos
-                        </span>
-                        <span className="font-black text-xs text-slate-700 leading-tight">
-                          {stats.matches}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => updateRandomStat(p.id, "matches", 1)}
-                        className="p-1 bg-white rounded shadow-sm text-slate-500 active:scale-95 hover:bg-slate-50"
-                      >
-                        <ChevronUp size={14} />
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-1 bg-emerald-50 rounded-lg p-1 border border-emerald-100">
-                      <button
-                        onClick={() => updateRandomStat(p.id, "wins", -1)}
-                        className="p-1 bg-white rounded shadow-sm text-emerald-600 active:scale-95 hover:bg-emerald-100"
-                      >
-                        <ChevronDown size={14} />
-                      </button>
-                      <div className="flex flex-col items-center justify-center w-5">
-                        <span className="text-[6px] font-black text-emerald-500 uppercase leading-none">
-                          Vits
-                        </span>
-                        <span className="font-black text-xs text-emerald-600 leading-tight">
-                          {stats.wins}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => updateRandomStat(p.id, "wins", 1)}
-                        className="p-1 bg-white rounded shadow-sm text-emerald-600 active:scale-95 hover:bg-emerald-100"
-                      >
-                        <ChevronUp size={14} />
-                      </button>
-                    </div>
+                  <div className="flex bg-slate-100 rounded-lg p-0.5 border border-slate-200 shrink-0">
+                    <button
+                      onClick={() => updateRandomPosition(p.id, "t1")}
+                      className={`px-2 py-1 rounded-md text-[9px] font-black uppercase transition-all ${
+                        pos === "t1"
+                          ? theme.bgMain + " text-white shadow-sm"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      T1
+                    </button>
+                    <button
+                      onClick={() => updateRandomPosition(p.id, "bench")}
+                      className={`px-2 py-1 rounded-md text-[9px] font-black uppercase transition-all ${
+                        pos === "bench"
+                          ? "bg-white text-slate-700 shadow-sm"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      Bco
+                    </button>
+                    <button
+                      onClick={() => updateRandomPosition(p.id, "t2")}
+                      className={`px-2 py-1 rounded-md text-[9px] font-black uppercase transition-all ${
+                        pos === "t2"
+                          ? theme.bgSec + " text-white shadow-sm"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      T2
+                    </button>
                   </div>
                 </div>
               );
@@ -995,11 +1103,12 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             }
             className={`w-full mt-6 py-5 text-white rounded-2xl font-black uppercase shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-all ${theme.bgMain}`}
           >
-            <CheckCircle2 size={18} /> Encerrar e Cobrar (Caixa)
+            <CheckCircle2 size={18} /> Encerrar Pelada e Salvar
           </button>
           <button
             onClick={async () => {
               setRandomSessionStats({});
+              setPlayerPositions({});
               await setDoc(
                 doc(
                   db,
@@ -1016,14 +1125,13 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             }}
             className="w-full mt-4 text-[10px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors"
           >
-            Zerar Valores Acima
+            Zerar Valores e Times Acima
           </button>
         </div>
       </div>
     );
   }
 
-  // --- LÓGICA DO MODO EQUILIBRADO (SORTEIO E TIMES) ---
   const syncMatchToCloud = async (wins, mtch, teams, cMatch) => {
     try {
       await setDoc(
@@ -1293,77 +1401,19 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     syncDraftToCloud(previousState);
   };
 
-  const handleShareImage = async () => {
-    try {
-      setIsGeneratingImage(true);
-      if (!window.html2canvas) {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src =
-            "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
-          script.onload = resolve;
-          script.onerror = reject;
-          document.body.appendChild(script);
-        });
-      }
-      await new Promise((r) => setTimeout(r, 300));
-      const element = document.getElementById("teams-export-area");
-
-      const canvas = await window.html2canvas(element, {
-        backgroundColor: "#f8fafc",
-        scale: 2,
-        useCORS: true,
-        windowWidth: element.scrollWidth,
-        windowHeight: element.scrollHeight,
-      });
-
-      canvas.toBlob(async (blob) => {
-        const file = new File([blob], "sorteio_times.png", {
-          type: "image/png",
-        });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ title: "Times Sorteados", files: [file] });
-          } catch (err) {
-            console.error("Partilha cancelada", err);
-          }
-        } else {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "sorteio_times.png";
-          a.click();
-          URL.revokeObjectURL(url);
-          showAlert("Imagem guardada! Agora pode enviar no grupo.");
-        }
-        setIsGeneratingImage(false);
-      }, "image/png");
-    } catch (err) {
-      console.error(err);
-      showAlert("Erro ao gerar a imagem de partilha.");
-      setIsGeneratingImage(false);
-    }
-  };
-
-  const handleMatchResult = (winnerIdx, isDraw = false) => {
-    const t1 = currentMatch.t1;
-    const t2 = currentMatch.t2;
-
+  const handleMatchResult = (winnerIdx, isDraw) => {
     const newWins = { ...teamWins };
     const newMatches = { ...teamMatches };
 
-    newMatches[t1] = (newMatches[t1] || 0) + 1;
-    newMatches[t2] = (newMatches[t2] || 0) + 1;
-
-    if (!isDraw && winnerIdx !== null) {
+    newMatches[currentMatch.t1] = (newMatches[currentMatch.t1] || 0) + 1;
+    newMatches[currentMatch.t2] = (newMatches[currentMatch.t2] || 0) + 1;
+    if (!isDraw && winnerIdx !== null)
       newWins[winnerIdx] = (newWins[winnerIdx] || 0) + 1;
-    }
 
     setTeamWins(newWins);
     setTeamMatches(newMatches);
+    syncMatchToCloud(newWins, newMatches);
     setCurrentMatch({ t1: "", t2: "" });
-
-    syncMatchToCloud(newWins, newMatches, null, { t1: "", t2: "" });
   };
 
   const finishMatch = async () => {
@@ -1371,19 +1421,18 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     const currentMonthStr = new Date().toLocaleString("pt-BR", {
       month: "long",
     });
-
     const sessionResult = {
       id: Date.now(),
       date: todayStr,
       mode: "balanced",
-      teams: (generatedTeams || []).map((t, i) => ({
-        name: `Time ${i + 1}`,
-        wins: teamWins[i] || 0,
-        matches: teamMatches[i] || 0,
-        players: t.map((p) => String(p.name || "")),
+      teams: generatedTeams.map((t, idx) => ({
+        players: t.map((p) => p.name),
+        wins: teamWins[idx] || 0,
+        matches: teamMatches[idx] || 0,
       })),
-      confirmedIds: confirmedPlayers || [],
+      confirmedIds: confirmedPlayers,
     };
+
     const promises = [
       setDoc(
         doc(
@@ -1406,23 +1455,25 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
     peladaPlayers.forEach((p) => {
       if (confirmedPlayers.includes(p.id)) {
-        let nWins = Number(p.wins || 0),
-          sMatches = 0;
-        generatedTeams.forEach((team, idx) => {
-          if (team.find((tp) => tp.id === p.id)) {
-            nWins += Number(teamWins[idx]) || 0;
-            sMatches += Number(teamMatches[idx]) || 0;
-          }
+        let tIdx = -1;
+        generatedTeams.forEach((t, i) => {
+          if (t.find((player) => player.id === p.id)) tIdx = i;
         });
 
+        let nWins = Number(p.wins || 0) + (tIdx > -1 ? teamWins[tIdx] || 0 : 0);
+        let sMatches =
+          Number(p.matches || 0) + (tIdx > -1 ? teamMatches[tIdx] || 0 : 0);
         let nDebt = Number(p.debt || 0);
         let nDebtDetails = p.debtDetails ? [...p.debtDetails] : [];
 
         if (p.admStatus !== "adm-isento") {
-          if (p.type === "avulso" || p.type === "avulso2h") {
+          if (p.type === "avulso") {
             nDebt += Number(
-              currentPelada?.sessionFee2h || currentPelada?.sessionFee || 0
+              currentPelada?.sessionFee || currentPelada?.sessionFee2h || 0
             );
+            nDebtDetails.push(`Avulso: ${todayStr}`);
+          } else if (p.type === "avulso2h") {
+            nDebt += Number(currentPelada?.sessionFee2h || 0);
             nDebtDetails.push(`Avulso 2H: ${todayStr}`);
           } else if (p.type === "avulso3h") {
             nDebt += Number(currentPelada?.sessionFee3h || 0);
@@ -1446,7 +1497,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             {
               ...p,
               wins: nWins,
-              matches: (Number(p.matches) || 0) + (sMatches || 1),
+              matches: sMatches,
               debt: nDebt,
               debtDetails: nDebtDetails,
               paid: nDebt === 0,
@@ -1459,7 +1510,78 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
     await Promise.all(promises);
     setPresenceConfirmMode(false);
+    setGeneratedTeams([]);
+    setTeamWins({});
+    setTeamMatches({});
+    setCurrentMatch({ t1: "", t2: "" });
+    setIsMatchActive(false);
     setActiveTab("historico");
+    showAlert("Pelada encerrada! Dados salvos e cobranças geradas no Caixa.");
+  };
+
+  const handleShareImage = async () => {
+    try {
+      setIsGeneratingImage(true);
+
+      if (!window.html2canvas) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src =
+            "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.body.appendChild(script);
+        });
+      }
+
+      await new Promise((r) => setTimeout(r, 300));
+
+      const element = document.getElementById("teams-export-area");
+      const canvas = await window.html2canvas(element, {
+        backgroundColor: "#f8fafc",
+        scale: 2,
+        useCORS: true,
+        windowWidth: element.scrollWidth,
+        windowHeight: element.scrollHeight,
+      });
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          showAlert("Erro ao gerar imagem.");
+          setIsGeneratingImage(false);
+          return;
+        }
+        try {
+          const file = new File([blob], "times_sorteados.png", {
+            type: "image/png",
+          });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: "Times Sorteados",
+              text: `⚽ Times sorteados no Pelada Manager: ${currentPelada.name}`,
+              files: [file],
+            });
+          } else {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `Times_${currentPelada.name.replace(/\s+/g, "_")}.png`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showAlert(
+              "O seu navegador não suporta compartilhamento direto. Imagem baixada!"
+            );
+          }
+        } catch (error) {
+          console.log("Compartilhamento cancelado ou falhou", error);
+        }
+        setIsGeneratingImage(false);
+      }, "image/png");
+    } catch (error) {
+      console.error(error);
+      showAlert("Ocorreu um erro ao gerar a imagem.");
+      setIsGeneratingImage(false);
+    }
   };
 
   return (
@@ -1497,7 +1619,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           >
             <div className="flex items-center gap-3">
               <span className="text-[9px] font-black uppercase opacity-60">
-                Jogadores por Equipa:
+                Jogadores:
               </span>
               <button
                 onClick={() =>
@@ -1609,7 +1731,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                                   }`}
                                 />
                                 <span className="text-[10px] font-bold text-slate-700 uppercase italic whitespace-normal break-words leading-tight text-left">
-                                  {String(p.name || "").split(" ")[0]}
+                                  {
+                                    String(p.name || "")
+                                      .trim()
+                                      .split(/\s+/)[0]
+                                  }
                                 </span>
                                 {p.isSpecial && (
                                   <span
@@ -1644,7 +1770,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   ) : (
                     <ImageIcon size={18} />
                   )}{" "}
-                  Partilhar Imagem
+                  Partilhar
                 </button>
                 <button
                   onClick={() => {
@@ -1653,7 +1779,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   }}
                   className="flex-1 bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
                 >
-                  <Play size={18} /> Iniciar Pelada
+                  <Play size={18} /> Iniciar
                 </button>
               </div>
 
@@ -1763,7 +1889,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     >
                       Venceu Time {Number(currentMatch.t1) + 1}
                     </button>
-
                     {!isVolley && (
                       <button
                         onClick={() => handleMatchResult(null, true)}
@@ -1772,7 +1897,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                         Empate
                       </button>
                     )}
-
                     <button
                       onClick={() => handleMatchResult(currentMatch.t2, false)}
                       className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
@@ -1998,7 +2122,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 })
               )}
             </div>
-
             <button
               onClick={() => setIsRulesModalOpen(false)}
               className="w-full py-3 bg-slate-100 text-slate-500 rounded-xl font-black uppercase text-[10px] hover:bg-slate-200 transition-colors"
@@ -2027,6 +2150,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const [paymentModal, setPaymentModal] = useState(null);
   const [showReport, setShowReport] = useState(false);
 
+  const hasTwoAvulsos = currentPelada?.hasTwoAvulsos === true;
+
   const financialStats = useMemo(() => {
     if (!currentPelada) return { cash: 0, out: 0, pending: 0, incomes: 0 };
     const transactions = currentPelada.expenses || [];
@@ -2046,7 +2171,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
     return { cash, out, incomes, pending };
   }, [peladaPlayers, currentPelada]);
 
-  const updateFees = async (m, s2h, s3h, c) => {
+  const updateFees = async (m, s, s2h, s3h, c) => {
     await setDoc(
       doc(
         db,
@@ -2060,6 +2185,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
       {
         ...currentPelada,
         monthlyFee: Number(m || 0),
+        sessionFee: Number(s || 0),
         sessionFee2h: Number(s2h || 0),
         sessionFee3h: Number(s3h || 0),
         currentCash: Number(c || 0),
@@ -2166,13 +2292,16 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         let nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
         const det = nDebtDetails[indexToRem];
         let val = 0;
+
         if (det.startsWith("Mensalidade"))
           val = Number(currentPelada?.monthlyFee || 0);
         else if (det.startsWith("Avulso 3H"))
           val = Number(currentPelada?.sessionFee3h || 0);
+        else if (det.startsWith("Avulso 2H"))
+          val = Number(currentPelada?.sessionFee2h || 0);
         else if (det.startsWith("Avulso"))
           val = Number(
-            currentPelada?.sessionFee2h || currentPelada?.sessionFee || 0
+            currentPelada?.sessionFee || currentPelada?.sessionFee2h || 0
           );
 
         let nDebt = Math.max(0, (Number(pUpd.debt) || 0) - val);
@@ -2502,7 +2631,13 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           <div
             className={`p-6 border-b animate-in fade-in ${theme.bgLight} ${theme.borderLight}`}
           >
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <div
+              className={`grid ${
+                hasTwoAvulsos
+                  ? "grid-cols-2 md:grid-cols-4"
+                  : "grid-cols-2 md:grid-cols-3"
+              } gap-3 mb-4`}
+            >
               <div>
                 <label className="text-[8px] font-black uppercase block mb-1">
                   Mensalidade
@@ -2514,30 +2649,48 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                   defaultValue={currentPelada?.monthlyFee}
                 />
               </div>
-              <div>
-                <label className="text-[8px] font-black uppercase block mb-1">
-                  Avulso 2H
-                </label>
-                <input
-                  type="number"
-                  id="efSession"
-                  className="w-full p-2 rounded-xl bg-white text-sm font-bold shadow-inner outline-none"
-                  defaultValue={
-                    currentPelada?.sessionFee2h || currentPelada?.sessionFee
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-[8px] font-black uppercase block mb-1">
-                  Avulso 3H
-                </label>
-                <input
-                  type="number"
-                  id="efSession3h"
-                  className="w-full p-2 rounded-xl bg-white text-sm font-bold shadow-inner outline-none"
-                  defaultValue={currentPelada?.sessionFee3h}
-                />
-              </div>
+
+              {hasTwoAvulsos ? (
+                <>
+                  <div>
+                    <label className="text-[8px] font-black uppercase block mb-1">
+                      Avulso 2H
+                    </label>
+                    <input
+                      type="number"
+                      id="efSession2h"
+                      className="w-full p-2 rounded-xl bg-white text-sm font-bold shadow-inner outline-none"
+                      defaultValue={currentPelada?.sessionFee2h}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[8px] font-black uppercase block mb-1">
+                      Avulso 3H
+                    </label>
+                    <input
+                      type="number"
+                      id="efSession3h"
+                      className="w-full p-2 rounded-xl bg-white text-sm font-bold shadow-inner outline-none"
+                      defaultValue={currentPelada?.sessionFee3h}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <label className="text-[8px] font-black uppercase block mb-1">
+                    Valor Avulso
+                  </label>
+                  <input
+                    type="number"
+                    id="efSession"
+                    className="w-full p-2 rounded-xl bg-white text-sm font-bold shadow-inner outline-none"
+                    defaultValue={
+                      currentPelada?.sessionFee || currentPelada?.sessionFee2h
+                    }
+                  />
+                </div>
+              )}
+
               <div>
                 <label className="text-[8px] font-black uppercase block mb-1">
                   Fundo Atual
@@ -2554,10 +2707,11 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               <button
                 onClick={() =>
                   updateFees(
-                    document.getElementById("efMonthly").value,
-                    document.getElementById("efSession").value,
-                    document.getElementById("efSession3h").value,
-                    document.getElementById("efCash").value
+                    document.getElementById("efMonthly")?.value,
+                    document.getElementById("efSession")?.value,
+                    document.getElementById("efSession2h")?.value,
+                    document.getElementById("efSession3h")?.value,
+                    document.getElementById("efCash")?.value
                   )
                 }
                 className={`flex-1 py-3 rounded-xl text-white font-black uppercase text-[10px] shadow-md ${theme.bgSec}`}
@@ -2942,10 +3096,12 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                       val = Number(currentPelada?.monthlyFee || 0);
                     else if (det.startsWith("Avulso 3H"))
                       val = Number(currentPelada?.sessionFee3h || 0);
+                    else if (det.startsWith("Avulso 2H"))
+                      val = Number(currentPelada?.sessionFee2h || 0);
                     else if (det.startsWith("Avulso"))
                       val = Number(
-                        currentPelada?.sessionFee2h ||
-                          currentPelada?.sessionFee ||
+                        currentPelada?.sessionFee ||
+                          currentPelada?.sessionFee2h ||
                           0
                       );
                     else return null;
@@ -2980,10 +3136,14 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                                   newAmount += Number(
                                     currentPelada?.sessionFee3h || 0
                                   );
+                                else if (d.startsWith("Avulso 2H"))
+                                  newAmount += Number(
+                                    currentPelada?.sessionFee2h || 0
+                                  );
                                 else if (d.startsWith("Avulso"))
                                   newAmount += Number(
-                                    currentPelada?.sessionFee2h ||
-                                      currentPelada?.sessionFee ||
+                                    currentPelada?.sessionFee ||
+                                      currentPelada?.sessionFee2h ||
                                       0
                                   );
                               });
@@ -3080,6 +3240,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
   const { theme } = useContext(AppContext);
   const [rankingFilter, setRankingFilter] = useState("all");
+  const [rankingSortBy, setRankingSortBy] = useState("wins"); // 'wins' ou 'pct'
+  const [rankingMinMatches, setRankingMinMatches] = useState(0);
 
   const availableMonths = useMemo(() => {
     if (!currentPelada?.history) return [];
@@ -3151,17 +3313,39 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
         });
       }
     });
-    return Object.values(stats).sort(
-      (a, b) =>
-        b.wins - a.wins || b.wins / (b.matches || 1) - a.wins / (a.matches || 1)
+
+    let finalArray = Object.values(stats).filter(
+      (p) => p.matches >= rankingMinMatches
     );
-  }, [currentPelada?.history, rankingFilter, peladaPlayers]);
+
+    finalArray.sort((a, b) => {
+      if (rankingSortBy === "pct") {
+        const pctA = a.matches > 0 ? a.wins / a.matches : 0;
+        const pctB = b.matches > 0 ? b.wins / b.matches : 0;
+        if (pctB !== pctA) return pctB - pctA;
+        return b.wins - a.wins;
+      } else {
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        const pctA = a.matches > 0 ? a.wins / a.matches : 0;
+        const pctB = b.matches > 0 ? b.wins / b.matches : 0;
+        return pctB - pctA;
+      }
+    });
+
+    return finalArray;
+  }, [
+    currentPelada?.history,
+    rankingFilter,
+    peladaPlayers,
+    rankingSortBy,
+    rankingMinMatches,
+  ]);
 
   if (activeTab === "ranking")
     return (
       <div className="space-y-6 mt-4 animate-in slide-in-from-bottom-5">
         <section
-          className={`p-8 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden ${theme.bgMain}`}
+          className={`p-6 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden ${theme.bgMain}`}
         >
           <Trophy className="absolute -right-4 -bottom-4 w-32 h-32 opacity-10 rotate-12 pointer-events-none" />
 
@@ -3169,7 +3353,7 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
             Ranking Global
           </h2>
 
-          <div className="relative z-10 mt-6">
+          <div className="relative z-10 mt-6 space-y-3">
             <select
               className="bg-white/20 text-xs font-black p-3 rounded-xl w-full border border-white/30 outline-none cursor-pointer focus:ring-2 focus:ring-white/50 transition-all"
               value={rankingFilter}
@@ -3184,56 +3368,131 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                 </option>
               ))}
             </select>
-          </div>
-        </section>
-        <div className="space-y-3 px-2">
-          {processedRanking.map((atleta, idx) => (
-            <div
-              key={atleta.id}
-              className={`bg-white p-4 rounded-3xl border border-slate-200 flex items-center justify-between shadow-sm ${
-                idx === 0 ? "border-yellow-400 ring-4 ring-yellow-400/5" : ""
-              }`}
-            >
-              <div className="flex items-center gap-4">
-                <div
-                  className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black italic text-lg ${
-                    idx === 0
-                      ? "bg-yellow-400 text-white"
-                      : "bg-slate-100 text-slate-400"
-                  }`}
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => setRankingSortBy("wins")}
+                className={`flex-1 p-2.5 rounded-xl text-[9px] font-black uppercase border transition-all ${
+                  rankingSortBy === "wins"
+                    ? "bg-white text-indigo-700 border-white shadow-sm"
+                    : "bg-transparent text-white/70 border-white/30 hover:bg-white/10"
+                }`}
+              >
+                🏆 Vitórias
+              </button>
+              <button
+                onClick={() => setRankingSortBy("pct")}
+                className={`flex-1 p-2.5 rounded-xl text-[9px] font-black uppercase border transition-all ${
+                  rankingSortBy === "pct"
+                    ? "bg-white text-indigo-700 border-white shadow-sm"
+                    : "bg-transparent text-white/70 border-white/30 hover:bg-white/10"
+                }`}
+              >
+                📊 % Aproveit.
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between bg-white/10 p-2.5 px-4 rounded-xl border border-white/20">
+              <span className="text-[9px] font-black uppercase text-white/90">
+                Mín. Partidas:
+              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() =>
+                    setRankingMinMatches(Math.max(0, rankingMinMatches - 1))
+                  }
+                  className="w-6 h-6 flex items-center justify-center rounded-full bg-white/20 font-black hover:bg-white/30 transition-colors"
                 >
-                  {idx + 1}
-                </div>
-                <div>
-                  <h3 className="font-black text-sm uppercase italic text-slate-800 leading-none">
-                    {atleta.name}
-                  </h3>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 italic">
-                    {atleta.matches} Partidas
-                  </p>
-                </div>
-              </div>
-              <div className="text-right flex flex-col items-end">
-                <div className="flex items-center gap-1">
-                  <TrendingUp size={14} className="text-emerald-500" />
-                  <span className="text-xl font-black text-emerald-600 italic tracking-tighter">
-                    {atleta.wins} V
-                  </span>
-                </div>
-                <span
-                  className={`text-[9px] font-bold uppercase mt-1 px-2 py-0.5 rounded-md ${theme.bgLight} ${theme.textSec}`}
-                >
-                  {atleta.matches > 0
-                    ? Math.round((atleta.wins / atleta.matches) * 100)
-                    : 0}
-                  %
+                  -
+                </button>
+                <span className="font-black text-sm w-4 text-center">
+                  {rankingMinMatches}
                 </span>
+                <button
+                  onClick={() => setRankingMinMatches(rankingMinMatches + 1)}
+                  className="w-6 h-6 flex items-center justify-center rounded-full bg-white/20 font-black hover:bg-white/30 transition-colors"
+                >
+                  +
+                </button>
               </div>
             </div>
-          ))}
+          </div>
+        </section>
+
+        <div className="space-y-3 px-2">
+          {processedRanking.length === 0 ? (
+            <div className="text-center py-10 text-slate-400 font-bold italic uppercase text-xs">
+              Nenhum jogador atingiu os critérios.
+            </div>
+          ) : (
+            processedRanking.map((atleta, idx) => (
+              <div
+                key={atleta.id}
+                className={`bg-white p-4 rounded-3xl border border-slate-200 flex items-center justify-between shadow-sm ${
+                  idx === 0 ? "border-yellow-400 ring-4 ring-yellow-400/5" : ""
+                }`}
+              >
+                <div className="flex items-center gap-4">
+                  <div
+                    className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black italic text-lg ${
+                      idx === 0
+                        ? "bg-yellow-400 text-white"
+                        : "bg-slate-100 text-slate-400"
+                    }`}
+                  >
+                    {idx + 1}
+                  </div>
+                  <div>
+                    <h3 className="font-black text-sm uppercase italic text-slate-800 leading-none">
+                      {atleta.name}
+                    </h3>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 italic">
+                      {atleta.matches} Partidas
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right flex flex-col items-end">
+                  <div className="flex items-center gap-1">
+                    {rankingSortBy === "wins" ? (
+                      <TrendingUp size={14} className="text-emerald-500" />
+                    ) : (
+                      <Award size={14} className="text-blue-500" />
+                    )}
+                    <span
+                      className={`text-xl font-black italic tracking-tighter ${
+                        rankingSortBy === "wins"
+                          ? "text-emerald-600"
+                          : "text-blue-600"
+                      }`}
+                    >
+                      {rankingSortBy === "wins"
+                        ? `${atleta.wins} V`
+                        : `${
+                            atleta.matches > 0
+                              ? Math.round((atleta.wins / atleta.matches) * 100)
+                              : 0
+                          }%`}
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[9px] font-bold uppercase mt-1 px-2 py-0.5 rounded-md ${theme.bgLight} ${theme.textSec}`}
+                  >
+                    {rankingSortBy === "wins"
+                      ? `${
+                          atleta.matches > 0
+                            ? Math.round((atleta.wins / atleta.matches) * 100)
+                            : 0
+                        }% Aproveitamento`
+                      : `${atleta.wins} Vitórias`}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     );
+
   return (
     <div className="space-y-6 mt-4 animate-in slide-in-from-bottom-4">
       <div className="px-4 flex justify-between items-center">
@@ -3339,6 +3598,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
     db,
     appId,
     theme,
+    deleteGroup,
   } = useContext(AppContext);
 
   const isOwner = currentPelada?.ownerId === user?.uid;
@@ -3669,6 +3929,13 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                     >
                       🚫 Revogar Acesso de Todos
                     </button>
+
+                    <button
+                      onClick={() => deleteGroup(currentPelada.id)}
+                      className="w-full py-3 bg-red-600 text-white rounded-xl font-black text-[10px] uppercase transition-all hover:bg-red-700 shadow-md mt-4"
+                    >
+                      🗑️ Excluir Grupo Permanentemente
+                    </button>
                   </div>
                 </div>
               </>
@@ -3676,7 +3943,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
 
             <button
               onClick={() => setIsSportSettingsOpen(false)}
-              className={`w-full py-4 rounded-xl text-white font-black uppercase text-xs shadow-lg active:scale-95 transition-transform ${theme.bgMain}`}
+              className={`w-full py-4 mt-6 rounded-xl text-white font-black uppercase text-xs shadow-lg active:scale-95 transition-transform ${theme.bgMain}`}
             >
               Fechar Menu
             </button>
@@ -3731,26 +3998,28 @@ export default function App() {
 
   const [newPeladaData, setNewPeladaData] = useState({
     name: "",
-    monthlyFee: "50",
-    sessionFee2h: "20",
-    sessionFee3h: "30",
+    monthlyFee: "",
+    sessionFee: "",
+    sessionFee2h: "",
+    sessionFee3h: "",
     currentCash: "0",
     sport: "futebol",
     drawMode: "balanced",
+    hasTwoAvulsos: false,
   });
 
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [masterCodeInput, setMasterCodeInput] = useState("");
 
   const peladas = useMemo(
-      () => allPeladas.filter((p) => (p.members || []).includes(user?.uid)),
-      [allPeladas, user]
-    ),
-    currentPelada = peladas.find((p) => p.id === selectedPeladaId),
-    peladaPlayers = useMemo(
-      () => players.filter((p) => p.peladaId === selectedPeladaId),
-      [players, selectedPeladaId]
-    );
+    () => allPeladas.filter((p) => (p.members || []).includes(user?.uid)),
+    [allPeladas, user]
+  );
+  const currentPelada = peladas.find((p) => p.id === selectedPeladaId);
+  const peladaPlayers = useMemo(
+    () => players.filter((p) => p.peladaId === selectedPeladaId),
+    [players, selectedPeladaId]
+  );
 
   const theme = useMemo(() => {
     const isF = String(currentPelada?.sport || "futebol") === "futebol";
@@ -3814,17 +4083,15 @@ export default function App() {
       try {
         await createUserWithEmailAndPassword(auth, email, password);
       } catch (error) {
-        if (error.code === "auth/email-already-in-use") {
+        if (error.code === "auth/email-already-in-use")
           setAuthError(
             "Este e-mail já tem conta! Clique em 'Já tenho conta' abaixo."
           );
-        } else if (error.code === "auth/weak-password") {
+        else if (error.code === "auth/weak-password")
           setAuthError("Senha muito fraca (mínimo de 6 letras).");
-        } else if (error.code === "auth/invalid-email") {
+        else if (error.code === "auth/invalid-email")
           setAuthError("E-mail com formato inválido.");
-        } else {
-          setAuthError("Erro! Tente novamente.");
-        }
+        else setAuthError("Erro! Tente novamente.");
       }
     } else {
       try {
@@ -3860,18 +4127,44 @@ export default function App() {
           "peladas",
           t.id.toString()
         ),
-        {
-          ...t,
-          members: updatedMembers,
-          admins: updatedAdmins,
-        }
+        { ...t, members: updatedMembers, admins: updatedAdmins }
       );
-
       setSelectedPeladaId(t.id);
       setView("manage");
+      setInviteCodeInput("");
     } else {
       setAlertModal({ isOpen: true, message: "Código não encontrado!" });
     }
+  };
+
+  const deleteGroup = async (peladaId) => {
+    setConfirmModal({
+      isOpen: true,
+      message:
+        "TEM CERTEZA ABSOLUTA? Isso apagará o grupo e o histórico permanentemente. Esta ação não pode ser desfeita.",
+      onConfirm: async () => {
+        try {
+          await deleteDoc(
+            doc(
+              db,
+              "artifacts",
+              appId,
+              "public",
+              "data",
+              "peladas",
+              peladaId.toString()
+            )
+          );
+          setView("pelada-list");
+          setAlertModal({
+            isOpen: true,
+            message: "Grupo excluído com sucesso.",
+          });
+        } catch (error) {
+          setAlertModal({ isOpen: true, message: "Erro ao excluir grupo." });
+        }
+      },
+    });
   };
 
   if (loadingAuth)
@@ -3982,6 +4275,7 @@ export default function App() {
         db,
         appId,
         isAdmin: isAdminGlobal,
+        deleteGroup,
         showAlert: (m) => setAlertModal({ isOpen: true, message: String(m) }),
         showConfirm: (m, c) =>
           setConfirmModal({ isOpen: true, message: String(m), onConfirm: c }),
@@ -4055,11 +4349,11 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL DE CRIAÇÃO DE GRUPO COM AS OPÇÕES INTEGRADAS */}
+      {/* MODAL DE CRIAÇÃO DE GRUPO */}
       {isNewPeladaModalOpen && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm">
           <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl animate-in slide-in-from-bottom-10 duration-300 max-h-[90vh] overflow-y-auto">
-            <h2 className="font-black italic uppercase mb-6 text-slate-800">
+            <h2 className="font-black italic uppercase mb-6 text-slate-800 text-xl">
               Novo Grupo
             </h2>
             <div className="space-y-4">
@@ -4082,7 +4376,7 @@ export default function App() {
                     }
                     className={`flex-1 py-3 rounded-xl font-black uppercase text-[10px] transition-all ${
                       newPeladaData.sport === s
-                        ? theme.bgSec + " text-white shadow-md"
+                        ? "bg-white shadow-sm text-indigo-600 scale-105"
                         : "text-slate-400"
                     }`}
                   >
@@ -4103,13 +4397,117 @@ export default function App() {
                     }
                     className={`flex-1 py-3 rounded-xl font-black uppercase text-[9px] transition-all ${
                       newPeladaData.drawMode === m.id
-                        ? theme.bgSec + " text-white shadow-md"
+                        ? "bg-white shadow-sm text-indigo-600 scale-105"
                         : "text-slate-400"
                     }`}
                   >
                     {m.label}
                   </button>
                 ))}
+              </div>
+
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <div className="flex justify-between items-center mb-4">
+                  <span className="text-[10px] font-black uppercase text-slate-500">
+                    Usar 2 Tipos de Avulso? (Ex: 2H e 3H)
+                  </span>
+                  <button
+                    onClick={() =>
+                      setNewPeladaData({
+                        ...newPeladaData,
+                        hasTwoAvulsos: !newPeladaData.hasTwoAvulsos,
+                      })
+                    }
+                    className={`w-12 h-6 rounded-full relative transition-all ${
+                      newPeladaData.hasTwoAvulsos
+                        ? "bg-indigo-500"
+                        : "bg-slate-300"
+                    }`}
+                  >
+                    <div
+                      className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-sm ${
+                        newPeladaData.hasTwoAvulsos ? "left-7" : "left-1"
+                      }`}
+                    ></div>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[8px] font-black uppercase text-slate-400 block mb-1">
+                      Mensalidade (R$)
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="Ex: 50"
+                      value={newPeladaData.monthlyFee}
+                      onChange={(e) =>
+                        setNewPeladaData({
+                          ...newPeladaData,
+                          monthlyFee: e.target.value,
+                        })
+                      }
+                      className="w-full p-2.5 rounded-xl bg-white outline-none font-bold text-sm shadow-sm"
+                    />
+                  </div>
+
+                  {!newPeladaData.hasTwoAvulsos ? (
+                    <div>
+                      <label className="text-[8px] font-black uppercase text-slate-400 block mb-1">
+                        Valor Avulso (R$)
+                      </label>
+                      <input
+                        type="number"
+                        placeholder="Ex: 20"
+                        value={newPeladaData.sessionFee}
+                        onChange={(e) =>
+                          setNewPeladaData({
+                            ...newPeladaData,
+                            sessionFee: e.target.value,
+                          })
+                        }
+                        className="w-full p-2.5 rounded-xl bg-white outline-none font-bold text-sm shadow-sm"
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <label className="text-[8px] font-black uppercase text-slate-400 block mb-1">
+                          Avulso 2H (R$)
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Ex: 20"
+                          value={newPeladaData.sessionFee2h}
+                          onChange={(e) =>
+                            setNewPeladaData({
+                              ...newPeladaData,
+                              sessionFee2h: e.target.value,
+                            })
+                          }
+                          className="w-full p-2.5 rounded-xl bg-white outline-none font-bold text-sm shadow-sm"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <label className="text-[8px] font-black uppercase text-slate-400 block mb-1">
+                          Avulso 3H (R$)
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Ex: 30"
+                          value={newPeladaData.sessionFee3h}
+                          onChange={(e) =>
+                            setNewPeladaData({
+                              ...newPeladaData,
+                              sessionFee3h: e.target.value,
+                            })
+                          }
+                          className="w-full p-2.5 rounded-xl bg-white outline-none font-bold text-sm shadow-sm"
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
 
               <button
@@ -4148,8 +4546,19 @@ export default function App() {
                     nP
                   );
                   setIsNewPeladaModalOpen(false);
+                  setNewPeladaData({
+                    name: "",
+                    monthlyFee: "",
+                    sessionFee: "",
+                    sessionFee2h: "",
+                    sessionFee3h: "",
+                    currentCash: "0",
+                    sport: "futebol",
+                    drawMode: "balanced",
+                    hasTwoAvulsos: false,
+                  });
                 }}
-                className={`w-full py-4 text-white rounded-2xl font-black uppercase italic shadow-lg mt-4 ${theme.bgMain}`}
+                className={`w-full py-4 text-white rounded-2xl font-black uppercase italic shadow-lg mt-4 bg-indigo-600`}
               >
                 Criar Grupo Agora
               </button>
@@ -4167,7 +4576,7 @@ export default function App() {
       {view === "pelada-list" && (
         <div className="min-h-screen bg-slate-50 pb-20 animate-in fade-in duration-700">
           <header
-            className={`p-6 text-white shadow-xl flex justify-between items-center sticky top-0 z-10 ${theme.bgMain}`}
+            className={`p-6 text-white shadow-xl flex justify-between items-center sticky top-0 z-10 bg-indigo-700`}
           >
             <div className="w-10"></div>
             <h1 className="font-black italic uppercase tracking-tight">
@@ -4182,11 +4591,11 @@ export default function App() {
           </header>
           <main className="max-w-2xl mx-auto p-4">
             <div
-              className={`p-6 rounded-[2rem] border-2 border-dashed mt-6 mb-8 text-center flex flex-col items-center ${theme.bgLight} ${theme.borderLight}`}
+              className={`p-6 rounded-[2rem] border-2 border-dashed mt-6 mb-8 text-center flex flex-col items-center bg-indigo-50 border-indigo-200`}
             >
-              <Share2 className={`mb-2 ${theme.textLight}`} size={32} />
+              <Share2 className={`mb-2 text-indigo-400`} size={32} />
               <h3
-                className={`font-black uppercase italic mb-4 ${theme.textMain}`}
+                className={`font-black uppercase italic mb-4 text-indigo-700`}
               >
                 Entrar com Código
               </h3>
@@ -4203,7 +4612,7 @@ export default function App() {
                 />
                 <button
                   onClick={handleJoinGroup}
-                  className={`text-white px-8 rounded-2xl font-black uppercase shadow-lg ${theme.bgSec}`}
+                  className={`text-white px-8 rounded-2xl font-black uppercase shadow-lg bg-indigo-600`}
                 >
                   Entrar
                 </button>
@@ -4215,7 +4624,7 @@ export default function App() {
               </h2>
               <button
                 onClick={() => setIsNewPeladaModalOpen(true)}
-                className={`text-white p-4 rounded-3xl shadow-xl hover:scale-105 active:scale-95 transition-all ${theme.bgMain}`}
+                className={`text-white p-4 rounded-3xl shadow-xl hover:scale-105 active:scale-95 transition-all bg-indigo-600`}
               >
                 <Plus size={24} />
               </button>
@@ -4228,7 +4637,7 @@ export default function App() {
                     setSelectedPeladaId(p.id);
                     setView("manage");
                   }}
-                  className={`bg-white p-6 rounded-[2.5rem] shadow-sm border flex items-center justify-between cursor-pointer hover:border-slate-300 transition-colors ${theme.borderLight}`}
+                  className={`bg-white p-6 rounded-[2.5rem] shadow-sm border flex items-center justify-between cursor-pointer hover:border-slate-300 transition-colors border-slate-200`}
                 >
                   <div className="flex items-center gap-4">
                     <div
