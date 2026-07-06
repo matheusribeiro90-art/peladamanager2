@@ -1122,10 +1122,24 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     const currentMonthStr = new Date().toLocaleString("pt-BR", {
       month: "long",
     });
+
+    // NOVO: Coletando o desempenho individual exato de cada um para guardar no histórico!
+    const playerStatsForHistory = {};
+    peladaPlayers.forEach((p) => {
+      if (confirmedPlayers.includes(p.id)) {
+        playerStatsForHistory[p.id] = {
+          name: p.name,
+          wins: sessionPlayerStats[p.id]?.wins || 0,
+          matches: sessionPlayerStats[p.id]?.matches || 0,
+        };
+      }
+    });
+
     const sessionResult = {
       id: Date.now(),
       date: todayStr,
       mode: currentPelada.drawMode || "balanced",
+      playerStats: playerStatsForHistory,
       teams: generatedTeams.map((t, idx) => ({
         players: t.map((p) => p.name),
         wins: teamWins[idx] || 0,
@@ -3096,18 +3110,29 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
       )
         return;
 
-      (session.teams || []).forEach((team) => {
-        (team.players || []).forEach((name) => {
-          const p = peladaPlayers.find(
-            (pl) => String(pl.name).trim() === String(name).trim()
-          );
-          if (p && stats[p.id]) {
-            stats[p.id].wins += Number(team.wins) || 0;
-            if ((session.confirmedIds || []).includes(p.id))
-              stats[p.id].matches += Number(team.matches) || 1;
+      // Lógica Nova: Lê as estatísticas individuais salvas na sessão (se existirem)
+      if (session.playerStats) {
+        Object.keys(session.playerStats).forEach((pId) => {
+          if (stats[pId]) {
+            stats[pId].wins += session.playerStats[pId].wins || 0;
+            stats[pId].matches += session.playerStats[pId].matches || 0;
           }
         });
-      });
+      } else {
+        // Fallback: Lógica antiga para não quebrar históricos já salvos no passado
+        (session.teams || []).forEach((team) => {
+          (team.players || []).forEach((name) => {
+            const p = peladaPlayers.find(
+              (pl) => String(pl.name).trim() === String(name).trim()
+            );
+            if (p && stats[p.id]) {
+              stats[p.id].wins += Number(team.wins) || 0;
+              if ((session.confirmedIds || []).includes(p.id))
+                stats[p.id].matches += Number(team.matches) || 1;
+            }
+          });
+        });
+      }
     });
 
     let finalArray = Object.values(stats).filter(
@@ -3320,49 +3345,80 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
               </span>
             </div>
             <div className="p-4 bg-slate-50/50">
-              <div className="grid grid-cols-2 gap-3 md:gap-4">
-                {(item.teams || []).map((t, idx) => (
-                  <div
-                    key={idx}
-                    className="text-center bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center"
-                  >
-                    <p className="text-[10px] font-black text-slate-400 uppercase mb-2 italic">
-                      Time {idx + 1}
-                    </p>
-                    <p
-                      className={`text-3xl font-black italic tracking-tighter ${theme.textMain}`}
-                    >
-                      {Number(t.wins || 0)}{" "}
-                      <span className="text-sm opacity-30 font-bold">
-                        / {Number(t.matches || 1)}
-                      </span>
-                    </p>
-                    <span
-                      className={`text-[9px] font-black px-2.5 py-0.5 rounded-md uppercase inline-block mb-4 mt-1 tracking-widest ${
-                        Number(t.wins) / (Number(t.matches) || 1) >= 0.5
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-orange-100 text-orange-700"
-                      }`}
-                    >
-                      {Math.round(
-                        (Number(t.wins) / (Number(t.matches) || 1)) * 100
-                      )}
-                      %
-                    </span>
-
-                    <div className="flex flex-wrap justify-center gap-1.5 border-t border-slate-50 pt-3 w-full mt-auto">
-                      {(t.players || []).map((playerName, pIdx) => (
-                        <span
-                          key={pIdx}
-                          className="text-[8px] md:text-[9px] font-bold px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded uppercase"
+              {item.playerStats ? (
+                <div>
+                  <p className="text-[10px] font-black text-slate-400 uppercase mb-3 italic tracking-widest">
+                    Desempenho Individual na Sessão
+                  </p>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                    {Object.values(item.playerStats)
+                      .sort((a, b) => b.wins - a.wins)
+                      .map((ps, i) => (
+                        <div
+                          key={i}
+                          className="bg-white border border-slate-100 rounded-xl p-2.5 flex justify-between items-center shadow-sm"
                         >
-                          {playerName.split(" ")[0]}
-                        </span>
+                          <span className="text-[10px] font-black uppercase text-slate-700 truncate mr-2">
+                            {ps.name.split(" ")[0]}
+                          </span>
+                          <span
+                            className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                              ps.wins > 0
+                                ? "bg-emerald-50 text-emerald-600"
+                                : "bg-slate-100 text-slate-400"
+                            }`}
+                          >
+                            {ps.wins}V / {ps.matches}J
+                          </span>
+                        </div>
                       ))}
-                    </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 md:gap-4">
+                  {(item.teams || []).map((t, idx) => (
+                    <div
+                      key={idx}
+                      className="text-center bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center"
+                    >
+                      <p className="text-[10px] font-black text-slate-400 uppercase mb-2 italic">
+                        Time {idx + 1}
+                      </p>
+                      <p
+                        className={`text-3xl font-black italic tracking-tighter ${theme.textMain}`}
+                      >
+                        {Number(t.wins || 0)}{" "}
+                        <span className="text-sm opacity-30 font-bold">
+                          / {Number(t.matches || 1)}
+                        </span>
+                      </p>
+                      <span
+                        className={`text-[9px] font-black px-2.5 py-0.5 rounded-md uppercase inline-block mb-4 mt-1 tracking-widest ${
+                          Number(t.wins) / (Number(t.matches) || 1) >= 0.5
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-orange-100 text-orange-700"
+                        }`}
+                      >
+                        {Math.round(
+                          (Number(t.wins) / (Number(t.matches) || 1)) * 100
+                        )}
+                        %
+                      </span>
+
+                      <div className="flex flex-wrap justify-center gap-1.5 border-t border-slate-50 pt-3 w-full mt-auto">
+                        {(t.players || []).map((playerName, pIdx) => (
+                          <span
+                            key={pIdx}
+                            className="text-[8px] md:text-[9px] font-bold px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded uppercase"
+                          >
+                            {playerName.split(" ")[0]}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
         ))
