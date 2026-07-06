@@ -105,7 +105,6 @@ const getAvulsoPlans = (pelada) => {
   if (pelada.avulsoPlans && pelada.avulsoPlans.length > 0)
     return pelada.avulsoPlans;
 
-  // Compatibilidade com grupos antigos
   if (pelada.hasTwoAvulsos) {
     return [
       { id: "avulso2h", name: "Avulso 2H", fee: pelada.sessionFee2h || 0 },
@@ -712,7 +711,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 };
 
 // =========================================================================
-// COMPONENTE: TIMES E SORTEIO (UNIFICADO E COM RASTREIO INDIVIDUAL)
+// COMPONENTE: TIMES E SORTEIO (COM "VAGAS LIVRES")
 // =========================================================================
 const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const {
@@ -730,7 +729,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [generatedTeams, setGeneratedTeams] = useState([]);
   const [teamWins, setTeamWins] = useState({});
   const [teamMatches, setTeamMatches] = useState({});
-  const [sessionPlayerStats, setSessionPlayerStats] = useState({}); // RASTREADOR INDIVIDUAL MÁGICO
+  const [sessionPlayerStats, setSessionPlayerStats] = useState({});
 
   const [isMatchActive, setIsMatchActive] = useState(false);
   const [presenceConfirmMode, setPresenceConfirmMode] = useState(false);
@@ -1017,10 +1016,23 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       if (penalty === 0) break;
     }
 
-    setGeneratedTeams(bestTeams);
+    // MAGIA NOVA: Preenchimento de "Vagas Livres" (Espaços Vazios)
+    const paddedTeams = bestTeams.map((team, tIdx) => {
+      let arr = [...team];
+      while (arr.length < playersPerTeam) {
+        arr.push({
+          id: `vaga_${Math.random().toString(36).substring(2, 9)}`,
+          name: "Vaga Livre",
+          isGhost: true,
+        });
+      }
+      return arr;
+    });
+
+    setGeneratedTeams(paddedTeams);
     const initialWins = {},
       initialMatches = {};
-    bestTeams.forEach((_, i) => {
+    paddedTeams.forEach((_, i) => {
       initialWins[i] = 0;
       initialMatches[i] = 0;
     });
@@ -1030,7 +1042,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setSelectedForSwap(null);
     setSwapHistory([]);
     setCurrentMatch({ t1: "", t2: "" });
-    syncDraftToCloud(bestTeams);
+    syncDraftToCloud(paddedTeams);
   };
 
   const handleSwapPlayer = (tIdx, pIdx) => {
@@ -1055,7 +1067,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       setGeneratedTeams(newTeams);
       setSelectedForSwap(null);
 
-      // Salva instantaneamente na nuvem
       if (isMatchActive) {
         syncMatchToCloud(null, null, newTeams, null, null);
       } else {
@@ -1083,15 +1094,15 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     const newMatches = { ...teamMatches };
     const newPlayerStats = { ...sessionPlayerStats };
 
-    // Atualiza Stats das Equipas
     newMatches[currentMatch.t1] = (newMatches[currentMatch.t1] || 0) + 1;
     newMatches[currentMatch.t2] = (newMatches[currentMatch.t2] || 0) + 1;
     if (!isDraw && winnerIdx !== null)
       newWins[winnerIdx] = (newWins[winnerIdx] || 0) + 1;
 
-    // MAGIA INDIVIDUAL: Adiciona jogos e vitórias aos jogadores que estavam dentro das equipes naquele exato momento!
+    // Atualiza estatísticas apenas de jogadores REAIS
     const updatePStats = (tIdx, isWin) => {
       generatedTeams[tIdx].forEach((p) => {
+        if (p.isGhost) return; // IGNORA AS VAGAS LIVRES
         if (!newPlayerStats[p.id])
           newPlayerStats[p.id] = { matches: 0, wins: 0 };
         newPlayerStats[p.id].matches += 1;
@@ -1123,7 +1134,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       month: "long",
     });
 
-    // NOVO: Coletando o desempenho individual exato de cada um para guardar no histórico!
     const playerStatsForHistory = {};
     peladaPlayers.forEach((p) => {
       if (confirmedPlayers.includes(p.id)) {
@@ -1141,7 +1151,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       mode: currentPelada.drawMode || "balanced",
       playerStats: playerStatsForHistory,
       teams: generatedTeams.map((t, idx) => ({
-        players: t.map((p) => p.name),
+        players: t.filter((p) => !p.isGhost).map((p) => p.name), // Salva apenas os nomes reais
         wins: teamWins[idx] || 0,
         matches: teamMatches[idx] || 0,
       })),
@@ -1396,11 +1406,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             )}
           </div>
 
-          <div className="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl mb-4 flex items-center gap-3 shadow-inner">
+          <div className="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl mb-4 flex flex-col md:flex-row items-center gap-3 shadow-inner">
             <ArrowLeftRight size={18} className="text-indigo-500 shrink-0" />
             <p className="text-[9px] md:text-[10px] font-black text-indigo-800 uppercase tracking-tight">
-              Dê 2 Toques em jogadores diferentes para trocá-los de equipa.
-              (Pode fazer isso o tempo todo, mesmo durante a pelada)!
+              Dê 2 Toques em jogadores diferentes para trocá-los. Para completar
+              um time, toque numa <strong>VAGA LIVRE</strong>.
             </p>
           </div>
 
@@ -1431,12 +1441,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     <span>Time {tIdx + 1}</span>
                     <div className="flex gap-2">
                       <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px] shadow-inner">
-                        {team.length} jog
+                        {team.filter((p) => !p.isGhost).length} jog
                       </span>
                       {showRatings && !isRandomMode && (
                         <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px] shadow-inner">
                           Nota:{" "}
-                          {team.reduce((a, b) => a + Number(b.rating || 0), 0)}
+                          {team
+                            .filter((p) => !p.isGhost)
+                            .reduce((a, b) => a + Number(b.rating || 0), 0)}
                         </span>
                       )}
                     </div>
@@ -1446,6 +1458,26 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                       const isSel =
                         selectedForSwap?.tIdx === tIdx &&
                         selectedForSwap?.pIdx === pIdx;
+
+                      // RENDERIZAÇÃO ESPECIAL PARA "VAGA LIVRE"
+                      if (p.isGhost) {
+                        return (
+                          <button
+                            key={p.id}
+                            onClick={() => handleSwapPlayer(tIdx, pIdx)}
+                            className={`w-full flex items-center justify-center p-2 rounded-lg transition-all border-2 border-dashed ${
+                              isSel
+                                ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
+                                : "border-slate-300 bg-slate-50/50 hover:bg-slate-100 hover:border-slate-400"
+                            }`}
+                          >
+                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                              + Vaga Livre
+                            </span>
+                          </button>
+                        );
+                      }
+
                       const pStats = sessionPlayerStats[p.id];
 
                       return (
@@ -2429,7 +2461,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               </div>
               <div>
                 <label className="text-[9px] font-black uppercase text-slate-500 mb-1 block">
-                  Fundo de Caixa (R$)
+                  Fundo de Caixa Inicial (R$)
                 </label>
                 <input
                   type="number"
@@ -3110,7 +3142,6 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
       )
         return;
 
-      // Lógica Nova: Lê as estatísticas individuais salvas na sessão (se existirem)
       if (session.playerStats) {
         Object.keys(session.playerStats).forEach((pId) => {
           if (stats[pId]) {
@@ -3119,7 +3150,6 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
           }
         });
       } else {
-        // Fallback: Lógica antiga para não quebrar históricos já salvos no passado
         (session.teams || []).forEach((team) => {
           (team.players || []).forEach((name) => {
             const p = peladaPlayers.find(
