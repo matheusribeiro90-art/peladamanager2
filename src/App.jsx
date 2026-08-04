@@ -47,6 +47,8 @@ import {
   Search,
   Eye,
   EyeOff,
+  MessageCircle, // <-- NOVO ÍCONE ADICIONADO AQUI
+  Send           // <-- NOVO ÍCONE ADICIONADO AQUI
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -3035,6 +3037,106 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   );
 };
 
+// =========================================================================
+// NOVA ABA DE COMUNICAÇÃO ADICIONADA AQUI
+// =========================================================================
+const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
+  const { theme, showAlert } = useContext(AppContext);
+  const [isSending, setIsSending] = useState(false);
+  const [customMsg, setCustomMsg] = useState("");
+
+  const BOT_URL = "https://bot-volei-ifyu.onrender.com";
+
+  const sendRequest = async (endpoint, method = 'GET', body = null) => {
+    setIsSending(true);
+    try {
+      const res = await fetch(`${BOT_URL}${endpoint}`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : null
+      });
+      const data = await res.json();
+      if (res.ok) showAlert("✅ Mensagem enviada para o WhatsApp!");
+      else showAlert("❌ Erro ao enviar: " + data.mensagem);
+    } catch (error) {
+      showAlert("❌ Erro de conexão com o Bot. Verifique se ele está online no Render.");
+    }
+    setIsSending(false);
+  };
+
+  const handleSendDebtList = () => {
+    const devedores = peladaPlayers.filter(p => Number(p.debt || 0) > 0);
+    if (devedores.length === 0) {
+      showAlert("Não há ninguém com dívida pendente!");
+      return;
+    }
+
+    let texto = `*💰 Pendências Financeiras - ${currentPelada.name}*\n\n`;
+    texto += `Fala galera! Segue a lista para podermos fechar o caixa do mês:\n\n`;
+    
+    let totalDívida = 0;
+    devedores.forEach((p, idx) => {
+      texto += `${idx + 1}. *${p.name}* - R$ ${Number(p.debt).toFixed(2)}\n`;
+      totalDívida += Number(p.debt);
+    });
+
+    texto += `\n*Total a receber:* R$ ${totalDívida.toFixed(2)}\n`;
+    texto += `----------------------\n`;
+    texto += `*PIX:* 107.917.826-03\n`;
+    texto += `_Após o pagamento, mandem o comprovante para darmos baixa no app!_`;
+
+    sendRequest('/send-custom', 'POST', { text: texto });
+  };
+
+  return (
+    <div className="space-y-6 mt-4 animate-in fade-in duration-500">
+      <div className="flex justify-between items-center px-2">
+        <h2 className={`text-xl font-black italic uppercase ${theme.textMain}`}>Central do Bot 🤖</h2>
+      </div>
+
+      <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex items-center gap-3 shadow-inner">
+         <MessageCircle size={24} className="text-indigo-500 shrink-0"/>
+         <p className="text-[10px] md:text-xs font-black text-indigo-800 uppercase tracking-tight">
+           Os botões abaixo disparam mensagens reais no grupo de WhatsApp.
+         </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button onClick={() => sendRequest('/send-lista')} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-emerald-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left">
+          <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-4"><Calendar size={24}/></div>
+          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">Lista Semanal</h3>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Abre a lista da próxima quarta-feira.</p>
+        </button>
+
+        <button onClick={() => sendRequest('/send-renovacao')} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-blue-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left">
+          <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-4"><Users size={24}/></div>
+          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">Renovação do Mês</h3>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Envia a lista de quem vai continuar.</p>
+        </button>
+
+        <button onClick={handleSendDebtList} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-orange-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left md:col-span-2">
+          <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mb-4"><DollarSign size={24}/></div>
+          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">Cobrança de Inadimplentes</h3>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Lista quem está devendo, valores e a chave PIX.</p>
+        </button>
+      </div>
+
+      <section className="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-200 mt-6">
+         <h3 className={`font-black text-sm uppercase italic mb-4 ${theme.textMain}`}>Mensagem Livre</h3>
+         <textarea 
+            value={customMsg} 
+            onChange={e => setCustomMsg(e.target.value)} 
+            placeholder="Digite um aviso importante para mandar no grupo..." 
+            className="w-full h-32 p-4 rounded-2xl bg-slate-50 border border-slate-200 outline-none font-medium text-slate-700 resize-none focus:border-indigo-400 transition-colors shadow-inner mb-4"
+         />
+         <button onClick={() => { if(customMsg) sendRequest('/send-custom', 'POST', {text: customMsg}); setCustomMsg(""); }} disabled={isSending || !customMsg} className={`w-full py-4 text-white rounded-2xl font-black uppercase italic text-sm shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 ${theme.bgMain}`}>
+            {isSending ? <Loader2 size={18} className="animate-spin"/> : <Send size={18}/>} Disparar no WhatsApp
+         </button>
+      </section>
+    </div>
+  );
+};
+
 const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
   const { theme } = useContext(AppContext);
   const [rankingFilter, setRankingFilter] = useState("all");
@@ -3460,6 +3562,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
     { id: "financeiro", icon: DollarSign, reqAdmin: true },
     { id: "ranking", icon: Trophy },
     { id: "historico", icon: HistoryIcon },
+    { id: "comunicacao", icon: MessageCircle, reqAdmin: true } // <-- ABA ADICIONADA AQUI
   ].filter((tab) => !tab.reqAdmin || isAdmin);
 
   return (
@@ -3512,6 +3615,12 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
         )}
         {activeTab === "financeiro" && isAdmin && (
           <FinanceTab
+            currentPelada={currentPelada}
+            peladaPlayers={peladaPlayers}
+          />
+        )}
+        {activeTab === "comunicacao" && isAdmin && ( // <-- ABA RENDERIZADA AQUI
+          <CommunicationTab
             currentPelada={currentPelada}
             peladaPlayers={peladaPlayers}
           />
