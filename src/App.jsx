@@ -47,8 +47,8 @@ import {
   Search,
   Eye,
   EyeOff,
-  MessageCircle, // <-- NOVO ÍCONE ADICIONADO AQUI
-  Send           // <-- NOVO ÍCONE ADICIONADO AQUI
+  MessageCircle,
+  Send,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -70,9 +70,6 @@ import {
   deleteDoc,
 } from "firebase/firestore";
 
-// =========================================================================
-// CONFIGURAÇÃO FIREBASE E CHAVES
-// =========================================================================
 const myFirebaseConfig = {
   apiKey: "AIzaSyCusoFjGH2uYBpv3eAwYSJU8fyaoAaBuLg",
   authDomain: "peladamanager-beaa0.firebaseapp.com",
@@ -101,9 +98,6 @@ const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
 const APP_MASTER_CODE = "BOLA10";
 
-// =========================================================================
-// FUNÇÃO AJUDANTE PARA OS PLANOS AVULSOS
-// =========================================================================
 const getAvulsoPlans = (pelada) => {
   if (!pelada) return [];
   if (pelada.avulsoPlans && pelada.avulsoPlans.length > 0)
@@ -124,9 +118,6 @@ const getAvulsoPlans = (pelada) => {
   ];
 };
 
-// =========================================================================
-// ÍCONES PERSONALIZADOS
-// =========================================================================
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
     width={size}
@@ -1113,7 +1104,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       }
     });
 
-    // Cria o registro da sessão focado nos jogadores, e não mais nos times.
+    // Cria o registro da sessão focado nos jogadores
     const sessionResult = {
       id: Date.now(),
       date: todayStr,
@@ -1271,7 +1262,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
   return (
     <div className="space-y-4 mt-4 animate-in fade-in duration-500">
-      {/* SEÇÃO 1: CONFIGURAÇÃO INICIAL */}
       {generatedTeams.length === 0 && (
         <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
           <div className="flex justify-between items-center mb-4">
@@ -1349,7 +1339,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         </section>
       )}
 
-      {/* SEÇÃO 2: TIMES E CONTROLE */}
       {generatedTeams.length > 0 && (
         <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200 animate-in fade-in duration-500">
           <div className="flex justify-between items-center mb-2 px-1">
@@ -1376,7 +1365,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             </p>
           </div>
 
-          {/* Área Visual Exportável (Fica na tela sempre!) */}
+          {/* Área Visual Exportável */}
           <div
             id="teams-export-area"
             className="p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-6"
@@ -1413,7 +1402,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                         selectedForSwap?.tIdx === tIdx &&
                         selectedForSwap?.pIdx === pIdx;
 
-                      // RENDERIZAÇÃO ESPECIAL PARA "VAGA LIVRE"
                       if (p.isGhost) {
                         return (
                           <button
@@ -1472,7 +1460,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             )}
                           </div>
 
-                          {/* Placar Individual em tempo real no canto direito da pessoa */}
                           {isMatchActive && (
                             <div className="flex items-center gap-1 shrink-0">
                               <span
@@ -1777,8 +1764,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               Regras de Separação
             </h2>
             <p className="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest leading-relaxed">
-              Crie pares de jogadores que{" "}
-              <strong className="text-red-500">NUNCA</strong> devem cair no
+              Crie pares de jogadores que <strong className="text-red-500">NUNCA</strong> devem cair no
               mesmo time no Sorteio Equilibrado.
             </p>
 
@@ -1876,10 +1862,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   });
   const [paymentModal, setPaymentModal] = useState(null);
   const [showReport, setShowReport] = useState(false);
-  const [showValues, setShowValues] = useState(true); // Ocultar Valores
-
-  const currentMonthKey = new Date().getMonth() + "-" + new Date().getFullYear();
-  const currentMonthName = new Date().toLocaleString("pt-BR", { month: "long" }).toUpperCase();
+  const [showValues, setShowValues] = useState(true);
 
   const [tempData, setTempData] = useState(null);
   const avulsoPlans = useMemo(
@@ -1966,7 +1949,6 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 
     const newLog = {
       id: Date.now(),
-      playerId: paymentModal.player.id,
       playerName: String(pUpd.name),
       amount: amt,
       mode: paymentModal.mode,
@@ -2100,47 +2082,51 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
     );
   };
 
-  const handleUndoPayment = (log) => {
+  // NOVA FUNÇÃO: Desfazer Pagamento
+  const handleUndoLog = (log) => {
     showConfirm(
-      `DESFAZER o registro de R$ ${Number(log.amount).toFixed(2)} do(a) ${log.playerName}? O valor será revertido no caixa e a dívida voltará para o atleta.`,
+      "Desfazer esta transação? O valor voltará para a dívida do jogador e será removido do caixa.",
       async () => {
-        const pUpd = peladaPlayers.find((p) => p.id === log.playerId || String(p.name) === log.playerName);
-        if (!pUpd) {
-          showAlert("Jogador não encontrado para reverter a dívida.");
-          return;
-        }
-
-        let nCash = Number(currentPelada.currentCash || 0);
-        let nDebt = Number(pUpd.debt || 0);
-        let nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
+        const pUpd = peladaPlayers.find((p) => p.name === log.playerName);
+        let newCash = Number(currentPelada.currentCash || 0);
+        let promises = [];
 
         if (log.mode === "pay") {
-          nCash -= Number(log.amount);
-          nDebt += Number(log.amount);
-          nDebtDetails.push(`Desfeito: ${log.details} (R$ ${Number(log.amount).toFixed(2)})`);
+          newCash -= log.amount;
+          if (pUpd) {
+            let nDebt = Number(pUpd.debt || 0) + log.amount;
+            let nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
+            nDebtDetails.push(`Reversão de Pagamento (R$ ${log.amount.toFixed(2)})`);
+            promises.push(
+              setDoc(
+                doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()),
+                { ...pUpd, debt: nDebt, debtDetails: nDebtDetails, paid: nDebt === 0 }
+              )
+            );
+          }
         } else if (log.mode === "refund") {
-          nCash += Number(log.amount);
-          nDebt = Math.max(0, nDebt - Number(log.amount));
-          nDebtDetails.push(`Estorno Revertido (R$ ${Number(log.amount).toFixed(2)})`);
+          newCash += log.amount;
+          if (pUpd) {
+            let nDebt = Math.max(0, Number(pUpd.debt || 0) - log.amount);
+            promises.push(
+              setDoc(
+                doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()),
+                { ...pUpd, debt: nDebt, paid: nDebt === 0 }
+              )
+            );
+          }
         }
 
-        const newLogs = (currentPelada.paymentLog || []).filter((l) => l.id !== log.id);
+        const newLog = (currentPelada.paymentLog || []).filter((l) => l.id !== log.id);
+        promises.push(
+          setDoc(
+            doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
+            { ...currentPelada, currentCash: newCash, paymentLog: newLog }
+          )
+        );
 
-        const p1 = setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), {
-          ...currentPelada,
-          currentCash: nCash,
-          paymentLog: newLogs,
-        });
-
-        const p2 = setDoc(doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()), {
-          ...pUpd,
-          debt: nDebt,
-          debtDetails: nDebtDetails,
-          paid: nDebt === 0,
-        });
-
-        await Promise.all([p1, p2]);
-        showAlert("Pagamento desfeito! Caixa e dívida atualizados.");
+        await Promise.all(promises);
+        showAlert("Transação desfeita com sucesso! Saldo e dívida atualizados.");
       }
     );
   };
@@ -2331,45 +2317,6 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 
   return (
     <div className="space-y-6 mt-4 animate-in fade-in duration-500">
-      {currentPelada?.lastMonthTurned !== currentMonthKey && (
-        <div className="bg-orange-500 text-white p-6 rounded-[2rem] shadow-lg flex flex-col items-center justify-center text-center animate-pulse border-4 border-orange-400">
-          <AlertTriangle size={36} className="mb-3" />
-          <h3 className="font-black uppercase text-xl italic mb-1">Mês de {currentMonthName}!</h3>
-          <p className="text-[10px] font-bold tracking-widest uppercase mb-6 opacity-90">
-            Você ainda não gerou as cobranças automáticas para este mês.
-          </p>
-          <button
-            onClick={() => {
-              showConfirm(
-                "Gerar cobranças de Mensalidade para todos os mensalistas ativos?",
-                async () => {
-                  const prs = peladaPlayers.map((p) =>
-                    setDoc(
-                      doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
-                      { hasPlayedThisMonth: false },
-                      { merge: true }
-                    )
-                  );
-                  prs.push(
-                    setDoc(
-                      doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
-                      { lastMonthTurned: currentMonthKey },
-                      { merge: true }
-                    )
-                  );
-                  await Promise.all(prs);
-                  showAlert("Cobranças do novo mês geradas com sucesso!");
-                }
-              );
-            }}
-            className="bg-white text-orange-600 px-8 py-4 rounded-xl font-black uppercase text-xs shadow-xl active:scale-95 transition-all"
-          >
-            Gerar Cobranças Agora
-          </button>
-        </div>
-      )}
-
-      {/* HEADER DE PRIVACIDADE */}
       <div className="flex justify-between items-center mb-1 px-2">
         <h2 className={`text-lg font-black italic uppercase ${theme.textMain}`}>
           Resumo Financeiro
@@ -2590,46 +2537,6 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 className={`flex-1 py-4 rounded-xl text-white font-black uppercase text-[10px] md:text-xs shadow-lg active:scale-95 transition-transform ${theme.bgMain}`}
               >
                 Salvar Valores
-              </button>
-
-              <button
-                onClick={() =>
-                  showConfirm(
-                    "Isto fará com que o aplicativo volte a cobrar a mensalidade de todos os mensalistas. O extrato financeiro NÃO será apagado. Confirmar?",
-                    async () => {
-                      const prs = peladaPlayers.map((p) =>
-                        setDoc(
-                          doc(
-                            db,
-                            "artifacts",
-                            appId,
-                            "public",
-                            "data",
-                            "players",
-                            p.id.toString()
-                          ),
-                          { hasPlayedThisMonth: false },
-                          { merge: true }
-                        )
-                      );
-                      prs.push(
-                        setDoc(
-                          doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
-                          { lastMonthTurned: currentMonthKey },
-                          { merge: true }
-                        )
-                      );
-                      await Promise.all(prs);
-                      setIsEditingFees(false);
-                      showAlert(
-                        "Mês virado com sucesso! Os mensalistas voltaram a ficar com pendência."
-                      );
-                    }
-                  )
-                }
-                className="flex-1 py-4 rounded-xl bg-orange-500 text-white font-black uppercase text-[10px] md:text-xs flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform"
-              >
-                <Calendar size={16} /> Virar Mês (Nova Cobrança)
               </button>
             </div>
           </div>
@@ -2889,15 +2796,15 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                       key={log.id}
                       className="flex justify-between items-center p-4 bg-white rounded-2xl border border-slate-100 shadow-sm animate-in slide-in-from-right-4"
                     >
-                      <div className="flex-1 min-w-0 pr-2">
-                        <p className="font-black text-slate-800 text-xs uppercase truncate">
+                      <div>
+                        <p className="font-black text-slate-800 text-xs uppercase">
                           {log.playerName}
                         </p>
-                        <p className="text-[9px] font-bold text-slate-500 uppercase mt-1 truncate">
+                        <p className="text-[9px] font-bold text-slate-500 uppercase mt-1">
                           {log.date} • {log.details}
                         </p>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
+                      <div className="flex items-center gap-3">
                         <div className="flex flex-col items-end">
                           <span
                             className={`font-black italic text-sm ${
@@ -2933,12 +2840,13 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                               : "Ajuste"}
                           </span>
                         </div>
+                        {/* Botão de Desfazer Pagamento */}
                         <button
-                          onClick={() => handleUndoPayment(log)}
-                          className="p-2.5 bg-slate-50 text-slate-400 rounded-xl hover:text-red-500 hover:bg-red-50 transition-colors shadow-sm"
-                          title="Desfazer e Reverter Baixa"
+                          onClick={() => handleUndoLog(log)}
+                          title="Desfazer e Devolver Dívida"
+                          className="p-2 bg-red-50 text-red-500 rounded-lg hover:bg-red-100 hover:text-red-600 transition-colors"
                         >
-                          <RotateCcw size={16} />
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     </div>
@@ -3140,9 +3048,6 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   );
 };
 
-// =========================================================================
-// NOVA ABA DE COMUNICAÇÃO ADICIONADA AQUI
-// =========================================================================
 const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   const { theme, showAlert } = useContext(AppContext);
   const [isSending, setIsSending] = useState(false);
@@ -3627,6 +3532,10 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
   const isAdmin = isOwner || (currentPelada?.admins || []).includes(user?.uid);
   const currentSport = String(currentPelada?.sport || "futebol");
 
+  // Variaveis para a Virada do Mês
+  const currentMonthKey = new Date().getMonth() + "-" + new Date().getFullYear();
+  const currentMonthName = new Date().toLocaleString("pt-BR", { month: "long" }).toUpperCase();
+
   useEffect(() => {
     if (isOwner && !currentPelada.adminCode) {
       setDoc(
@@ -3649,7 +3558,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
   }, [isOwner, currentPelada, db, appId]);
 
   useEffect(() => {
-    if (activeTab === "financeiro" && !isAdmin) setActiveTab("jogadores");
+    if ((activeTab === "financeiro" || activeTab === "comunicacao") && !isAdmin) setActiveTab("jogadores");
   }, [isAdmin, activeTab]);
 
   const copyCode = (code) => {
@@ -3665,7 +3574,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
     { id: "financeiro", icon: DollarSign, reqAdmin: true },
     { id: "ranking", icon: Trophy },
     { id: "historico", icon: HistoryIcon },
-    { id: "comunicacao", icon: MessageCircle, reqAdmin: true } // <-- ABA ADICIONADA AQUI
+    { id: "comunicacao", icon: MessageCircle, reqAdmin: true }
   ].filter((tab) => !tab.reqAdmin || isAdmin);
 
   return (
@@ -3703,6 +3612,60 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
       </header>
 
       <main className="max-w-4xl mx-auto p-4 animate-in fade-in duration-500">
+        
+        {/* AVISO DA VIRADA DO MÊS */}
+        {isAdmin && currentPelada?.lastMonthTurned !== currentMonthKey && (
+          <div className="bg-orange-500 text-white p-6 rounded-[2rem] shadow-lg flex flex-col items-center justify-center text-center border-4 border-orange-400 mb-6">
+            <AlertTriangle size={36} className="mb-3 animate-pulse" />
+            <h3 className="font-black uppercase text-xl italic mb-1">Mês de {currentMonthName}!</h3>
+            <p className="text-[10px] font-bold tracking-widest uppercase mb-6 opacity-90">
+              Você ainda não gerou as cobranças automáticas para este mês.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
+              <button
+                onClick={() => {
+                  showConfirm(
+                    "Gerar cobranças de Mensalidade para todos os mensalistas ativos?",
+                    async () => {
+                      const prs = peladaPlayers.map((p) =>
+                        setDoc(
+                          doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
+                          { hasPlayedThisMonth: false },
+                          { merge: true }
+                        )
+                      );
+                      prs.push(
+                        setDoc(
+                          doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
+                          { lastMonthTurned: currentMonthKey },
+                          { merge: true }
+                        )
+                      );
+                      await Promise.all(prs);
+                      showAlert("Cobranças do novo mês geradas com sucesso!");
+                    }
+                  );
+                }}
+                className="flex-1 bg-white text-orange-600 py-4 rounded-xl font-black uppercase text-[10px] shadow-xl active:scale-95 transition-all"
+              >
+                Gerar Cobranças
+              </button>
+              <button
+                onClick={() => {
+                  setDoc(
+                    doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
+                    { lastMonthTurned: currentMonthKey },
+                    { merge: true }
+                  );
+                }}
+                className="flex-1 bg-orange-600 border border-orange-400 text-white py-4 rounded-xl font-black uppercase text-[10px] shadow-sm active:scale-95 transition-all"
+              >
+                Já fiz (Ocultar)
+              </button>
+            </div>
+          </div>
+        )}
+
         {activeTab === "jogadores" && (
           <PlayersTab
             currentPelada={currentPelada}
@@ -3722,7 +3685,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
             peladaPlayers={peladaPlayers}
           />
         )}
-        {activeTab === "comunicacao" && isAdmin && ( // <-- ABA RENDERIZADA AQUI
+        {activeTab === "comunicacao" && isAdmin && (
           <CommunicationTab
             currentPelada={currentPelada}
             peladaPlayers={peladaPlayers}
@@ -3956,6 +3919,35 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                       className="w-full py-4 bg-orange-50 text-orange-600 rounded-xl font-black text-[10px] uppercase transition-all hover:bg-orange-100"
                     >
                       🚫 Revogar Acesso de Todos
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        showConfirm(
+                          "⚠️ ZERAR CAIXA E DÍVIDAS: Isso vai apagar TODO o extrato, despesas, saldo atual e vai ZERAR as dívidas de todos os jogadores. Confirmar?",
+                          async () => {
+                            const prs = peladaPlayers.map((p) =>
+                              setDoc(
+                                doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
+                                { debt: 0, debtDetails: [], paid: true },
+                                { merge: true }
+                              )
+                            );
+                            prs.push(
+                              setDoc(
+                                doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
+                                { expenses: [], paymentLog: [], currentCash: 0 },
+                                { merge: true }
+                              )
+                            );
+                            await Promise.all(prs);
+                            showAlert("Histórico financeiro e dívidas zerados com sucesso!");
+                          }
+                        )
+                      }
+                      className="w-full py-4 bg-orange-100 text-orange-700 rounded-xl font-black text-[10px] uppercase transition-all hover:bg-orange-200 mt-3 border border-orange-200"
+                    >
+                      🔄 Zerar Financeiro (Caixa e Dívidas)
                     </button>
 
                     <button
@@ -4374,7 +4366,6 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL DE CRIAÇÃO DE GRUPO COM AVULSOS DINÂMICOS */}
       {isNewPeladaModalOpen && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm">
           <div className="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl animate-in slide-in-from-bottom-10 duration-300 max-h-[90vh] overflow-y-auto">
