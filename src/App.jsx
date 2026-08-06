@@ -1878,6 +1878,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const [showReport, setShowReport] = useState(false);
   const [showValues, setShowValues] = useState(true); // Ocultar Valores
 
+  const currentMonthKey = new Date().getMonth() + "-" + new Date().getFullYear();
+  const currentMonthName = new Date().toLocaleString("pt-BR", { month: "long" }).toUpperCase();
+
   const [tempData, setTempData] = useState(null);
   const avulsoPlans = useMemo(
     () => getAvulsoPlans(currentPelada),
@@ -1963,6 +1966,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 
     const newLog = {
       id: Date.now(),
+      playerId: paymentModal.player.id,
       playerName: String(pUpd.name),
       amount: amt,
       mode: paymentModal.mode,
@@ -2092,6 +2096,51 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           }
         );
         setPaymentModal(null);
+      }
+    );
+  };
+
+  const handleUndoPayment = (log) => {
+    showConfirm(
+      `DESFAZER o registro de R$ ${Number(log.amount).toFixed(2)} do(a) ${log.playerName}? O valor será revertido no caixa e a dívida voltará para o atleta.`,
+      async () => {
+        const pUpd = peladaPlayers.find((p) => p.id === log.playerId || String(p.name) === log.playerName);
+        if (!pUpd) {
+          showAlert("Jogador não encontrado para reverter a dívida.");
+          return;
+        }
+
+        let nCash = Number(currentPelada.currentCash || 0);
+        let nDebt = Number(pUpd.debt || 0);
+        let nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
+
+        if (log.mode === "pay") {
+          nCash -= Number(log.amount);
+          nDebt += Number(log.amount);
+          nDebtDetails.push(`Desfeito: ${log.details} (R$ ${Number(log.amount).toFixed(2)})`);
+        } else if (log.mode === "refund") {
+          nCash += Number(log.amount);
+          nDebt = Math.max(0, nDebt - Number(log.amount));
+          nDebtDetails.push(`Estorno Revertido (R$ ${Number(log.amount).toFixed(2)})`);
+        }
+
+        const newLogs = (currentPelada.paymentLog || []).filter((l) => l.id !== log.id);
+
+        const p1 = setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), {
+          ...currentPelada,
+          currentCash: nCash,
+          paymentLog: newLogs,
+        });
+
+        const p2 = setDoc(doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()), {
+          ...pUpd,
+          debt: nDebt,
+          debtDetails: nDebtDetails,
+          paid: nDebt === 0,
+        });
+
+        await Promise.all([p1, p2]);
+        showAlert("Pagamento desfeito! Caixa e dívida atualizados.");
       }
     );
   };
@@ -2282,6 +2331,44 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 
   return (
     <div className="space-y-6 mt-4 animate-in fade-in duration-500">
+      {currentPelada?.lastMonthTurned !== currentMonthKey && (
+        <div className="bg-orange-500 text-white p-6 rounded-[2rem] shadow-lg flex flex-col items-center justify-center text-center animate-pulse border-4 border-orange-400">
+          <AlertTriangle size={36} className="mb-3" />
+          <h3 className="font-black uppercase text-xl italic mb-1">Mês de {currentMonthName}!</h3>
+          <p className="text-[10px] font-bold tracking-widest uppercase mb-6 opacity-90">
+            Você ainda não gerou as cobranças automáticas para este mês.
+          </p>
+          <button
+            onClick={() => {
+              showConfirm(
+                "Gerar cobranças de Mensalidade para todos os mensalistas ativos?",
+                async () => {
+                  const prs = peladaPlayers.map((p) =>
+                    setDoc(
+                      doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
+                      { hasPlayedThisMonth: false },
+                      { merge: true }
+                    )
+                  );
+                  prs.push(
+                    setDoc(
+                      doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
+                      { lastMonthTurned: currentMonthKey },
+                      { merge: true }
+                    )
+                  );
+                  await Promise.all(prs);
+                  showAlert("Cobranças do novo mês geradas com sucesso!");
+                }
+              );
+            }}
+            className="bg-white text-orange-600 px-8 py-4 rounded-xl font-black uppercase text-xs shadow-xl active:scale-95 transition-all"
+          >
+            Gerar Cobranças Agora
+          </button>
+        </div>
+      )}
+
       {/* HEADER DE PRIVACIDADE */}
       <div className="flex justify-between items-center mb-1 px-2">
         <h2 className={`text-lg font-black italic uppercase ${theme.textMain}`}>
@@ -2522,6 +2609,13 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                             p.id.toString()
                           ),
                           { hasPlayedThisMonth: false },
+                          { merge: true }
+                        )
+                      );
+                      prs.push(
+                        setDoc(
+                          doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
+                          { lastMonthTurned: currentMonthKey },
                           { merge: true }
                         )
                       );
@@ -2795,48 +2889,57 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                       key={log.id}
                       className="flex justify-between items-center p-4 bg-white rounded-2xl border border-slate-100 shadow-sm animate-in slide-in-from-right-4"
                     >
-                      <div>
-                        <p className="font-black text-slate-800 text-xs uppercase">
+                      <div className="flex-1 min-w-0 pr-2">
+                        <p className="font-black text-slate-800 text-xs uppercase truncate">
                           {log.playerName}
                         </p>
-                        <p className="text-[9px] font-bold text-slate-500 uppercase mt-1">
+                        <p className="text-[9px] font-bold text-slate-500 uppercase mt-1 truncate">
                           {log.date} • {log.details}
                         </p>
                       </div>
-                      <div className="flex flex-col items-end">
-                        <span
-                          className={`font-black italic text-sm ${
-                            log.mode === "pay"
-                              ? "text-emerald-600"
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex flex-col items-end">
+                          <span
+                            className={`font-black italic text-sm ${
+                              log.mode === "pay"
+                                ? "text-emerald-600"
+                                : log.mode === "refund"
+                                ? "text-red-600"
+                                : "text-slate-600"
+                            }`}
+                          >
+                            {log.mode === "pay"
+                              ? "+"
                               : log.mode === "refund"
-                              ? "text-red-600"
-                              : "text-slate-600"
-                          }`}
-                        >
-                          {log.mode === "pay"
-                            ? "+"
-                            : log.mode === "refund"
-                            ? "-"
-                            : ""}{" "}
-                          {showValues
-                            ? `R$ ${Number(log.amount).toFixed(2)}`
-                            : "R$ •••••"}
-                        </span>
-                        <span
-                          className={`text-[7px] font-black uppercase px-2 py-0.5 rounded mt-1.5 tracking-widest ${
-                            log.mode === "pay"
-                              ? "bg-emerald-50 text-emerald-600"
+                              ? "-"
+                              : ""}{" "}
+                            {showValues
+                              ? `R$ ${Number(log.amount).toFixed(2)}`
+                              : "R$ •••••"}
+                          </span>
+                          <span
+                            className={`text-[7px] font-black uppercase px-2 py-0.5 rounded mt-1.5 tracking-widest ${
+                              log.mode === "pay"
+                                ? "bg-emerald-50 text-emerald-600"
+                                : log.mode === "refund"
+                                ? "bg-red-50 text-red-600"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {log.mode === "pay"
+                              ? "Recebido"
                               : log.mode === "refund"
-                              ? "bg-red-50 text-red-600"
-                              : "bg-slate-100 text-slate-600"
-                          }`}
+                              ? "Estornado"
+                              : "Ajuste"}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => handleUndoPayment(log)}
+                          className="p-2.5 bg-slate-50 text-slate-400 rounded-xl hover:text-red-500 hover:bg-red-50 transition-colors shadow-sm"
+                          title="Desfazer e Reverter Baixa"
                         >
-                          {log.mode === "pay"
-                            ? "Recebido"
-                            : log.mode === "refund"
-                            ? "Estornado"
-                            : "Ajuste"}
-                        </span>
+                          <RotateCcw size={16} />
+                        </button>
                       </div>
                     </div>
                   ))}
