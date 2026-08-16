@@ -99,8 +99,6 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-const APP_MASTER_CODE = "BOLA10";
-
 // =========================================================================
 // FUNÇÃO AJUDANTE PARA OS PLANOS AVULSOS
 // =========================================================================
@@ -4002,7 +4000,6 @@ export default function App() {
   const [useTwoAvulsos, setUseTwoAvulsos] = useState(false);
 
   const [isRegisterMode, setIsRegisterMode] = useState(false);
-  const [masterCodeInput, setMasterCodeInput] = useState("");
 
   const peladas = useMemo(
     () => allPeladas.filter((p) => (p.members || []).includes(user?.uid)),
@@ -4069,10 +4066,6 @@ export default function App() {
     setAuthError("");
 
     if (isRegisterMode) {
-      if (masterCodeInput.trim().toUpperCase() !== APP_MASTER_CODE) {
-        setAuthError("Código de liberação incorreto!");
-        return;
-      }
       try {
         await createUserWithEmailAndPassword(auth, email, password);
       } catch (error) {
@@ -4188,24 +4181,6 @@ export default function App() {
           )}
 
           <form onSubmit={handleAuth} className="space-y-4">
-            {isRegisterMode && (
-              <div className="bg-indigo-50 p-4 rounded-2xl border-2 border-indigo-100 mb-2 animate-in fade-in">
-                <p className="text-[10px] font-black text-indigo-800 uppercase tracking-widest mb-2 flex items-center justify-center gap-1">
-                  <Lock size={12} /> Código de Liberação
-                </p>
-                <input
-                  type="text"
-                  required
-                  className="w-full p-4 rounded-xl bg-white outline-none font-black text-center text-indigo-700 border border-indigo-200 focus:border-indigo-400 transition-all uppercase placeholder:opacity-50 shadow-inner"
-                  value={masterCodeInput}
-                  onChange={(e) =>
-                    setMasterCodeInput(e.target.value.toUpperCase())
-                  }
-                  placeholder="Ex: BOLA10"
-                />
-              </div>
-            )}
-
             <input
               type="email"
               required
