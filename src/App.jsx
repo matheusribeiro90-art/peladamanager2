@@ -43,7 +43,6 @@ import {
   Printer,
   GitPullRequestDraft,
   ImageIcon,
-  Zap,
   Search,
   Eye,
   EyeOff,
@@ -1968,6 +1967,15 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         )}`
       );
       detailsStr = "Estorno de valor";
+    } else if (paymentModal.mode === "add") {
+      nDebt += amt;
+      const dDesc = paymentModal.desc || "Cobrança Manual";
+      nDebtDetails.push(
+        `${dDesc} (R$ ${amt.toFixed(2)}): ${new Date().toLocaleDateString(
+          "pt-BR"
+        )}`
+      );
+      detailsStr = `Nova Cobrança: ${dDesc}`;
     } else {
       nDebt = amt;
       if (nDebt === 0) nDebtDetails = [];
@@ -2041,6 +2049,13 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           }
        } else if (log.mode === "refund") {
           newCash += Number(log.amount || 0);
+          if (pUpd) {
+             await setDoc(doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()), {
+                debt: Math.max(0, Number(pUpd.debt || 0) - Number(log.amount || 0)),
+                paid: Math.max(0, Number(pUpd.debt || 0) - Number(log.amount || 0)) === 0
+             }, { merge: true });
+          }
+       } else if (log.mode === "add") {
           if (pUpd) {
              await setDoc(doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()), {
                 debt: Math.max(0, Number(pUpd.debt || 0) - Number(log.amount || 0)),
@@ -2248,9 +2263,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                     <td className="p-3 border border-slate-200 text-slate-500">{log.date}</td>
                     <td className="p-3 border border-slate-200 font-black text-slate-800 uppercase">{log.playerName}</td>
                     <td className="p-3 border border-slate-200 text-[10px] font-bold uppercase">
-                      {log.mode === "pay" ? "Recebimento" : log.mode === "refund" ? "Estorno" : "Ajuste"}
+                      {log.mode === "pay" ? "Recebimento" : log.mode === "refund" ? "Estorno" : log.mode === "add" ? "Nova Cobrança" : "Ajuste"}
                     </td>
-                    <td className={`p-3 border border-slate-200 text-right font-black ${log.mode === "pay" ? "text-emerald-600" : log.mode === "refund" ? "text-red-600" : "text-slate-600"}`}>
+                    <td className={`p-3 border border-slate-200 text-right font-black ${log.mode === "pay" ? "text-emerald-600" : log.mode === "refund" ? "text-red-600" : log.mode === "add" ? "text-orange-500" : "text-slate-600"}`}>
                       R$ {Number(log.amount).toFixed(2)}
                     </td>
                   </tr>
@@ -2591,6 +2606,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                           amount: player.debt || "",
                           mode: "pay",
                           selectedDetailIndices: [],
+                          desc: ""
                         })
                       }
                       className={`px-5 py-2.5 rounded-xl text-[10px] font-black ${theme.bgMain} text-white shadow-md active:scale-95 transition-transform`}
@@ -2793,6 +2809,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                                 ? "text-emerald-600"
                                 : log.mode === "refund"
                                 ? "text-red-600"
+                                : log.mode === "add"
+                                ? "text-orange-500"
                                 : "text-slate-600"
                             }`}
                           >
@@ -2811,6 +2829,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                                 ? "bg-emerald-50 text-emerald-600"
                                 : log.mode === "refund"
                                 ? "bg-red-50 text-red-600"
+                                : log.mode === "add"
+                                ? "bg-orange-50 text-orange-600"
                                 : "bg-slate-100 text-slate-600"
                             }`}
                           >
@@ -2818,6 +2838,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                               ? "Recebido"
                               : log.mode === "refund"
                               ? "Estornado"
+                              : log.mode === "add"
+                              ? "Nova Cobrança"
                               : "Ajuste"}
                           </span>
                         </div>
@@ -2851,15 +2873,16 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             </p>
 
             <div className="flex gap-2 mb-6 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
-              {["pay", "refund", "edit"].map((m) => (
+              {["pay", "refund", "add"].map((m) => (
                 <button
                   key={m}
                   onClick={() =>
                     setPaymentModal({
                       ...paymentModal,
                       mode: m,
-                      amount: paymentModal.player?.debt || "",
+                      amount: m === "pay" || m === "refund" ? paymentModal.player?.debt || "" : "",
                       selectedDetailIndices: [],
+                      desc: ""
                     })
                   }
                   className={`flex-1 py-3 rounded-xl font-black text-[9px] uppercase transition-all ${
@@ -2872,7 +2895,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                     ? "Receber"
                     : m === "refund"
                     ? "Estornar"
-                    : "Ajustar"}
+                    : "+ Lançar Dívida"}
                 </button>
               ))}
             </div>
@@ -2984,6 +3007,21 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 </div>
               )}
 
+            {paymentModal.mode === "add" && (
+              <input
+                type="text"
+                className="w-full p-4 rounded-2xl bg-slate-50 mb-3 text-center font-bold text-sm outline-none border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                placeholder="Ex: Diferença Mensalidade"
+                value={paymentModal.desc || ""}
+                onChange={(e) =>
+                  setPaymentModal({
+                    ...paymentModal,
+                    desc: e.target.value,
+                  })
+                }
+              />
+            )}
+
             <input
               type="number"
               className={`w-full p-5 rounded-2xl bg-slate-50 mb-6 text-center font-black text-3xl outline-none border-2 border-transparent ${theme.ring} shadow-inner`}
@@ -3005,12 +3043,12 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               Confirmar Operação
             </button>
 
-            {paymentModal.mode === "edit" && (
+            {paymentModal.mode === "add" && (
               <button
                 onClick={handleForgiveAll}
                 className="w-full mt-4 py-4 rounded-xl bg-red-50 text-red-600 font-black uppercase text-[10px] tracking-widest hover:bg-red-100 transition-colors border border-red-100"
               >
-                🚫 Zerar Dívida (Isentar sem Extrato)
+                🚫 Perdoar / Zerar Dívida (Sem Extrato)
               </button>
             )}
 
