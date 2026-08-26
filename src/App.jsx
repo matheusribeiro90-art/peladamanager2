@@ -1412,35 +1412,33 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
           <div
             id="teams-export-area"
-            className="p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-6"
+            className="bg-slate-50 rounded-2xl border border-slate-100 mb-6 p-2"
           >
-            <div className="text-center mb-6">
-              <h3 className="text-xl font-black italic uppercase text-slate-800 tracking-tighter">
+            <div className="text-center mb-3">
+              <h3 className="text-lg font-black italic uppercase text-slate-800 tracking-tighter leading-none">
                 🏆 {currentPelada.name}
               </h3>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                {new Date().toLocaleDateString("pt-BR")} •{" "}
-                {activePlayers.length} Atletas Inscritos
+              <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+                {new Date().toLocaleDateString("pt-BR")} • {activePlayers.length} Inscritos
               </p>
             </div>
 
-            <div className="flex md:grid md:grid-cols-2 gap-4 overflow-x-auto pb-4 snap-x snap-mandatory -mx-4 px-4 text-left" style={{ scrollbarWidth: 'none' }}>
+            {/* VISÃO TÁTICA COMPACTA: 3 COLUNAS LADO A LADO SEMPRE */}
+            <div className="grid grid-cols-3 gap-1.5 text-left">
               {generatedTeams.map((team, tIdx) => (
                 <div
                   key={tIdx}
-                  className={`min-w-[85vw] md:min-w-0 snap-center bg-white border-2 rounded-xl overflow-hidden shadow-sm transition-all ${theme.borderLight}`}
+                  className={`bg-white border rounded-lg overflow-hidden shadow-sm transition-all ${theme.borderLight}`}
                 >
                   <div
-                    className={`p-2 px-3 flex justify-between items-center text-white font-black italic text-xs ${theme.bgMain}`}
+                    className={`p-1.5 flex justify-between items-center text-white font-black italic text-[9px] ${theme.bgMain}`}
                   >
-                    <span>Time {tIdx + 1}</span>
-                    <div className="flex gap-2">
-                      <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px] shadow-inner flex items-center">
-                        {team.filter((p) => !p.isGhost).length} jog
-                      </span>
-                    </div>
+                    <span>T{tIdx + 1}</span>
+                    <span className="bg-white/20 px-1 py-0.5 rounded text-[7px] shadow-inner">
+                      {team.filter((p) => !p.isGhost).length}
+                    </span>
                   </div>
-                  <div className="p-2 space-y-1.5 min-h-[40px]">
+                  <div className="p-1 space-y-1 min-h-[30px]">
                     {team.map((p, pIdx) => {
                       const isSel =
                         selectedForSwap?.tIdx === tIdx &&
@@ -1451,14 +1449,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                           <button
                             key={p.id}
                             onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                            className={`w-full flex items-center justify-between p-2 rounded-lg transition-all border ${
+                            className={`w-full flex items-center justify-start p-1.5 rounded transition-all border-b ${
                               isSel
                                 ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
-                                : "bg-white border-slate-100 hover:border-slate-300 hover:bg-slate-50"
+                                : "bg-slate-50 border-slate-100 hover:border-slate-300"
                             }`}
                           >
-                            <div className="flex items-center gap-2 min-w-0 pr-1">
-                              + Vaga Livre
+                            <span className="text-[8px] font-black text-slate-400 uppercase">
+                              + Vaga
                             </span>
                           </button>
                         );
@@ -1470,55 +1468,42 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                         <button
                           key={p.id}
                           onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                          className={`w-full flex items-center justify-between p-2 rounded-lg transition-all border ${
+                          className={`w-full flex items-center justify-between p-1.5 rounded transition-all border-b ${
                             isSel
                               ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
-                              : "bg-white border-slate-100 hover:border-slate-300 hover:bg-slate-50"
+                              : "bg-white border-slate-50 hover:bg-slate-50"
                           }`}
                         >
-                          <div className="flex items-center gap-2 min-w-0 pr-1">
+                          <div className="flex items-center gap-1 min-w-0 pr-1 overflow-hidden">
                             <div
-                              className={`w-2.5 h-2.5 shrink-0 rounded-full ${
+                              className={`w-1.5 h-1.5 shrink-0 rounded-full ${
                                 p.gender === "F" ? "bg-pink-400" : "bg-blue-400"
                               }`}
                             />
-                            <span className="text-[10px] font-black text-slate-700 uppercase italic whitespace-normal break-words leading-tight text-left">
+                            <span className="text-[8.5px] font-black text-slate-700 uppercase italic truncate text-left leading-tight">
                               {
                                 String(p.name || "")
                                   .trim()
                                   .split(/\s+/)[0]
                               }
                             </span>
-
                             {p.isSpecial && (
-                              <span
-                                className={`shrink-0 flex items-center justify-center p-1 rounded-md bg-slate-100 text-slate-500`}
-                                title={isVolley ? "Líbero" : "Goleiro"}
-                              >
-                                {isVolley ? (
-                                  <LiberoIcon size={12} />
-                                ) : (
-                                  <GloveIcon size={12} />
-                                )}
+                              <span className="shrink-0 text-slate-500">
+                                {isVolley ? <LiberoIcon size={8} /> : <GloveIcon size={8} />}
                               </span>
                             )}
                           </div>
 
                           {isMatchActive && (
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center gap-0.5 shrink-0">
                               <span
-                                className={`text-[8px] font-black px-1.5 py-0.5 rounded ${
+                                className={`text-[6.5px] font-black px-1 rounded ${
                                   pStats && pStats.wins > 0
                                     ? "bg-emerald-50 text-emerald-600"
                                     : "bg-slate-100 text-slate-400"
                                 }`}
                               >
                                 {pStats?.wins || 0}V
-                              </span>
-                              <span
-                                className={`text-[8px] font-black px-1.5 py-0.5 rounded bg-slate-100 text-slate-400`}
-                              >
-                                {pStats?.matches || 0}J
                               </span>
                             </div>
                           )}
