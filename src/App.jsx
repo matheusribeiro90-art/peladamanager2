@@ -43,6 +43,7 @@ import {
   Printer,
   GitPullRequestDraft,
   ImageIcon,
+  Zap,
   Search,
   Eye,
   EyeOff,
@@ -764,6 +765,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [currentMatch, setCurrentMatch] = useState({ t1: "", t2: "" });
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
+  // Estados para Edição Rápida de Time (Modo Lote)
+  const [editingTeamIdx, setEditingTeamIdx] = useState(null);
+  const [teamEditSelection, setTeamEditSelection] = useState([]);
+  const [teamEditSearch, setTeamEditSearch] = useState("");
+
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
   const [ruleP1, setRuleP1] = useState("");
   const [ruleP2, setRuleP2] = useState("");
@@ -1405,7 +1411,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           <div className="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl mb-4 flex flex-col md:flex-row items-center gap-3 shadow-inner">
             <ArrowLeftRight size={18} className="text-indigo-500 shrink-0" />
             <p className="text-[9px] md:text-[10px] font-black text-indigo-800 uppercase tracking-tight">
-              Dê 2 Toques em jogadores diferentes a qualquer momento para os trocar.
+              Toque no ✏️ para escalar/substituir mais rápido.
             </p>
           </div>
 
@@ -1434,9 +1440,22 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   >
                     <span>Time {tIdx + 1}</span>
                     <div className="flex gap-2">
-                      <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px] shadow-inner">
+                      <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px] shadow-inner flex items-center">
                         {team.filter((p) => !p.isGhost).length} jog
                       </span>
+                      {isAdmin && (
+                        <button
+                          onClick={() => {
+                            setEditingTeamIdx(tIdx);
+                            setTeamEditSelection(team.filter(p => !p.isGhost).map(p => p.id));
+                            setTeamEditSearch("");
+                          }}
+                          className="bg-white/20 p-1.5 rounded-lg hover:bg-white/30 transition-colors shadow-sm active:scale-95"
+                          title="Editar Time Rápido"
+                        >
+                          <Pencil size={12} />
+                        </button>
+                      )}
                     </div>
                   </div>
                   <div className="p-2 space-y-1.5 min-h-[40px]">
@@ -1591,8 +1610,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
               <div className="flex flex-col items-center gap-6 mb-6">
                 <div className="flex w-full items-center justify-between gap-4">
-                  <div className="flex-1 flex flex-wrap gap-2 justify-end">
-                    {generatedTeams.map((_, i) => (
+                  <div className="flex-1 flex flex-col gap-2">
+                    {generatedTeams.map((teamData, i) => (
                       <button
                         key={`t1-${i}`}
                         onClick={() => {
@@ -1604,21 +1623,25 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             null
                           );
                         }}
-                        className={`w-12 h-12 rounded-xl font-black text-sm flex items-center justify-center transition-all ${
+                        className={`w-full p-2 rounded-xl flex flex-col items-center justify-center transition-all min-h-[60px] ${
                           currentMatch.t1 === i
-                            ? theme.bgMain + " text-white shadow-lg scale-110"
-                            : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                            ? theme.bgMain + " text-white shadow-lg scale-[1.02]"
+                            : "bg-white border-2 border-slate-100 text-slate-500 hover:border-slate-300 shadow-sm"
                         }`}
                       >
-                        T{i + 1}
+                        <span className="font-black text-sm">Time {i + 1}</span>
+                        <span className={`text-[7.5px] font-bold opacity-80 mt-1 leading-tight text-center px-1 truncate w-full ${currentMatch.t1 === i ? "text-white" : "text-slate-400"}`}>
+                           {teamData.filter(p => !p.isGhost).slice(0, 3).map(p => p.name.split(' ')[0]).join(', ')}
+                           {teamData.filter(p => !p.isGhost).length > 3 ? ', ...' : ''}
+                        </span>
                       </button>
                     ))}
                   </div>
                   <span className="font-black text-slate-300 text-2xl px-2 italic">
                     X
                   </span>
-                  <div className="flex-1 flex flex-wrap gap-2 justify-start">
-                    {generatedTeams.map((_, i) => (
+                  <div className="flex-1 flex flex-col gap-2">
+                    {generatedTeams.map((teamData, i) => (
                       <button
                         key={`t2-${i}`}
                         onClick={() => {
@@ -1630,18 +1653,22 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             null
                           );
                         }}
-                        className={`w-12 h-12 rounded-xl font-black text-sm flex items-center justify-center transition-all ${
+                        className={`w-full p-2 rounded-xl flex flex-col items-center justify-center transition-all min-h-[60px] ${
                           currentMatch.t2 === i
-                            ? theme.bgSec + " text-white shadow-lg scale-110"
-                            : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                            ? theme.bgSec + " text-white shadow-lg scale-[1.02]"
+                            : "bg-white border-2 border-slate-100 text-slate-500 hover:border-slate-300 shadow-sm"
                         }`}
                       >
-                        T{i + 1}
+                        <span className="font-black text-sm">Time {i + 1}</span>
+                        <span className={`text-[7.5px] font-bold opacity-80 mt-1 leading-tight text-center px-1 truncate w-full ${currentMatch.t2 === i ? "text-white" : "text-slate-400"}`}>
+                           {teamData.filter(p => !p.isGhost).slice(0, 3).map(p => p.name.split(' ')[0]).join(', ')}
+                           {teamData.filter(p => !p.isGhost).length > 3 ? ', ...' : ''}
+                        </span>
                       </button>
                     ))}
                   </div>
                 </div>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center mt-2">
                   Selecione quem está jogando para dar Pontos!
                 </p>
               </div>
@@ -1799,6 +1826,108 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               Voltar
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Modal de Edição Rápida de Time (O Segredo da Velocidade) */}
+      {editingTeamIdx !== null && isAdmin && (
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in zoom-in duration-200">
+            <div className="bg-white w-full max-w-md rounded-[2.5rem] p-6 shadow-2xl flex flex-col max-h-[90vh]">
+                <div className="flex justify-between items-center mb-4 shrink-0">
+                    <h3 className={`text-xl font-black italic uppercase ${theme.textMain}`}>
+                        Escalar Time {editingTeamIdx + 1}
+                    </h3>
+                    <button onClick={() => setEditingTeamIdx(null)} className="p-2 bg-slate-100 hover:bg-slate-200 transition-colors rounded-full text-slate-400">
+                        <X size={20} />
+                    </button>
+                </div>
+
+                <div className="relative mb-4 shrink-0">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Search size={16} className="text-slate-400" />
+                    </div>
+                    <input
+                        type="text"
+                        placeholder="Buscar atleta..."
+                        value={teamEditSearch}
+                        onChange={(e) => setTeamEditSearch(e.target.value)}
+                        className="w-full pl-10 p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-sm shadow-inner focus:border-indigo-400 transition-colors"
+                    />
+                </div>
+
+                <p className="text-[10px] font-black uppercase text-slate-400 mb-3 text-center shrink-0 tracking-widest">
+                   {teamEditSelection.length} selecionados (Padrão: {playersPerTeam})
+                </p>
+
+                <div className="flex-1 overflow-y-auto space-y-2 mb-4 pr-1">
+                    {activePlayers.filter(p => String(p.name).toLowerCase().includes(teamEditSearch.toLowerCase())).map(p => {
+                        const isSel = teamEditSelection.includes(p.id);
+                        
+                        let inOtherTeam = null;
+                        if (!isSel) {
+                            generatedTeams.forEach((t, i) => {
+                                if (i !== editingTeamIdx && t.some(tp => tp.id === p.id)) {
+                                    inOtherTeam = i + 1;
+                                }
+                            });
+                        }
+
+                        return (
+                            <button
+                                key={p.id}
+                                onClick={() => {
+                                    if (isSel) setTeamEditSelection(prev => prev.filter(id => id !== p.id));
+                                    else setTeamEditSelection(prev => [...prev, p.id]);
+                                }}
+                                className={`w-full p-3 rounded-2xl flex items-center justify-between border-2 transition-all active:scale-[0.98] ${isSel ? `border-indigo-400 bg-indigo-50 shadow-sm` : 'border-slate-100 bg-white hover:border-slate-200'}`}
+                            >
+                                <div className="flex flex-col items-start">
+                                    <span className={`font-black text-sm uppercase italic ${isSel ? 'text-indigo-800' : 'text-slate-700'}`}>{p.name}</span>
+                                    {inOtherTeam && <span className="text-[8px] font-bold bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded uppercase mt-1 tracking-widest">No Time {inOtherTeam}</span>}
+                                </div>
+                                {isSel ? <CheckSquare className="text-indigo-600" size={20} /> : <Square className="text-slate-300" size={20} />}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <button
+                    onClick={() => {
+                        // Salva o histórico para o botão "Desfazer"
+                        setSwapHistory([...swapHistory, JSON.parse(JSON.stringify(generatedTeams))]);
+
+                        let newTeams = JSON.parse(JSON.stringify(generatedTeams));
+                        const newRoster = teamEditSelection.map(id => activePlayers.find(p => p.id === id)).filter(Boolean);
+
+                        // Remove jogadores roubados dos outros times
+                        newTeams = newTeams.map((team, idx) => {
+                            if (idx === editingTeamIdx) return team;
+                            return team.map(p => {
+                                if (!p.isGhost && teamEditSelection.includes(p.id)) {
+                                    return { id: `vaga_${Math.random()}`, name: "Vaga Livre", isGhost: true };
+                                }
+                                return p;
+                            });
+                        });
+
+                        // Constrói o time editado
+                        let editedTeam = [...newRoster];
+                        while(editedTeam.length < playersPerTeam) {
+                            editedTeam.push({ id: `vaga_${Math.random()}`, name: "Vaga Livre", isGhost: true });
+                        }
+                        newTeams[editingTeamIdx] = editedTeam;
+
+                        setGeneratedTeams(newTeams);
+                        setEditingTeamIdx(null);
+                        
+                        if (isMatchActive) syncMatchToCloud(newTeams, null, null);
+                        else syncDraftToCloud(newTeams);
+                    }}
+                    className={`w-full py-5 text-white rounded-2xl font-black uppercase text-sm shadow-xl active:scale-95 transition-transform shrink-0 ${theme.bgMain}`}
+                >
+                    Salvar Time
+                </button>
+            </div>
         </div>
       )}
 
