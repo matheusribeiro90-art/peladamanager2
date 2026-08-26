@@ -70,9 +70,6 @@ import {
   deleteDoc,
 } from "firebase/firestore";
 
-// =========================================================================
-// CONFIGURAÇÃO FIREBASE E CHAVES
-// =========================================================================
 const myFirebaseConfig = {
   apiKey: "AIzaSyCusoFjGH2uYBpv3eAwYSJU8fyaoAaBuLg",
   authDomain: "peladamanager-beaa0.firebaseapp.com",
@@ -99,9 +96,6 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-// =========================================================================
-// FUNÇÃO AJUDANTE PARA OS PLANOS AVULSOS
-// =========================================================================
 const getAvulsoPlans = (pelada) => {
   if (!pelada) return [];
   if (pelada.avulsoPlans && pelada.avulsoPlans.length > 0)
@@ -122,9 +116,6 @@ const getAvulsoPlans = (pelada) => {
   ];
 };
 
-// =========================================================================
-// ÍCONES PERSONALIZADOS
-// =========================================================================
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
     width={size}
@@ -228,7 +219,6 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const isAllSelected =
     activePlayers.length === peladaPlayers.length && peladaPlayers.length > 0;
 
-  // Lógica do Aviso Inteligente de Mês
   const isBeginningOfMonth = new Date().getDate() <= 10;
   const needsMonthFlip = isBeginningOfMonth && peladaPlayers.some(p => p.type === "mensalista" && p.hasPlayedThisMonth);
 
@@ -342,7 +332,6 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   return (
     <div className="space-y-4 animate-in fade-in duration-500 mt-4">
       
-      {/* AVISO INTELIGENTE DE VIRADA DE MÊS */}
       {isAdmin && needsMonthFlip && !hideMonthWarning && (
         <div className="bg-orange-500 p-4 rounded-[2rem] mb-6 shadow-lg animate-pulse border-2 border-orange-400">
           <h3 className="font-black text-white uppercase text-sm mb-2 flex items-center gap-2">
@@ -572,7 +561,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
         </div>
       </section>
 
-      {/* Modal Jogador */}
+      {}
       {isPlayerFormOpen && isAdmin && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl p-8 max-h-[90vh] overflow-y-auto">
@@ -749,7 +738,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     theme,
     isVolley,
     isAdmin,
-    showRatings,
   } = useContext(AppContext);
 
   const [playersPerTeam, setPlayersPerTeam] = useState(6);
@@ -1047,7 +1035,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       if (penalty === 0) break;
     }
 
-    const paddedTeams = bestTeams.map((team, tIdx) => {
+    const paddedTeams = bestTeams.map((team) => {
       let arr = [...team];
       while (arr.length < playersPerTeam) {
         arr.push({
@@ -1385,6 +1373,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         </section>
       )}
 
+      {}
       {generatedTeams.length > 0 && (
         <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200 animate-in fade-in duration-500">
           <div className="flex justify-between items-center mb-2 px-1">
@@ -1521,7 +1510,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-indigo-600 text-white pl-5 pr-2 py-2.5 rounded-full shadow-2xl z-50 font-black text-[10px] uppercase flex items-center gap-3 animate-in slide-in-from-bottom-5 border-2 border-indigo-400">
               <span className="flex items-center gap-2">
                 <ArrowLeftRight size={14} className="animate-pulse" />
-                Trocando {generatedTeams[selectedForSwap.tIdx][selectedForSwap.pIdx]?.name?.split(' ')[0]}...
+                Trocando {String(generatedTeams[selectedForSwap.tIdx][selectedForSwap.pIdx]?.name || "").split(' ')[0]}...
               </span>
               <button onClick={() => setSelectedForSwap(null)} className="bg-white/20 p-1.5 rounded-full hover:bg-white/30 transition-colors active:scale-90">
                 <X size={14}/>
@@ -1588,6 +1577,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 <Swords size={18} /> Lançamento Rápido da Partida
               </h3>
 
+              {}
               <div className="flex flex-col items-center gap-6 mb-6">
                 <div className="flex w-full items-center justify-between gap-4">
                   <div className="flex-1 flex flex-col gap-2">
@@ -1611,7 +1601,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                       >
                         <span className="font-black text-sm">Time {i + 1}</span>
                         <span className={`text-[7.5px] font-bold opacity-80 mt-1 leading-tight text-center px-1 truncate w-full ${currentMatch.t1 === i ? "text-white" : "text-slate-400"}`}>
-                           {teamData.filter(p => !p.isGhost).slice(0, 3).map(p => p.name.split(' ')[0]).join(', ')}
+                           {teamData.filter(p => !p.isGhost).slice(0, 3).map(p => String(p.name || "").split(' ')[0]).join(', ')}
                            {teamData.filter(p => !p.isGhost).length > 3 ? ', ...' : ''}
                         </span>
                       </button>
@@ -1641,7 +1631,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                       >
                         <span className="font-black text-sm">Time {i + 1}</span>
                         <span className={`text-[7.5px] font-bold opacity-80 mt-1 leading-tight text-center px-1 truncate w-full ${currentMatch.t2 === i ? "text-white" : "text-slate-400"}`}>
-                           {teamData.filter(p => !p.isGhost).slice(0, 3).map(p => p.name.split(' ')[0]).join(', ')}
+                           {teamData.filter(p => !p.isGhost).slice(0, 3).map(p => String(p.name || "").split(' ')[0]).join(', ')}
                            {teamData.filter(p => !p.isGhost).length > 3 ? ', ...' : ''}
                         </span>
                       </button>
@@ -1806,108 +1796,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               Voltar
             </button>
           </div>
-        </div>
-      )}
-
-      {/* Modal de Edição Rápida de Time (O Segredo da Velocidade) */}
-      {editingTeamIdx !== null && isAdmin && (
-        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in zoom-in duration-200">
-            <div className="bg-white w-full max-w-md rounded-[2.5rem] p-6 shadow-2xl flex flex-col max-h-[90vh]">
-                <div className="flex justify-between items-center mb-4 shrink-0">
-                    <h3 className={`text-xl font-black italic uppercase ${theme.textMain}`}>
-                        Escalar Time {editingTeamIdx + 1}
-                    </h3>
-                    <button onClick={() => setEditingTeamIdx(null)} className="p-2 bg-slate-100 hover:bg-slate-200 transition-colors rounded-full text-slate-400">
-                        <X size={20} />
-                    </button>
-                </div>
-
-                <div className="relative mb-4 shrink-0">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Search size={16} className="text-slate-400" />
-                    </div>
-                    <input
-                        type="text"
-                        placeholder="Buscar atleta..."
-                        value={teamEditSearch}
-                        onChange={(e) => setTeamEditSearch(e.target.value)}
-                        className="w-full pl-10 p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-sm shadow-inner focus:border-indigo-400 transition-colors"
-                    />
-                </div>
-
-                <p className="text-[10px] font-black uppercase text-slate-400 mb-3 text-center shrink-0 tracking-widest">
-                   {teamEditSelection.length} selecionados (Padrão: {playersPerTeam})
-                </p>
-
-                <div className="flex-1 overflow-y-auto space-y-2 mb-4 pr-1">
-                    {activePlayers.filter(p => String(p.name).toLowerCase().includes(teamEditSearch.toLowerCase())).map(p => {
-                        const isSel = teamEditSelection.includes(p.id);
-                        
-                        let inOtherTeam = null;
-                        if (!isSel) {
-                            generatedTeams.forEach((t, i) => {
-                                if (i !== editingTeamIdx && t.some(tp => tp.id === p.id)) {
-                                    inOtherTeam = i + 1;
-                                }
-                            });
-                        }
-
-                        return (
-                            <button
-                                key={p.id}
-                                onClick={() => {
-                                    if (isSel) setTeamEditSelection(prev => prev.filter(id => id !== p.id));
-                                    else setTeamEditSelection(prev => [...prev, p.id]);
-                                }}
-                                className={`w-full p-3 rounded-2xl flex items-center justify-between border-2 transition-all active:scale-[0.98] ${isSel ? `border-indigo-400 bg-indigo-50 shadow-sm` : 'border-slate-100 bg-white hover:border-slate-200'}`}
-                            >
-                                <div className="flex flex-col items-start">
-                                    <span className={`font-black text-sm uppercase italic ${isSel ? 'text-indigo-800' : 'text-slate-700'}`}>{p.name}</span>
-                                    {inOtherTeam && <span className="text-[8px] font-bold bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded uppercase mt-1 tracking-widest">No Time {inOtherTeam}</span>}
-                                </div>
-                                {isSel ? <CheckSquare className="text-indigo-600" size={20} /> : <Square className="text-slate-300" size={20} />}
-                            </button>
-                        );
-                    })}
-                </div>
-
-                <button
-                    onClick={() => {
-                        // Salva o histórico para o botão "Desfazer"
-                        setSwapHistory([...swapHistory, JSON.parse(JSON.stringify(generatedTeams))]);
-
-                        let newTeams = JSON.parse(JSON.stringify(generatedTeams));
-                        const newRoster = teamEditSelection.map(id => activePlayers.find(p => p.id === id)).filter(Boolean);
-
-                        // Remove jogadores roubados dos outros times
-                        newTeams = newTeams.map((team, idx) => {
-                            if (idx === editingTeamIdx) return team;
-                            return team.map(p => {
-                                if (!p.isGhost && teamEditSelection.includes(p.id)) {
-                                    return { id: `vaga_${Math.random()}`, name: "Vaga Livre", isGhost: true };
-                                }
-                                return p;
-                            });
-                        });
-
-                        // Constrói o time editado
-                        let editedTeam = [...newRoster];
-                        while(editedTeam.length < playersPerTeam) {
-                            editedTeam.push({ id: `vaga_${Math.random()}`, name: "Vaga Livre", isGhost: true });
-                        }
-                        newTeams[editingTeamIdx] = editedTeam;
-
-                        setGeneratedTeams(newTeams);
-                        setEditingTeamIdx(null);
-                        
-                        if (isMatchActive) syncMatchToCloud(newTeams, null, null);
-                        else syncDraftToCloud(newTeams);
-                    }}
-                    className={`w-full py-5 text-white rounded-2xl font-black uppercase text-sm shadow-xl active:scale-95 transition-transform shrink-0 ${theme.bgMain}`}
-                >
-                    Salvar Time
-                </button>
-            </div>
         </div>
       )}
 
