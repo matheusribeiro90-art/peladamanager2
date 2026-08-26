@@ -765,11 +765,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [currentMatch, setCurrentMatch] = useState({ t1: "", t2: "" });
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
-  // Estados para Edição Rápida de Time (Modo Lote)
-  const [editingTeamIdx, setEditingTeamIdx] = useState(null);
-  const [teamEditSelection, setTeamEditSelection] = useState([]);
-  const [teamEditSearch, setTeamEditSearch] = useState("");
-
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
   const [ruleP1, setRuleP1] = useState("");
   const [ruleP2, setRuleP2] = useState("");
@@ -1411,7 +1406,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           <div className="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl mb-4 flex flex-col md:flex-row items-center gap-3 shadow-inner">
             <ArrowLeftRight size={18} className="text-indigo-500 shrink-0" />
             <p className="text-[9px] md:text-[10px] font-black text-indigo-800 uppercase tracking-tight">
-              Toque no ✏️ para escalar/substituir mais rápido.
+              Toque num jogador e deslize para os lados para trocar com outro time facilmente.
             </p>
           </div>
 
@@ -1429,11 +1424,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+            <div className="flex md:grid md:grid-cols-2 gap-4 overflow-x-auto pb-4 snap-x snap-mandatory -mx-4 px-4 text-left" style={{ scrollbarWidth: 'none' }}>
               {generatedTeams.map((team, tIdx) => (
                 <div
                   key={tIdx}
-                  className={`bg-white border-2 rounded-xl overflow-hidden shadow-sm transition-all ${theme.borderLight}`}
+                  className={`min-w-[85vw] md:min-w-0 snap-center bg-white border-2 rounded-xl overflow-hidden shadow-sm transition-all ${theme.borderLight}`}
                 >
                   <div
                     className={`p-2 px-3 flex justify-between items-center text-white font-black italic text-xs ${theme.bgMain}`}
@@ -1443,19 +1438,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                       <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[9px] shadow-inner flex items-center">
                         {team.filter((p) => !p.isGhost).length} jog
                       </span>
-                      {isAdmin && (
-                        <button
-                          onClick={() => {
-                            setEditingTeamIdx(tIdx);
-                            setTeamEditSelection(team.filter(p => !p.isGhost).map(p => p.id));
-                            setTeamEditSearch("");
-                          }}
-                          className="bg-white/20 p-1.5 rounded-lg hover:bg-white/30 transition-colors shadow-sm active:scale-95"
-                          title="Editar Time Rápido"
-                        >
-                          <Pencil size={12} />
-                        </button>
-                      )}
                     </div>
                   </div>
                   <div className="p-2 space-y-1.5 min-h-[40px]">
@@ -1469,13 +1451,13 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                           <button
                             key={p.id}
                             onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                            className={`w-full flex items-center justify-center p-2 rounded-lg transition-all border-2 border-dashed ${
+                            className={`w-full flex items-center justify-between p-2 rounded-lg transition-all border ${
                               isSel
                                 ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
-                                : "border-slate-300 bg-slate-50/50 hover:bg-slate-100 hover:border-slate-400"
+                                : "bg-white border-slate-100 hover:border-slate-300 hover:bg-slate-50"
                             }`}
                           >
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                            <div className="flex items-center gap-2 min-w-0 pr-1">
                               + Vaga Livre
                             </span>
                           </button>
@@ -1548,6 +1530,19 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               ))}
             </div>
           </div>
+
+          {/* Aviso Flutuante de Troca Ativa */}
+          {selectedForSwap && (
+            <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-indigo-600 text-white pl-5 pr-2 py-2.5 rounded-full shadow-2xl z-50 font-black text-[10px] uppercase flex items-center gap-3 animate-in slide-in-from-bottom-5 border-2 border-indigo-400">
+              <span className="flex items-center gap-2">
+                <ArrowLeftRight size={14} className="animate-pulse" />
+                Trocando {generatedTeams[selectedForSwap.tIdx][selectedForSwap.pIdx]?.name?.split(' ')[0]}...
+              </span>
+              <button onClick={() => setSelectedForSwap(null)} className="bg-white/20 p-1.5 rounded-full hover:bg-white/30 transition-colors active:scale-90">
+                <X size={14}/>
+              </button>
+            </div>
+          )}
 
           {!isMatchActive ? (
             <div className="space-y-4 animate-in slide-in-from-bottom-2">
