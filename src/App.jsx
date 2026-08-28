@@ -116,6 +116,20 @@ const getAvulsoPlans = (pelada) => {
   ];
 };
 
+const getNextDayOfWeek = (dayOfWeek) => {
+  const today = new Date();
+  const currentDay = today.getDay();
+  let daysUntilNext = dayOfWeek - currentDay;
+  if (daysUntilNext <= 0) {
+    daysUntilNext += 7;
+  }
+  const nextDate = new Date(today);
+  nextDate.setDate(today.getDate() + daysUntilNext);
+  const day = String(nextDate.getDate()).padStart(2, "0");
+  const month = String(nextDate.getMonth() + 1).padStart(2, "0");
+  return `${day}/${month}`;
+};
+
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
     width={size}
@@ -1412,7 +1426,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               </p>
             </div>
 
-            {/* VISÃO TÁTICA COMPACTA: 3 COLUNAS LADO A LADO SEMPRE */}
             <div className="grid grid-cols-3 gap-1.5 text-left">
               {generatedTeams.map((team, tIdx) => (
                 <div
@@ -1505,7 +1518,6 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             </div>
           </div>
 
-          {/* Aviso Flutuante de Troca Ativa */}
           {selectedForSwap && (
             <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-indigo-600 text-white pl-5 pr-2 py-2.5 rounded-full shadow-2xl z-50 font-black text-[10px] uppercase flex items-center gap-3 animate-in slide-in-from-bottom-5 border-2 border-indigo-400">
               <span className="flex items-center gap-2">
@@ -3121,332 +3133,237 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
             stats[pId].matches += session.playerStats[pId].matches || 0;
           }
         });
-      } else {
-        (session.teams || []).forEach((team) => {
-          (team.players || []).forEach((name) => {
-            const p = peladaPlayers.find(
-              (pl) => String(pl.name).trim() === String(name).trim()
-            );
-            if (p && stats[p.id]) {
-              stats[p.id].wins += Number(team.wins) || 0;
-              if ((session.confirmedIds || []).includes(p.id))
-                stats[p.id].matches += Number(team.matches) || 1;
-            }
-          });
-        });
       }
     });
 
-    let finalArray = Object.values(stats).filter(
-      (p) => p.matches >= rankingMinMatches && p.matches > 0
-    );
-
-    finalArray.sort((a, b) => {
-      if (rankingSortBy === "pct") {
-        const pctA = a.matches > 0 ? a.wins / a.matches : 0;
-        const pctB = b.matches > 0 ? b.wins / b.matches : 0;
-        if (pctB !== pctA) return pctB - pctA;
-        return b.wins - a.wins;
-      } else {
-        if (b.wins !== a.wins) return b.wins - a.wins;
-        const pctA = a.matches > 0 ? a.wins / a.matches : 0;
-        const pctB = b.matches > 0 ? b.wins / b.matches : 0;
-        return pctB - pctA;
-      }
-    });
-
-    return finalArray;
+    return Object.values(stats)
+      .filter((p) => p.matches >= rankingMinMatches)
+      .sort((a, b) => {
+        if (rankingSortBy === "wins") {
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          return b.matches - a.matches;
+        } else if (rankingSortBy === "winRate") {
+          const rateA = a.matches > 0 ? a.wins / a.matches : 0;
+          const rateB = b.matches > 0 ? b.wins / b.matches : 0;
+          if (rateB !== rateA) return rateB - rateA;
+          return b.matches - a.matches;
+        } else {
+          return b.matches - a.matches;
+        }
+      });
   }, [
     currentPelada?.history,
-    rankingFilter,
     peladaPlayers,
+    rankingFilter,
     rankingSortBy,
     rankingMinMatches,
   ]);
 
-  const handleDeleteHistoryItem = (itemToDelete) => {
-    showConfirm("Excluir esta partida do histórico? (Isso apaga apenas o registro visual, não reverte o caixa nem o ranking geral acumulado)", async () => {
-      const newHistory = currentPelada.history.filter((h) => h.id !== itemToDelete.id);
-      await setDoc(
-        doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
-        { history: newHistory },
-        { merge: true }
-      );
-      showAlert("Partida removida do histórico com sucesso!");
-    });
-  };
-
-  if (activeTab === "ranking")
-    return (
-      <div className="space-y-6 mt-4 animate-in slide-in-from-bottom-5">
-        <section
-          className={`p-6 rounded-[2.5rem] text-white shadow-xl relative overflow-hidden ${theme.bgMain}`}
-        >
-          <Trophy className="absolute -right-4 -bottom-4 w-40 h-40 opacity-10 rotate-12 pointer-events-none" />
-          <h2 className="text-2xl font-black italic uppercase tracking-tighter relative z-10">
-            Ranking Global
-          </h2>
-
-          <div className="relative z-10 mt-6 space-y-3">
-            <select
-              className="bg-white/20 text-xs font-black p-3 rounded-xl w-full border border-white/30 outline-none cursor-pointer focus:ring-2 focus:ring-white/50 transition-all uppercase"
-              value={rankingFilter}
-              onChange={(e) => setRankingFilter(e.target.value)}
-            >
-              <option value="all" className="text-slate-900">
-                Histórico Completo
-              </option>
-              {availableMonths.map((m) => (
-                <option key={m} value={m} className="text-slate-900">
-                  {formatMonth(m)}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => setRankingSortBy("wins")}
-                className={`flex-1 p-3 rounded-xl text-[9px] font-black uppercase border transition-all ${
-                  rankingSortBy === "wins"
-                    ? "bg-white text-indigo-800 border-white shadow-sm"
-                    : "bg-transparent text-white/70 border-white/30 hover:bg-white/10"
-                }`}
+  return (
+    <div className="space-y-4 mt-4 animate-in fade-in duration-500">
+      {activeTab === "ranking" && (
+        <section className="bg-white rounded-[2.5rem] p-4 md:p-6 shadow-sm border border-slate-200">
+          <div className="flex justify-between items-center mb-6 px-2">
+            <div>
+              <h2
+                className={`text-xl font-black italic uppercase ${theme.textMain}`}
               >
-                🏆 Vitórias
-              </button>
-              <button
-                onClick={() => setRankingSortBy("pct")}
-                className={`flex-1 p-3 rounded-xl text-[9px] font-black uppercase border transition-all ${
-                  rankingSortBy === "pct"
-                    ? "bg-white text-indigo-800 border-white shadow-sm"
-                    : "bg-transparent text-white/70 border-white/30 hover:bg-white/10"
-                }`}
-              >
-                📊 % Aproveit.
-              </button>
+                Ranking
+              </h2>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">
+                Estatísticas de Jogo
+              </p>
             </div>
+            <Award className={theme.textSec} size={28} />
+          </div>
 
-            <div className="flex items-center justify-between bg-white/10 p-3 px-5 rounded-xl border border-white/20">
-              <span className="text-[9px] font-black uppercase text-white/90">
-                Mín. Partidas Jogado:
-              </span>
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={() =>
-                    setRankingMinMatches(Math.max(0, rankingMinMatches - 1))
-                  }
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white/20 font-black hover:bg-white/30 transition-colors active:scale-95"
+          <div className="bg-slate-50 p-4 rounded-2xl mb-6 shadow-inner border border-slate-100">
+            <div className="flex flex-col md:flex-row gap-3 mb-4">
+              <div className="flex-1">
+                <label className="text-[9px] font-black uppercase text-slate-500 mb-1.5 block">
+                  Período
+                </label>
+                <select
+                  value={rankingFilter}
+                  onChange={(e) => setRankingFilter(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs uppercase text-slate-700 shadow-sm"
                 >
-                  -
-                </button>
-                <span className="font-black text-base w-4 text-center">
-                  {rankingMinMatches}
-                </span>
-                <button
-                  onClick={() => setRankingMinMatches(rankingMinMatches + 1)}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white/20 font-black hover:bg-white/30 transition-colors active:scale-95"
+                  <option value="all">Todo o Histórico</option>
+                  {availableMonths.map((m) => (
+                    <option key={m} value={m}>
+                      {formatMonth(m)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex-1">
+                <label className="text-[9px] font-black uppercase text-slate-500 mb-1.5 block">
+                  Ordenar Por
+                </label>
+                <select
+                  value={rankingSortBy}
+                  onChange={(e) => setRankingSortBy(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs uppercase text-slate-700 shadow-sm"
                 >
-                  +
-                </button>
+                  <option value="wins">Número de Vitórias</option>
+                  <option value="winRate">Taxa de Vitória (%)</option>
+                  <option value="matches">Jogos Disputados</option>
+                </select>
               </div>
             </div>
-          </div>
-        </section>
-
-        <div className="space-y-3 px-2 pb-6">
-          {processedRanking.length === 0 ? (
-            <div className="text-center py-12 text-slate-300 font-black italic uppercase text-xs tracking-widest">
-              Nenhum jogador atingiu os critérios.
+            <div>
+              <label className="text-[9px] font-black uppercase text-slate-500 mb-1.5 block flex justify-between">
+                <span>Mín. Partidas ({rankingMinMatches})</span>
+              </label>
+              <input
+                type="range"
+                min="0"
+                max="20"
+                value={rankingMinMatches}
+                onChange={(e) => setRankingMinMatches(Number(e.target.value))}
+                className="w-full accent-indigo-600"
+              />
             </div>
-          ) : (
-            processedRanking.map((atleta, idx) => (
-              <div
-                key={atleta.id}
-                className={`bg-white p-4 md:p-5 rounded-3xl border border-slate-200 flex items-center justify-between shadow-sm transition-transform hover:scale-[1.02] ${
-                  idx === 0 ? "border-yellow-400 ring-4 ring-yellow-400/10" : ""
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div
-                    className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black italic text-xl shadow-inner ${
-                      idx === 0
-                        ? "bg-yellow-400 text-white"
-                        : "bg-slate-100 text-slate-400"
-                    }`}
-                  >
-                    {idx + 1}
+          </div>
+
+          <div className="space-y-3">
+            {processedRanking.map((p, idx) => {
+              const winRate =
+                p.matches > 0 ? ((p.wins / p.matches) * 100).toFixed(1) : 0;
+              return (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-2xl shadow-sm hover:border-slate-200 transition-colors"
+                >
+                  <div className="flex items-center gap-3 md:gap-4">
+                    <div
+                      className={`w-8 h-8 md:w-10 md:h-10 rounded-xl flex items-center justify-center font-black italic shadow-inner ${
+                        idx === 0
+                          ? "bg-yellow-100 text-yellow-600 border border-yellow-200"
+                          : idx === 1
+                          ? "bg-slate-200 text-slate-500 border border-slate-300"
+                          : idx === 2
+                          ? "bg-orange-100 text-orange-600 border border-orange-200"
+                          : "bg-slate-50 text-slate-400"
+                      }`}
+                    >
+                      {idx + 1}º
+                    </div>
+                    <div>
+                      <h3 className="font-black text-sm uppercase italic text-slate-800">
+                        {p.name}
+                      </h3>
+                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                        {p.matches} Partidas
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-black text-sm uppercase italic text-slate-800 leading-none">
-                      {atleta.name}
-                    </h3>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1.5 italic">
-                      {atleta.matches} Partidas
+                  <div className="text-right">
+                    <p className={`font-black text-lg italic ${theme.textMain}`}>
+                      {p.wins}
+                      <span className="text-[10px] text-slate-400 ml-1">
+                        VIT
+                      </span>
+                    </p>
+                    <p className="text-[8px] font-black uppercase text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded tracking-widest inline-block mt-1">
+                      {winRate}% Aprov
                     </p>
                   </div>
                 </div>
-                <div className="text-right flex flex-col items-end">
-                  <div className="flex items-center gap-1.5">
-                    {rankingSortBy === "wins" ? (
-                      <TrendingUp size={16} className="text-emerald-500" />
-                    ) : (
-                      <Award size={16} className="text-blue-500" />
-                    )}
-                    <span
-                      className={`text-2xl font-black italic tracking-tighter ${
-                        rankingSortBy === "wins"
-                          ? "text-emerald-600"
-                          : "text-blue-600"
-                      }`}
-                    >
-                      {rankingSortBy === "wins"
-                        ? `${atleta.wins} V`
-                        : `${
-                            atleta.matches > 0
-                              ? Math.round((atleta.wins / atleta.matches) * 100)
-                              : 0
-                          }%`}
-                    </span>
-                  </div>
-                  <span
-                    className={`text-[9px] font-bold uppercase mt-1 px-2.5 py-0.5 rounded-md tracking-widest ${theme.bgLight} ${theme.textSec}`}
-                  >
-                    {rankingSortBy === "wins"
-                      ? `${
-                          atleta.matches > 0
-                            ? Math.round((atleta.wins / atleta.matches) * 100)
-                            : 0
-                        }% Aproveit.`
-                      : `${atleta.wins} Vitórias`}
-                  </span>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-    );
+              );
+            })}
+            {processedRanking.length === 0 && (
+              <p className="text-center text-slate-400 font-bold uppercase text-[10px] py-8 tracking-widest">
+                Nenhum jogador atende aos critérios
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
-  return (
-    <div className="space-y-6 mt-4 animate-in slide-in-from-bottom-4">
-      <div className="px-4 flex justify-between items-center">
-        <h2 className="text-xl font-black italic uppercase tracking-tighter text-slate-800">
-          Sessões Passadas
-        </h2>
-        <HistoryIcon className="text-slate-200" />
-      </div>
-      {currentPelada.history?.length === 0 ? (
-        <div className="py-24 text-center text-slate-300 font-black uppercase italic tracking-widest text-xs">
-          Sem Histórico
-        </div>
-      ) : (
-        currentPelada.history?.map((item) => (
-          <section
-            key={item.id}
-            className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden mb-6"
-          >
-            <div
-              className={`p-5 text-white flex justify-between items-center ${theme.bgMain}`}
-            >
-              <div className="flex items-center gap-3">
-                <Award className="text-yellow-400" size={20} />
-                <span className="font-black italic uppercase text-sm tracking-widest">
-                  {String(item.date || "")}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[9px] font-black uppercase bg-white/20 px-3 py-1 rounded-full shadow-inner">
-                  {(item.confirmedIds || []).length} Craques
-                </span>
-                {isAdmin && (
-                  <button
-                    onClick={() => handleDeleteHistoryItem(item)}
-                    className="p-1.5 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors shadow-sm"
-                    title="Apagar esta partida"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                )}
-              </div>
+      {activeTab === "historico" && (
+        <section className="bg-white rounded-[2.5rem] p-4 md:p-6 shadow-sm border border-slate-200">
+          <div className="flex justify-between items-center mb-6 px-2">
+            <div>
+              <h2
+                className={`text-xl font-black italic uppercase ${theme.textMain}`}
+              >
+                Histórico
+              </h2>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">
+                Sessões Passadas
+              </p>
             </div>
-            <div className="p-4 bg-slate-50/50">
-              {item.playerStats ? (
-                <div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase mb-3 italic tracking-widest">
-                    Desempenho Individual na Sessão
-                  </p>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                    {Object.values(item.playerStats)
-                      .sort((a, b) => b.wins - a.wins)
-                      .map((ps, i) => (
-                        <div
-                          key={i}
-                          className="bg-white border border-slate-100 rounded-xl p-2.5 flex justify-between items-center shadow-sm"
-                        >
-                          <span className="text-[10px] font-black uppercase text-slate-700 truncate mr-2">
-                            {ps.name.split(" ")[0]}
-                          </span>
-                          <span
-                            className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
-                              ps.wins > 0
-                                ? "bg-emerald-50 text-emerald-600"
-                                : "bg-slate-100 text-slate-400"
-                            }`}
-                          >
-                            {ps.wins}V / {ps.matches}J
-                          </span>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-3 md:gap-4">
-                  {(item.teams || []).map((t, idx) => (
-                    <div
-                      key={idx}
-                      className="text-center bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center"
-                    >
-                      <p className="text-[10px] font-black text-slate-400 uppercase mb-2 italic">
-                        Time {idx + 1}
-                      </p>
-                      <p
-                        className={`text-3xl font-black italic tracking-tighter ${theme.textMain}`}
-                      >
-                        {Number(t.wins || 0)}{" "}
-                        <span className="text-sm opacity-30 font-bold">
-                          / {Number(t.matches || 1)}
+            <HistoryIcon className={theme.textSec} size={28} />
+          </div>
+
+          <div className="space-y-4">
+            {!currentPelada.history || currentPelada.history.length === 0 ? (
+              <div className="py-20 text-center text-slate-300">
+                <HistoryIcon size={48} className="mx-auto mb-4 opacity-50" />
+                <p className="font-black uppercase italic tracking-widest text-xs">
+                  Nenhuma sessão registrada
+                </p>
+              </div>
+            ) : (
+              currentPelada.history.map((session, sIdx) => {
+                const totalPlayers = session.confirmedIds
+                  ? session.confirmedIds.length
+                  : session.playerStats
+                  ? Object.keys(session.playerStats).length
+                  : 0;
+
+                return (
+                  <div
+                    key={session.id || sIdx}
+                    className="p-4 md:p-5 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm"
+                  >
+                    <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-200">
+                      <div>
+                        <h4 className="font-black text-sm uppercase italic text-slate-800">
+                          {session.date}
+                        </h4>
+                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                          {totalPlayers} Participantes • {session.mode}
                         </span>
-                      </p>
-                      <span
-                        className={`text-[9px] font-black px-2.5 py-0.5 rounded-md uppercase inline-block mb-4 mt-1 tracking-widest ${
-                          Number(t.wins) / (Number(t.matches) || 1) >= 0.5
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-orange-100 text-orange-700"
-                        }`}
-                      >
-                        {Math.round(
-                          (Number(t.wins) / (Number(t.matches) || 1)) * 100
-                        )}
-                        %
-                      </span>
-
-                      <div className="flex flex-wrap justify-center gap-1.5 border-t border-slate-50 pt-3 w-full mt-auto">
-                        {(t.players || []).map((playerName, pIdx) => (
-                          <span
-                            key={pIdx}
-                            className="text-[8px] md:text-[9px] font-bold px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded uppercase"
-                          >
-                            {playerName.split(" ")[0]}
-                          </span>
-                        ))}
                       </div>
+                      {isAdmin && (
+                        <button
+                          onClick={() =>
+                            showConfirm(
+                              "Apagar registro desta pelada? (Não altera saldo/caixa, apenas ranking e histórico visual)",
+                              async () => {
+                                const newHistory = currentPelada.history.filter(
+                                  (h) => h.id !== session.id
+                                );
+                                await setDoc(
+                                  doc(
+                                    db,
+                                    "artifacts",
+                                    appId,
+                                    "public",
+                                    "data",
+                                    "peladas",
+                                    currentPelada.id.toString()
+                                  ),
+                                  { history: newHistory },
+                                  { merge: true }
+                                );
+                              }
+                            )
+                          }
+                          className="p-2 bg-white text-red-500 rounded-lg shadow-sm hover:bg-red-50 transition-colors"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        ))
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
       )}
     </div>
   );
@@ -3458,6 +3375,9 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   const [customMsg, setCustomMsg] = useState("");
 
   const BOT_URL = "https://bot-volei-ifyu.onrender.com";
+  
+  // VERIFICAÇÃO DO USUÁRIO SOBERANO
+  const isSovereign = currentPelada?.id?.toString() === '1777572541567';
 
   const sendRequest = async (endpoint, method = 'GET', body = null) => {
     setIsSending(true);
@@ -3468,7 +3388,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         body: body ? JSON.stringify(body) : null
       });
       const data = await res.json();
-      if (res.ok) showAlert("✅ Mensagem enviada para o WhatsApp!");
+      if (res.ok) showAlert("✅ Mensagem enviada pelo Bot para o grupo!");
       else showAlert("❌ Erro ao enviar: " + data.mensagem);
     } catch (error) {
       showAlert("❌ Erro de conexão com o Bot. Verifique se ele está online no Render.");
@@ -3484,66 +3404,152 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     }
 
     let texto = `*💰 Pendências Financeiras - ${currentPelada.name}*\n\n`;
-    texto += `Fala galera! Segue a lista para podermos fechar o caixa do mês:\n\n`;
-    
     let totalDívida = 0;
     devedores.forEach((p, idx) => {
       texto += `${idx + 1}. *${p.name}* - R$ ${Number(p.debt).toFixed(2)}\n`;
       totalDívida += Number(p.debt);
     });
-
     texto += `\n*Total a receber:* R$ ${totalDívida.toFixed(2)}\n`;
-    texto += `----------------------\n`;
-    texto += `*PIX:* 107.917.826-03\n`;
+    
+    if (currentPelada.paymentMethod) {
+       texto += `----------------------\n*PIX:* ${currentPelada.paymentMethod}\n`;
+    }
     texto += `_Após o pagamento, mandem o comprovante para darmos baixa no app!_`;
 
-    sendRequest('/send-custom', 'POST', { text: texto });
+    if (isSovereign) {
+      sendRequest('/send-custom', 'POST', { text: texto });
+    } else {
+      setCustomMsg(texto);
+    }
+  };
+
+  // --- Funções de Geração Local (Para Usuários Normais) ---
+  const gerarListaSemanalLocal = () => {
+    const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
+    const diaDataFormatada = getNextDayOfWeek(gameDayNum);
+    const diasDaSemana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+    const nomeDia = diasDaSemana[gameDayNum];
+
+    const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
+    
+    let texto = `Lista de Presença - ${currentPelada.name}\n`;
+    texto += `*${nomeDia} (${diaDataFormatada})*\n\n`;
+    
+    texto += `💰 *Valores:*\n`;
+    texto += `Mensalidade: R$ ${currentPelada.monthlyFee || 0}\n`;
+    const plans = getAvulsoPlans(currentPelada);
+    if (plans && plans.length > 0) {
+       plans.forEach(plan => {
+          if (plan.name !== "Avulso" || plan.fee > 0) {
+              texto += `${plan.name}: R$ ${plan.fee}\n`;
+          }
+       });
+    }
+
+    if (currentPelada.paymentMethod) {
+      texto += `\n💳 *Pagamento:*\n${currentPelada.paymentMethod}\n\n`;
+    } else {
+      texto += `\n`;
+    }
+
+    mensalistas.forEach((p, index) => {
+      texto += `${index + 1}. *${p.name}*\n`;
+    });
+    texto += `\n----------------------\nLista de espera\n1. \n2. \n`;
+    setCustomMsg(texto);
+  };
+
+  const gerarListaRenovacaoLocal = () => {
+    const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const nomeMes = meses[new Date().getMonth()];
+    const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
+
+    let texto = `\`\`\`Quem vai continuar/virar mensalista de ${nomeMes}?\`\`\`\n\n`;
+    mensalistas.forEach((p, index) => {
+      texto += `${index + 1}. *${p.name}*\n`;
+    });
+    texto += `\n------------------------\nLista de espera pra mensalista \n1. \n2. \n \nQuem for continuar dá um 👍🏻, quem quiser virar coloca o nome e quem for sair tira o nome.`;
+    setCustomMsg(texto);
+  };
+
+  const copiarTexto = () => {
+    navigator.clipboard.writeText(customMsg);
+    showAlert("Texto copiado para a área de transferência!");
+  };
+
+  const abrirWhatsApp = () => {
+    window.open(`https://wa.me/?text=${encodeURIComponent(customMsg)}`, '_blank');
   };
 
   return (
     <div className="space-y-6 mt-4 animate-in fade-in duration-500">
       <div className="flex justify-between items-center px-2">
-        <h2 className={`text-xl font-black italic uppercase ${theme.textMain}`}>Central do Bot 🤖</h2>
+        <h2 className={`text-xl font-black italic uppercase ${theme.textMain}`}>
+          {isSovereign ? "Central do Bot 🤖" : "Gerador de Listas 📋"}
+        </h2>
       </div>
 
-      <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex items-center gap-3 shadow-inner">
-         <MessageCircle size={24} className="text-indigo-500 shrink-0"/>
-         <p className="text-[10px] md:text-xs font-black text-indigo-800 uppercase tracking-tight">
-           Os botões abaixo disparam mensagens reais no grupo de WhatsApp.
+      <div className={`border p-4 rounded-2xl flex items-center gap-3 shadow-inner ${isSovereign ? "bg-indigo-50 border-indigo-100" : "bg-slate-50 border-slate-200"}`}>
+         <MessageCircle size={24} className={`shrink-0 ${isSovereign ? "text-indigo-500" : "text-slate-400"}`}/>
+         <p className={`text-[10px] md:text-xs font-black uppercase tracking-tight ${isSovereign ? "text-indigo-800" : "text-slate-600"}`}>
+           {isSovereign 
+              ? "Você é o Administrador Soberano. Estes botões controlam o Bot no servidor." 
+              : "Gere os textos das listas e copie para enviar no grupo da sua pelada."}
          </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <button onClick={() => sendRequest('/send-lista')} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-emerald-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left">
+        <button onClick={isSovereign ? () => sendRequest('/send-lista') : gerarListaSemanalLocal} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-emerald-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left">
           <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-4"><Calendar size={24}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">Lista Semanal</h3>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Abre a lista da próxima quarta-feira.</p>
+          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">{isSovereign ? "Disparar" : "Gerar"} Lista Semanal</h3>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            {isSovereign ? "Abre a lista oficial no WhatsApp." : "Gera o texto com os mensalistas para a próxima partida."}
+          </p>
         </button>
 
-        <button onClick={() => sendRequest('/send-renovacao')} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-blue-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left">
+        <button onClick={isSovereign ? () => sendRequest('/send-renovacao') : gerarListaRenovacaoLocal} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-blue-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left">
           <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-4"><Users size={24}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">Renovação do Mês</h3>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Envia a lista de quem vai continuar.</p>
+          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">{isSovereign ? "Disparar" : "Gerar"} Renovação</h3>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            {isSovereign ? "Envia a lista de renovação no grupo." : "Gera a lista de confirmação de mensalistas do mês."}
+          </p>
         </button>
 
         <button onClick={handleSendDebtList} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-orange-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left md:col-span-2">
           <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mb-4"><DollarSign size={24}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">Cobrança de Inadimplentes</h3>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Lista quem está devendo, valores e a chave PIX.</p>
+          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">{isSovereign ? "Cobrar" : "Listar"} Inadimplentes</h3>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            Gera o texto contendo todos que estão com dívidas abertas.
+          </p>
         </button>
       </div>
 
-      <section className="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-200 mt-6">
-         <h3 className={`font-black text-sm uppercase italic mb-4 ${theme.textMain}`}>Mensagem Livre</h3>
+      <section className="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-200 mt-6 animate-in slide-in-from-bottom-2">
+         <h3 className={`font-black text-sm uppercase italic mb-4 ${theme.textMain}`}>
+            {isSovereign ? "Mensagem Livre" : "Texto Gerado"}
+         </h3>
+         
          <textarea 
             value={customMsg} 
             onChange={e => setCustomMsg(e.target.value)} 
-            placeholder="Digite um aviso importante para mandar no grupo..." 
-            className="w-full h-32 p-4 rounded-2xl bg-slate-50 border border-slate-200 outline-none font-medium text-slate-700 resize-none focus:border-indigo-400 transition-colors shadow-inner mb-4"
+            placeholder={isSovereign ? "Digite um aviso importante para mandar no grupo..." : "Os textos gerados aparecerão aqui para você editar e copiar..."}
+            className="w-full h-56 p-4 rounded-2xl bg-slate-50 border border-slate-200 outline-none font-medium text-slate-700 resize-none focus:border-indigo-400 transition-colors shadow-inner mb-4 text-sm"
          />
-         <button onClick={() => { if(customMsg) sendRequest('/send-custom', 'POST', {text: customMsg}); setCustomMsg(""); }} disabled={isSending || !customMsg} className={`w-full py-4 text-white rounded-2xl font-black uppercase italic text-sm shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 ${theme.bgMain}`}>
-            {isSending ? <Loader2 size={18} className="animate-spin"/> : <Send size={18}/>} Disparar no WhatsApp
-         </button>
+         
+         {isSovereign ? (
+           <button onClick={() => { if(customMsg) sendRequest('/send-custom', 'POST', {text: customMsg}); setCustomMsg(""); }} disabled={isSending || !customMsg} className={`w-full py-4 text-white rounded-2xl font-black uppercase italic text-sm shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 ${theme.bgMain}`}>
+              {isSending ? <Loader2 size={18} className="animate-spin"/> : <Send size={18}/>} Disparar no WhatsApp (Bot)
+           </button>
+         ) : (
+           <div className="flex gap-2">
+              <button onClick={copiarTexto} disabled={!customMsg} className={`flex-1 py-4 text-white rounded-2xl font-black uppercase italic text-[10px] md:text-xs shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 ${theme.bgSec}`}>
+                 <Copy size={16}/> Copiar Texto
+              </button>
+              <button onClick={abrirWhatsApp} disabled={!customMsg} className={`flex-1 py-4 bg-emerald-500 text-white rounded-2xl font-black uppercase italic text-[10px] md:text-xs shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 hover:bg-emerald-600`}>
+                 <Send size={16}/> Enviar
+              </button>
+           </div>
+         )}
       </section>
     </div>
   );
@@ -3792,9 +3798,50 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
               </div>
             </div>
 
+            {isAdmin && (
+              <div className="mb-6 bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                <label className="text-[10px] font-black text-slate-500 uppercase mb-3 block tracking-widest italic flex items-center gap-1">
+                  <DollarSign size={12} /> Chave PIX / Pagamento
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: PIX 123.456.789-00 (Nome)"
+                  className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs"
+                  defaultValue={currentPelada?.paymentMethod || ""}
+                  onBlur={async (e) => {
+                    if(e.target.value !== currentPelada?.paymentMethod) {
+                      await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { paymentMethod: e.target.value }, { merge: true });
+                      showAlert("Método de pagamento atualizado com sucesso!");
+                    }
+                  }}
+                />
+                <p className="text-[8px] text-slate-400 uppercase mt-2 font-bold">Isto aparecerá automaticamente nas listas semanais geradas.</p>
+              </div>
+            )}
+
             {isOwner && (
               <>
                 <div className="mb-6">
+                  <p className="text-[10px] font-black text-slate-400 uppercase mb-2 px-2 tracking-tighter italic">
+                    Alterar Dia da Pelada
+                  </p>
+                  <select
+                    className="w-full p-4 rounded-xl bg-slate-50 border border-slate-200 outline-none font-bold text-slate-600 focus:border-indigo-400 transition-all shadow-inner uppercase text-xs cursor-pointer mb-6"
+                    value={currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3}
+                    onChange={async (e) => {
+                      await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { gameDay: Number(e.target.value) }, { merge: true });
+                      showAlert("Dia da Pelada atualizado!");
+                    }}
+                  >
+                    <option value={0}>Domingo</option>
+                    <option value={1}>Segunda-feira</option>
+                    <option value={2}>Terça-feira</option>
+                    <option value={3}>Quarta-feira</option>
+                    <option value={4}>Quinta-feira</option>
+                    <option value={5}>Sexta-feira</option>
+                    <option value={6}>Sábado</option>
+                  </select>
+
                   <p className="text-[10px] font-black text-slate-400 uppercase mb-2 px-2 tracking-tighter italic">
                     Trocar Modalidade
                   </p>
@@ -4028,6 +4075,8 @@ export default function App() {
     currentCash: "0",
     sport: "futebol",
     drawMode: "balanced",
+    gameDay: 3, // 3 = Quarta-feira como padrão
+    paymentMethod: "",
   });
   const [newPeladaAvulsos, setNewPeladaAvulsos] = useState([
     { id: "avulso1", name: "Avulso", fee: "20" },
@@ -4369,6 +4418,40 @@ export default function App() {
                 }
               />
 
+              <div className="mb-2">
+                <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+                  Dia da Pelada
+                </label>
+                <select
+                  value={newPeladaData.gameDay}
+                  onChange={(e) => setNewPeladaData({ ...newPeladaData, gameDay: Number(e.target.value) })}
+                  className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-600 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner uppercase text-xs cursor-pointer"
+                >
+                  <option value={0}>Domingo</option>
+                  <option value={1}>Segunda-feira</option>
+                  <option value={2}>Terça-feira</option>
+                  <option value={3}>Quarta-feira</option>
+                  <option value={4}>Quinta-feira</option>
+                  <option value={5}>Sexta-feira</option>
+                  <option value={6}>Sábado</option>
+                </select>
+              </div>
+
+              <div className="mb-2">
+                <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+                  Chave PIX / Forma de Pagamento
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: PIX 123.456.789-00 (João)"
+                  className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                  value={newPeladaData.paymentMethod}
+                  onChange={(e) =>
+                    setNewPeladaData({ ...newPeladaData, paymentMethod: e.target.value })
+                  }
+                />
+              </div>
+
               <div className="flex gap-2 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
                 {["futebol", "volei"].map((s) => (
                   <button
@@ -4567,6 +4650,8 @@ export default function App() {
                     currentCash: "0",
                     sport: "futebol",
                     drawMode: "balanced",
+                    gameDay: 3,
+                    paymentMethod: "",
                   });
                   setNewPeladaAvulsos([
                     { id: "avulso1", name: "Avulso", fee: "20" },
