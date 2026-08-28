@@ -3467,13 +3467,31 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
 
   const gerarListaRenovacaoLocal = () => {
     const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    const nomeMes = meses[new Date().getMonth()];
+    
+    // Descobre qual é a data do PRÓXIMO jogo
+    const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
+    const hoje = new Date();
+    let diasAteJogo = gameDayNum - hoje.getDay();
+    if (diasAteJogo <= 0) diasAteJogo += 7;
+    const proximoJogo = new Date(hoje);
+    proximoJogo.setDate(hoje.getDate() + diasAteJogo);
+    
+    // Pega o nome do mês baseado no próximo jogo, e não no dia de hoje
+    const nomeMes = meses[proximoJogo.getMonth()];
+    
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
 
     let texto = `\`\`\`Quem vai continuar/virar mensalista de ${nomeMes}?\`\`\`\n\n`;
-    mensalistas.forEach((p, index) => {
-      texto += `${index + 1}. *${p.name}*\n`;
-    });
+    
+    const max = currentPelada.maxPlayers || 18; 
+    for (let i = 0; i < max; i++) {
+        if (mensalistas[i]) {
+            texto += `${i + 1}. *${mensalistas[i].name}*\n`;
+        } else {
+            texto += `${i + 1}. \n`;
+        }
+    }
+
     texto += `\n------------------------\nLista de espera pra mensalista \n1. \n2. \n3. \n \nQuem for continuar dá um 👍🏻, quem quiser virar coloca o nome e quem for sair tira o nome.`;
     setCustomMsg(texto);
   };
