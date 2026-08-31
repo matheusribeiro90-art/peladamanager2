@@ -96,7 +96,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-const getAvulsoPlans = (pelada) => {
+//const getAvulsoPlans = (pelada) => {
   if (!pelada) return [];
   if (pelada.avulsoPlans && pelada.avulsoPlans.length > 0)
     return pelada.avulsoPlans;
@@ -204,7 +204,7 @@ const LiberoIcon = ({ size = 24, className = "" }) => (
 
 const AppContext = createContext({});
 
-const PlayersTab = ({ currentPelada, peladaPlayers }) => {
+//const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const { db, appId, showConfirm, showAlert, showRatings, theme, isVolley, isAdmin } =
     useContext(AppContext);
   const [isPlayerFormOpen, setIsPlayerFormOpen] = useState(false);
@@ -345,7 +345,6 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-500 mt-4">
-      
       {isAdmin && needsMonthFlip && !hideMonthWarning && (
         <div className="bg-orange-500 p-4 rounded-[2rem] mb-6 shadow-lg animate-pulse border-2 border-orange-400">
           <h3 className="font-black text-white uppercase text-sm mb-2 flex items-center gap-2">
@@ -742,7 +741,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   );
 };
 
-const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
+//const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const {
     db,
     appId,
@@ -1886,7 +1885,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   );
 };
 
-const FinanceTab = ({ currentPelada, peladaPlayers }) => {
+//const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const { db, appId, showConfirm, theme, showAlert } = useContext(AppContext);
   const [activeFinTab, setActiveFinTab] = useState("caixa");
   const [isEditingFees, setIsEditingFees] = useState(false);
@@ -3424,16 +3423,16 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     }
   };
 
+  // --- Funções de Geração Local (Para Usuários Normais) ---
   const gerarListaSemanalLocal = () => {
     const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
     const diaDataFormatada = getNextDayOfWeek(gameDayNum);
-    const diasDaSemana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-    const nomeDia = diasDaSemana[gameDayNum];
-
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol") === "volei";
     
-    let texto = `*Pelada ${nomeDia.toLowerCase()} ${diaDataFormatada} ${currentPelada.time || ""}*\n`;
+    let texto = `*${currentPelada.name} - ${diaDataFormatada}`;
+    if (currentPelada.time) texto += ` - ${currentPelada.time}`;
+    texto += `*\n`;
     
     if (currentPelada.location || currentPelada.court) {
         let locStr = currentPelada.location || "";
@@ -3444,13 +3443,12 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         texto += `\n`;
     }
 
-    texto += `Valores:\n`;
-    texto += `Mensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
+    texto += `Valor:\n${currentPelada.monthlyFee || 0},00 (mensal)\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
        plans.forEach(plan => { 
            if (plan.name !== "Avulso" || plan.fee > 0) { 
-               texto += `${plan.name}: R$ ${plan.fee},00\n`; 
+               texto += `${plan.fee},00 (${plan.name.toLowerCase()})\n`; 
            } 
        });
     }
