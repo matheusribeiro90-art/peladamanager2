@@ -96,7 +96,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-//const getAvulsoPlans = (pelada) => {
+const getAvulsoPlans = (pelada) => {
   if (!pelada) return [];
   if (pelada.avulsoPlans && pelada.avulsoPlans.length > 0)
     return pelada.avulsoPlans;
@@ -204,7 +204,7 @@ const LiberoIcon = ({ size = 24, className = "" }) => (
 
 const AppContext = createContext({});
 
-//const PlayersTab = ({ currentPelada, peladaPlayers }) => {
+const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const { db, appId, showConfirm, showAlert, showRatings, theme, isVolley, isAdmin } =
     useContext(AppContext);
   const [isPlayerFormOpen, setIsPlayerFormOpen] = useState(false);
@@ -741,7 +741,7 @@ const AppContext = createContext({});
   );
 };
 
-//const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
+const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const {
     db,
     appId,
@@ -1385,7 +1385,6 @@ const AppContext = createContext({});
         </section>
       )}
 
-      {}
       {generatedTeams.length > 0 && (
         <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200 animate-in fade-in duration-500">
           <div className="flex justify-between items-center mb-2 px-1">
@@ -1587,7 +1586,6 @@ const AppContext = createContext({});
                 <Swords size={18} /> Lançamento Rápido da Partida
               </h3>
 
-              {}
               <div className="flex flex-col items-center gap-6 mb-6">
                 <div className="flex w-full items-center justify-between gap-4">
                   <div className="flex-1 flex flex-col gap-2">
@@ -1745,7 +1743,6 @@ const AppContext = createContext({});
         </section>
       )}
 
-      {/* Modal Confirmar Presença */}
       {presenceConfirmMode && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md animate-in fade-in">
           <div className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl p-8 overflow-y-auto max-h-[90vh]">
@@ -1809,7 +1806,6 @@ const AppContext = createContext({});
         </div>
       )}
 
-      {/* Modal de Regras */}
       {isRulesModalOpen && isAdmin && (
         <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-200 p-4">
           <div className="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -1885,7 +1881,7 @@ const AppContext = createContext({});
   );
 };
 
-//const FinanceTab = ({ currentPelada, peladaPlayers }) => {
+const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const { db, appId, showConfirm, theme, showAlert } = useContext(AppContext);
   const [activeFinTab, setActiveFinTab] = useState("caixa");
   const [isEditingFees, setIsEditingFees] = useState(false);
@@ -3403,7 +3399,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
       return;
     }
 
-    let texto = `*💰 Pendências Financeiras*\n\n`;
+    let texto = `*💰 Pendências Financeiras - ${currentPelada.name}*\n\n`;
     let totalDívida = 0;
     devedores.forEach((p, idx) => {
       texto += `${idx + 1}. *${p.name}* - R$ ${Number(p.debt).toFixed(2)}\n`;
@@ -3427,6 +3423,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   const gerarListaSemanalLocal = () => {
     const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
     const diaDataFormatada = getNextDayOfWeek(gameDayNum);
+    
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol") === "volei";
     
@@ -3443,12 +3440,12 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         texto += `\n`;
     }
 
-    texto += `Valor:\n${currentPelada.monthlyFee || 0},00 (mensal)\n`;
+    texto += `Valores:\nMensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
        plans.forEach(plan => { 
            if (plan.name !== "Avulso" || plan.fee > 0) { 
-               texto += `${plan.fee},00 (${plan.name.toLowerCase()})\n`; 
+               texto += `${plan.name}: R$ ${plan.fee},00\n`; 
            } 
        });
     }
@@ -3458,7 +3455,6 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     if (currentPelada.paymentMethod) { texto += `Pix: ${currentPelada.paymentMethod}\n\n`; } 
     else { texto += `Pix: XXX.XXX.XXX.-XX\n\n`; }
 
-    // LISTA COM NÚMERO DE VAGAS FIXO (MÁXIMO DE JOGADORES)
     const max = currentPelada.maxPlayers ? Number(currentPelada.maxPlayers) : 18; 
 
     if (isVolley) {
@@ -3477,7 +3473,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         
         texto += `\nLinha\n\n`;
         const linha = mensalistas.filter(p => !p.isSpecial);
-        const numLinha = max > 3 ? max - 3 : 15;
+        const numLinha = max - numGoleiros > 0 ? max - numGoleiros : 15;
         let countLinha = 1;
         
         for (let i = 0; i < linha.length; i++) {
@@ -3504,7 +3500,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     const proximoJogo = new Date(hoje);
     proximoJogo.setDate(hoje.getDate() + diasAteJogo);
     
-    // Pega o nome do mês baseado no próximo jogo, e não no dia de hoje
+    // Pega o nome do mês baseado no próximo jogo
     const nomeMes = meses[proximoJogo.getMonth()];
     
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
@@ -3524,7 +3520,8 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         }
     } else {
         const linha = mensalistas.filter(p => !p.isSpecial);
-        const numLinha = max > 3 ? max - 3 : 15;
+        const numGoleiros = 3;
+        const numLinha = max - numGoleiros > 0 ? max - numGoleiros : 15;
         
         for (let i = 0; i < numLinha; i++) {
              if (linha[i]) { texto += `${i + 1}- *${linha[i].name}*\n`; } 
@@ -4205,7 +4202,7 @@ export default function App() {
     currentCash: "0",
     sport: "futebol",
     drawMode: "balanced",
-    gameDay: 3, // 3 = Quarta-feira como padrão
+    gameDay: 3, 
     paymentMethod: "",
     maxPlayers: 18,
     location: "",
@@ -4848,9 +4845,6 @@ export default function App() {
                     gameDay: 3,
                     paymentMethod: "",
                     maxPlayers: 18,
-                    location: "",
-                    court: "",
-                    time: ""
                   });
                   setNewPeladaAvulsos([
                     { id: "avulso1", name: "Avulso", fee: "20" },
