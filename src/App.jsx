@@ -2826,6 +2826,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                               ? "+"
                               : log.mode === "refund"
                               ? "-"
+                              : log.mode === "add"
+                              ? "+"
                               : ""}{" "}
                             {showValues
                               ? `R$ ${Number(log.amount).toFixed(2)}`
@@ -3375,6 +3377,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
 
   const BOT_URL = "https://bot-volei-ifyu.onrender.com";
   
+  // VERIFICAÇÃO DO USUÁRIO SOBERANO
   const isSovereign = currentPelada?.id?.toString() === '1777572541567';
 
   const sendRequest = async (endpoint, method = 'GET', body = null) => {
@@ -3401,7 +3404,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
       return;
     }
 
-    let texto = `*💰 Pendências Financeiras - ${currentPelada.name}*\n\n`;
+    let texto = `*💰 Pendências Financeiras*\n\n`;
     let totalDívida = 0;
     devedores.forEach((p, idx) => {
       texto += `${idx + 1}. *${p.name}* - R$ ${Number(p.debt).toFixed(2)}\n`;
@@ -3433,41 +3436,37 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     let texto = `*Pelada ${nomeDia.toLowerCase()} ${diaDataFormatada} ${currentPelada.time || ""}*\n`;
     
     if (currentPelada.location || currentPelada.court) {
-        let locStr = currentPelada.name || currentPelada.location || "Bola na Rede";
-        if (currentPelada.location && currentPelada.name && currentPelada.location !== currentPelada.name) locStr += ` - ${currentPelada.location}`;
-        if (currentPelada.court) locStr += ` - Quadra ${currentPelada.court}`;
-        texto += `*${locStr}*\n\n`;
+        let locStr = currentPelada.location || "";
+        if (currentPelada.court) locStr += locStr ? ` - Quadra ${currentPelada.court}` : `Quadra ${currentPelada.court}`;
+        if (locStr) texto += `*${locStr}*\n\n`;
+        else texto += `\n`;
     } else {
         texto += `\n`;
     }
 
-    texto += `Valor:\n${currentPelada.monthlyFee || 0},00 (mensal)\n`;
+    texto += `Valores:\n`;
+    texto += `Mensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
-       plans.forEach(plan => {
-          if (plan.name !== "Avulso" || plan.fee > 0) {
-              texto += `${plan.fee},00 (${plan.name.toLowerCase()})\n`;
-          }
+       plans.forEach(plan => { 
+           if (plan.name !== "Avulso" || plan.fee > 0) { 
+               texto += `${plan.name}: R$ ${plan.fee},00\n`; 
+           } 
        });
     }
 
     texto += `\n*- Pagar até a segunda pelada do mês.*\n\n`;
 
-    if (currentPelada.paymentMethod) {
-      texto += `Pix: ${currentPelada.paymentMethod}\n\n`;
-    } else {
-      texto += `Pix: XXX.XXX.XXX.-XX\n\n`;
-    }
+    if (currentPelada.paymentMethod) { texto += `Pix: ${currentPelada.paymentMethod}\n\n`; } 
+    else { texto += `Pix: XXX.XXX.XXX.-XX\n\n`; }
 
+    // LISTA COM NÚMERO DE VAGAS FIXO (MÁXIMO DE JOGADORES)
     const max = currentPelada.maxPlayers ? Number(currentPelada.maxPlayers) : 18; 
 
     if (isVolley) {
         for (let i = 0; i < max; i++) {
-            if (mensalistas[i]) {
-                texto += `${i + 1}. *${mensalistas[i].name}*\n`;
-            } else {
-                texto += `${i + 1}. \n`;
-            }
+            if (mensalistas[i]) { texto += `${i + 1}. *${mensalistas[i].name}*\n`; } 
+            else { texto += `${i + 1}. \n`; }
         }
     } else {
         texto += `Goleiros \n`;
@@ -3480,7 +3479,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         
         texto += `\nLinha\n\n`;
         const linha = mensalistas.filter(p => !p.isSpecial);
-        const numLinha = max;
+        const numLinha = max > 3 ? max - 3 : 15;
         let countLinha = 1;
         
         for (let i = 0; i < linha.length; i++) {
@@ -3499,6 +3498,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   const gerarListaRenovacaoLocal = () => {
     const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
     
+    // Descobre qual é a data do PRÓXIMO jogo
     const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
     const hoje = new Date();
     let diasAteJogo = gameDayNum - hoje.getDay();
@@ -3506,6 +3506,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     const proximoJogo = new Date(hoje);
     proximoJogo.setDate(hoje.getDate() + diasAteJogo);
     
+    // Pega o nome do mês baseado no próximo jogo, e não no dia de hoje
     const nomeMes = meses[proximoJogo.getMonth()];
     
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
@@ -3524,25 +3525,12 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
             }
         }
     } else {
-        texto += `Goleiros \n`;
-        const goleiros = mensalistas.filter(p => p.isSpecial);
-        const numGoleiros = 3;
-        for (let i = 0; i < numGoleiros; i++) {
-             if (goleiros[i]) { texto += `${i + 1}- *${goleiros[i].name}*\n`; } 
-             else { texto += `${i + 1}- \n`; }
-        }
-        
-        texto += `\nLinha\n\n`;
         const linha = mensalistas.filter(p => !p.isSpecial);
-        const numLinha = max;
-        let countLinha = 1;
+        const numLinha = max > 3 ? max - 3 : 15;
         
-        for (let i = 0; i < linha.length; i++) {
-             texto += `${countLinha}- *${linha[i].name}*\n`;
-             countLinha++;
-        }
-        for (let i = countLinha; i <= numLinha; i++) {
-             texto += `${i}- \n`;
+        for (let i = 0; i < numLinha; i++) {
+             if (linha[i]) { texto += `${i + 1}- *${linha[i].name}*\n`; } 
+             else { texto += `${i + 1}- \n`; }
         }
     }
 
@@ -4219,7 +4207,7 @@ export default function App() {
     currentCash: "0",
     sport: "futebol",
     drawMode: "balanced",
-    gameDay: 3,
+    gameDay: 3, // 3 = Quarta-feira como padrão
     paymentMethod: "",
     maxPlayers: 18,
     location: "",
@@ -4355,6 +4343,36 @@ export default function App() {
     }
   };
 
+  const deleteGroup = async (peladaId) => {
+    setConfirmModal({
+      isOpen: true,
+      message:
+        "TEM CERTEZA ABSOLUTA? Isso apagará o grupo e o histórico permanentemente. Esta ação não pode ser desfeita.",
+      onConfirm: async () => {
+        try {
+          await deleteDoc(
+            doc(
+              db,
+              "artifacts",
+              appId,
+              "public",
+              "data",
+              "peladas",
+              peladaId.toString()
+            )
+          );
+          setView("pelada-list");
+          setAlertModal({
+            isOpen: true,
+            message: "Grupo excluído com sucesso.",
+          });
+        } catch (error) {
+          setAlertModal({ isOpen: true, message: "Erro ao excluir grupo." });
+        }
+      },
+    });
+  };
+
   if (loadingAuth)
     return (
       <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white">
@@ -4445,35 +4463,7 @@ export default function App() {
         db,
         appId,
         isAdmin: isAdminGlobal,
-        deleteGroup: async (peladaId) => {
-          setConfirmModal({
-            isOpen: true,
-            message:
-              "TEM CERTEZA ABSOLUTA? Isso apagará o grupo e o histórico permanentemente. Esta ação não pode ser desfeita.",
-            onConfirm: async () => {
-              try {
-                await deleteDoc(
-                  doc(
-                    db,
-                    "artifacts",
-                    appId,
-                    "public",
-                    "data",
-                    "peladas",
-                    peladaId.toString()
-                  )
-                );
-                setView("pelada-list");
-                setAlertModal({
-                  isOpen: true,
-                  message: "Grupo excluído com sucesso.",
-                });
-              } catch (error) {
-                setAlertModal({ isOpen: true, message: "Erro ao excluir grupo." });
-              }
-            },
-          });
-        },
+        deleteGroup,
         showAlert: (m) => setAlertModal({ isOpen: true, message: String(m) }),
         showConfirm: (m, c) =>
           setConfirmModal({ isOpen: true, message: String(m), onConfirm: c }),
