@@ -1895,7 +1895,11 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const [paymentModal, setPaymentModal] = useState(null);
   const [showReport, setShowReport] = useState(false);
   const [showValues, setShowValues] = useState(true);
-  const [financeFilter, setFinanceFilter] = useState("all"); 
+
+  // Mês Atual no Filtro de Finanças
+  const today = new Date();
+  const currentMonthYearStr = `${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+  const [financeFilter, setFinanceFilter] = useState(currentMonthYearStr);
 
   const [tempData, setTempData] = useState(null);
   const avulsoPlans = useMemo(
@@ -1913,6 +1917,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const availableFinanceMonths = useMemo(() => {
     if (!currentPelada) return [];
     const months = new Set();
+    months.add(currentMonthYearStr); 
     (currentPelada.expenses || []).forEach(exp => {
        const d = new Date(exp.id);
        const mmYyyy = `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
@@ -1931,7 +1936,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
       const [mB, yB] = b.split("/");
       return new Date(yB, mB - 1) - new Date(yA, mA - 1);
     });
-  }, [currentPelada]);
+  }, [currentPelada, currentMonthYearStr]);
 
   useEffect(() => {
     if (isEditingFees && currentPelada) {
@@ -2892,6 +2897,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                               ? "+"
                               : log.mode === "refund"
                               ? "-"
+                              : log.mode === "add"
+                              ? "+"
                               : ""}{" "}
                             {showValues
                               ? `R$ ${Number(log.amount).toFixed(2)}`
@@ -3496,20 +3503,25 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol") === "volei";
     
-    let texto = `*${currentPelada.name || "Pelada"} - ${diaDataFormatada} - ${currentPelada.time || ""}*\n`;
+    let texto = `*${currentPelada.name} - ${diaDataFormatada} - ${currentPelada.time || ""}*\n`;
     
     if (currentPelada.location || currentPelada.court) {
-        let locStr = currentPelada.location || "Bola na Rede";
-        if (currentPelada.court) locStr += ` - Quadra ${currentPelada.court}`;
-        texto += `*${locStr}*\n\n`;
+        let locStr = currentPelada.location || "";
+        if (currentPelada.court) locStr += locStr ? ` - Quadra ${currentPelada.court}` : `Quadra ${currentPelada.court}`;
+        if (locStr) texto += `*${locStr}*\n\n`;
+        else texto += `\n`;
     } else {
         texto += `\n`;
     }
 
-    texto += `Valor:\n${currentPelada.monthlyFee || 0},00 (mensal)\n`;
+    texto += `Valores:\nMensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
-       plans.forEach(plan => { if (plan.name !== "Avulso" || plan.fee > 0) { texto += `${plan.fee},00 (${plan.name.toLowerCase()})\n`; } });
+       plans.forEach(plan => { 
+           if (plan.name !== "Avulso" || plan.fee > 0) { 
+               texto += `${plan.name}: R$ ${plan.fee},00\n`; 
+           } 
+       });
     }
 
     texto += `\n*- Pagar até a segunda pelada do mês.*\n\n`;
@@ -3517,7 +3529,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     if (currentPelada.paymentMethod) { texto += `Pix: ${currentPelada.paymentMethod}\n\n`; } 
     else { texto += `Pix: XXX.XXX.XXX.-XX\n\n`; }
 
-    const max = currentPelada.maxPlayers || 18; 
+    const max = currentPelada.maxPlayers ? Number(currentPelada.maxPlayers) : 18; 
 
     if (isVolley) {
         for (let i = 0; i < max; i++) {
@@ -3526,11 +3538,11 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         }
     } else {
         texto += `Goleiros \n`;
-        const goleiros = mensalistas.filter(p => p.isSpecial);
         const numGoleiros = 3;
         for (let i = 0; i < numGoleiros; i++) {
-             if (goleiros[i]) { texto += `${i + 1}- *${goleiros[i].name}*\n`; } 
-             else { texto += `${i + 1}- \n`; }
+            const goleirosFiltrados = mensalistas.filter(p => p.isSpecial);
+            if (goleirosFiltrados[i]) { texto += `${i + 1}- *${goleirosFiltrados[i].name}*\n`; } 
+            else { texto += `${i + 1}- \n`; }
         }
         
         texto += `\nLinha\n\n`;
