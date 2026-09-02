@@ -249,7 +249,8 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
           "players",
           p.id.toString()
         ),
-        { ...p, isPlayingToday: nextState }
+        { ...p, isPlayingToday: nextState },
+        { merge: true }
       )
     );
     await Promise.all(promises);
@@ -258,7 +259,8 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const togglePlayingToday = async (p) => {
     await setDoc(
       doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
-      { ...p, isPlayingToday: p.isPlayingToday === false ? true : false }
+      { ...p, isPlayingToday: p.isPlayingToday === false ? true : false },
+      { merge: true }
     );
   };
 
@@ -1893,12 +1895,43 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   const [paymentModal, setPaymentModal] = useState(null);
   const [showReport, setShowReport] = useState(false);
   const [showValues, setShowValues] = useState(true);
+  const [financeFilter, setFinanceFilter] = useState("all"); 
 
   const [tempData, setTempData] = useState(null);
   const avulsoPlans = useMemo(
     () => getAvulsoPlans(currentPelada),
     [currentPelada]
   );
+
+  const formatMonthYear = (mmYyyy) => {
+    const [m, y] = mmYyyy.split("/");
+    const date = new Date(y, m - 1);
+    const monthName = date.toLocaleString("pt-BR", { month: "long" });
+    return `${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${y}`;
+  };
+
+  const availableFinanceMonths = useMemo(() => {
+    if (!currentPelada) return [];
+    const months = new Set();
+    (currentPelada.expenses || []).forEach(exp => {
+       const d = new Date(exp.id);
+       const mmYyyy = `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+       months.add(mmYyyy);
+    });
+    (currentPelada.paymentLog || []).forEach(log => {
+       const parts = String(log.date || "").split("/");
+       if (parts.length >= 3) {
+           const m = parts[1];
+           const y = parts[2].substring(0, 4);
+           months.add(`${m}/${y}`);
+       }
+    });
+    return Array.from(months).sort((a, b) => {
+      const [mA, yA] = a.split("/");
+      const [mB, yB] = b.split("/");
+      return new Date(yB, mB - 1) - new Date(yA, mA - 1);
+    });
+  }, [currentPelada]);
 
   useEffect(() => {
     if (isEditingFees && currentPelada) {
@@ -1912,22 +1945,45 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 
   const financialStats = useMemo(() => {
     if (!currentPelada) return { cash: 0, out: 0, pending: 0, incomes: 0 };
-    const transactions = currentPelada.expenses || [];
-    const out = transactions.reduce(
-      (acc, e) => acc + (e.type === "out" ? Number(e.value) || 0 : 0),
-      0
-    );
-    const incomes = transactions.reduce(
-      (acc, e) => acc + (e.type === "in" ? Number(e.value) || 0 : 0),
-      0
-    );
-    const cash = (Number(currentPelada.currentCash) || 0) + incomes - out;
-    const pending = peladaPlayers.reduce(
-      (acc, p) => acc + (Number(p.debt) || 0),
-      0
-    );
-    return { cash, out, incomes, pending };
-  }, [peladaPlayers, currentPelada]);
+    const allTransactions = currentPelada.expenses || [];
+    
+    const totalOut = allTransactions.reduce((acc, e) => acc + (e.type === "out" ? Number(e.value) || 0 : 0), 0);
+    const totalIncomes = allTransactions.reduce((acc, e) => acc + (e.type === "in" ? Number(e.value) || 0 : 0), 0);
+    const cash = (Number(currentPelada.currentCash) || 0) + totalIncomes - totalOut;
+    const pending = peladaPlayers.reduce((acc, p) => acc + (Number(p.debt) || 0), 0);
+
+    let filteredOut = 0;
+    let filteredIncomes = 0;
+    allTransactions.forEach(exp => {
+        const d = new Date(exp.id);
+        const mmYyyy = `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        if (financeFilter === "all" || financeFilter === mmYyyy) {
+            if (exp.type === "out") filteredOut += Number(exp.value) || 0;
+            if (exp.type === "in") filteredIncomes += Number(exp.value) || 0;
+        }
+    });
+
+    return { cash, out: filteredOut, incomes: filteredIncomes, pending };
+  }, [peladaPlayers, currentPelada, financeFilter]);
+
+  const filteredExpenses = useMemo(() => {
+    return (currentPelada?.expenses || []).filter(exp => {
+        if (financeFilter === "all") return true;
+        const d = new Date(exp.id);
+        return financeFilter === `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    });
+  }, [currentPelada?.expenses, financeFilter]);
+
+  const filteredLogs = useMemo(() => {
+    return (currentPelada?.paymentLog || []).filter(log => {
+        if (financeFilter === "all") return true;
+        const parts = String(log.date || "").split("/");
+        if (parts.length >= 3) {
+            return financeFilter === `${parts[1]}/${parts[2].substring(0, 4)}`;
+        }
+        return false;
+    });
+  }, [currentPelada?.paymentLog, financeFilter]);
 
   const handlePayment = async () => {
     const amt = Number(paymentModal.amount) || 0;
@@ -2068,8 +2124,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
        }
 
        await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), {
-          currentCash: newCash,
-          paymentLog: newLog
+         currentCash: newCash,
+         paymentLog: newLog
        }, { merge: true });
 
        showAlert("Pagamento estornado com sucesso!");
@@ -2196,7 +2252,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           <h1
             className={`text-3xl font-black uppercase italic mb-1 ${theme.textMain}`}
           >
-            Relatório Financeiro Anual
+            Relatório Financeiro {financeFilter !== "all" ? `- ${formatMonthYear(financeFilter)}` : "Anual"}
           </h1>
           <h2 className="text-xl font-bold text-slate-500 mb-6">
             {currentPelada.name}
@@ -2208,22 +2264,22 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               {new Date().toLocaleDateString("pt-BR")} às {new Date().toLocaleTimeString("pt-BR")}
             </p>
             <p className="text-sm mb-2">
-              <strong className="uppercase text-slate-500 text-xs">Saldo Atual em Caixa:</strong>{" "}
+              <strong className="uppercase text-slate-500 text-xs">Saldo Geral do Caixa:</strong>{" "}
               <span className="text-emerald-600 font-black text-lg">R$ {financialStats.cash.toFixed(2)}</span>
             </p>
             <p className="text-sm mb-2">
-              <strong className="uppercase text-slate-500 text-xs">Total Recebido:</strong>{" "}
-              R$ {(currentPelada.paymentLog || []).reduce((acc, log) => acc + (log.mode === "pay" ? Number(log.amount) : 0), 0).toFixed(2)}
+              <strong className="uppercase text-slate-500 text-xs">Total Recebido {financeFilter !== "all" ? "no Período" : ""}:</strong>{" "}
+              R$ {filteredLogs.reduce((acc, log) => acc + (log.mode === "pay" ? Number(log.amount) : 0), 0).toFixed(2)}
             </p>
             <p className="text-sm">
-              <strong className="uppercase text-slate-500 text-xs">Total de Saídas:</strong>{" "}
+              <strong className="uppercase text-slate-500 text-xs">Total de Saídas {financeFilter !== "all" ? "no Período" : ""}:</strong>{" "}
               <span className="text-red-600 font-bold">R$ {financialStats.out.toFixed(2)}</span>
             </p>
           </div>
 
           <h3 className="text-lg font-black uppercase text-slate-800 border-b-2 border-slate-100 pb-2 mb-4 mt-8">Transações Gerais</h3>
-          {!currentPelada.expenses || currentPelada.expenses.length === 0 ? (
-            <p className="text-slate-400 italic text-sm mb-8">Nenhuma transação registada.</p>
+          {filteredExpenses.length === 0 ? (
+            <p className="text-slate-400 italic text-sm mb-8">Nenhuma transação registrada no período.</p>
           ) : (
             <table className="w-full text-left border-collapse mb-8 text-sm">
               <thead>
@@ -2234,7 +2290,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 </tr>
               </thead>
               <tbody>
-                {currentPelada.expenses.map((exp) => (
+                {filteredExpenses.map((exp) => (
                   <tr key={exp.id}>
                     <td className="p-3 border border-slate-200 font-bold text-slate-700">{exp.description}</td>
                     <td className="p-3 border border-slate-200">{exp.type === "in" ? "Entrada" : "Saída"}</td>
@@ -2248,8 +2304,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           )}
 
           <h3 className="text-lg font-black uppercase text-slate-800 border-b-2 border-slate-100 pb-2 mb-4 mt-8">Extrato de Jogadores</h3>
-          {!currentPelada.paymentLog || currentPelada.paymentLog.length === 0 ? (
-            <p className="text-slate-400 italic text-sm mb-8">Nenhum pagamento registado.</p>
+          {filteredLogs.length === 0 ? (
+            <p className="text-slate-400 italic text-sm mb-8">Nenhum pagamento registrado no período.</p>
           ) : (
             <table className="w-full text-left border-collapse mb-8 text-sm">
               <thead>
@@ -2261,7 +2317,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 </tr>
               </thead>
               <tbody>
-                {currentPelada.paymentLog.map((log) => (
+                {filteredLogs.map((log) => (
                   <tr key={log.id}>
                     <td className="p-3 border border-slate-200 text-slate-500">{log.date}</td>
                     <td className="p-3 border border-slate-200 font-black text-slate-800 uppercase">{log.playerName}</td>
@@ -2283,17 +2339,30 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 
   return (
     <div className="space-y-6 mt-4 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center mb-1 px-2">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 px-2 gap-2">
         <h2 className={`text-lg font-black italic uppercase ${theme.textMain}`}>
           Resumo Financeiro
         </h2>
-        <button
-          onClick={() => setShowValues(!showValues)}
-          className="flex items-center gap-1.5 text-[10px] font-black uppercase text-slate-400 hover:text-slate-600 transition-colors bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-200"
-        >
-          {showValues ? <EyeOff size={14} /> : <Eye size={14} />}
-          {showValues ? "Ocultar Valores" : "Mostrar Valores"}
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            value={financeFilter}
+            onChange={(e) => setFinanceFilter(e.target.value)}
+            className="text-[9px] font-black uppercase text-slate-500 bg-white px-3 py-2 rounded-full shadow-sm border border-slate-200 outline-none cursor-pointer"
+          >
+            <option value="all">🗓️ Todo o Histórico</option>
+            {availableFinanceMonths.map((m) => (
+              <option key={m} value={m}>
+                {formatMonthYear(m)}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => setShowValues(!showValues)}
+            className="flex items-center gap-1.5 text-[9px] font-black uppercase text-slate-400 hover:text-slate-600 transition-colors bg-white px-3 py-2 rounded-full shadow-sm border border-slate-200"
+          >
+            {showValues ? <EyeOff size={14} /> : <Eye size={14} />}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
@@ -2313,7 +2382,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         </div>
         <div className="bg-white p-5 md:p-6 rounded-3xl md:rounded-[2.5rem] border-b-4 border-b-red-400 shadow-sm">
           <p className="text-slate-400 text-[10px] font-black uppercase mb-1">
-            Total Saídas
+            Total Saídas {financeFilter !== "all" && <span className="text-[8px] ml-1">({formatMonthYear(financeFilter)})</span>}
           </p>
           <p className="text-xl sm:text-2xl md:text-3xl font-black text-red-600 italic">
             {showValues
@@ -2364,7 +2433,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                   : "text-slate-400 hover:text-slate-600"
               }`}
             >
-              Extrato Contínuo
+              Extrato
             </button>
           </div>
           <button
@@ -2714,7 +2783,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 </div>
               </div>
               <div className="space-y-3">
-                {(currentPelada.expenses || []).map((exp) => (
+                {filteredExpenses.map((exp) => (
                   <div
                     key={exp.id}
                     className={`flex justify-between items-center p-4 bg-white rounded-2xl border ${
@@ -2766,6 +2835,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                     </div>
                   </div>
                 ))}
+                {filteredExpenses.length === 0 && (
+                  <p className="text-center text-slate-400 font-bold uppercase text-[10px] py-4 tracking-widest">Nenhuma transação no período</p>
+                )}
               </div>
             </div>
           )}
@@ -2774,7 +2846,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             <div className="p-6">
               <div className="flex justify-between items-center mb-6">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  Histórico Anual Contínuo
+                  Histórico {financeFilter !== "all" ? "do Mês" : "Contínuo"}
                 </p>
                 <button
                   onClick={() => setShowReport(true)}
@@ -2784,14 +2856,13 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 </button>
               </div>
 
-              {!currentPelada.paymentLog ||
-              currentPelada.paymentLog.length === 0 ? (
+              {filteredLogs.length === 0 ? (
                 <div className="py-12 text-center text-slate-300 font-black uppercase italic tracking-widest text-xs">
-                  Nenhum pagamento recebido
+                  Nenhum pagamento recebido {financeFilter !== "all" ? "neste mês" : ""}
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {currentPelada.paymentLog.map((log) => (
+                  {filteredLogs.map((log) => (
                     <div
                       key={log.id}
                       className="flex justify-between items-center p-4 bg-white rounded-2xl border border-slate-100 shadow-sm animate-in slide-in-from-right-4"
@@ -2821,8 +2892,6 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                               ? "+"
                               : log.mode === "refund"
                               ? "-"
-                              : log.mode === "add"
-                              ? "+"
                               : ""}{" "}
                             {showValues
                               ? `R$ ${Number(log.amount).toFixed(2)}`
@@ -3372,7 +3441,6 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
 
   const BOT_URL = "https://bot-volei-ifyu.onrender.com";
   
-  // VERIFICAÇÃO DO USUÁRIO SOBERANO
   const isSovereign = currentPelada?.id?.toString() === '1777572541567';
 
   const sendRequest = async (endpoint, method = 'GET', body = null) => {
@@ -3419,35 +3487,29 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     }
   };
 
-  // --- Funções de Geração Local (Para Usuários Normais) ---
   const gerarListaSemanalLocal = () => {
     const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
     const diaDataFormatada = getNextDayOfWeek(gameDayNum);
-    
+    const diasDaSemana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+    const nomeDia = diasDaSemana[gameDayNum];
+
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol") === "volei";
     
-    let texto = `*${currentPelada.name} - ${diaDataFormatada}`;
-    if (currentPelada.time) texto += ` - ${currentPelada.time}`;
-    texto += `*\n`;
+    let texto = `*${currentPelada.name || "Pelada"} - ${diaDataFormatada} - ${currentPelada.time || ""}*\n`;
     
     if (currentPelada.location || currentPelada.court) {
-        let locStr = currentPelada.location || "";
-        if (currentPelada.court) locStr += locStr ? ` - Quadra ${currentPelada.court}` : `Quadra ${currentPelada.court}`;
-        if (locStr) texto += `*${locStr}*\n\n`;
-        else texto += `\n`;
+        let locStr = currentPelada.location || "Bola na Rede";
+        if (currentPelada.court) locStr += ` - Quadra ${currentPelada.court}`;
+        texto += `*${locStr}*\n\n`;
     } else {
         texto += `\n`;
     }
 
-    texto += `Valores:\nMensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
+    texto += `Valor:\n${currentPelada.monthlyFee || 0},00 (mensal)\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
-       plans.forEach(plan => { 
-           if (plan.name !== "Avulso" || plan.fee > 0) { 
-               texto += `${plan.name}: R$ ${plan.fee},00\n`; 
-           } 
-       });
+       plans.forEach(plan => { if (plan.name !== "Avulso" || plan.fee > 0) { texto += `${plan.fee},00 (${plan.name.toLowerCase()})\n`; } });
     }
 
     texto += `\n*- Pagar até a segunda pelada do mês.*\n\n`;
@@ -3455,7 +3517,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     if (currentPelada.paymentMethod) { texto += `Pix: ${currentPelada.paymentMethod}\n\n`; } 
     else { texto += `Pix: XXX.XXX.XXX.-XX\n\n`; }
 
-    const max = currentPelada.maxPlayers ? Number(currentPelada.maxPlayers) : 18; 
+    const max = currentPelada.maxPlayers || 18; 
 
     if (isVolley) {
         for (let i = 0; i < max; i++) {
@@ -3492,7 +3554,6 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   const gerarListaRenovacaoLocal = () => {
     const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
     
-    // Descobre qual é a data do PRÓXIMO jogo
     const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
     const hoje = new Date();
     let diasAteJogo = gameDayNum - hoje.getDay();
@@ -3500,7 +3561,6 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     const proximoJogo = new Date(hoje);
     proximoJogo.setDate(hoje.getDate() + diasAteJogo);
     
-    // Pega o nome do mês baseado no próximo jogo
     const nomeMes = meses[proximoJogo.getMonth()];
     
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
@@ -3520,8 +3580,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         }
     } else {
         const linha = mensalistas.filter(p => !p.isSpecial);
-        const numGoleiros = 3;
-        const numLinha = max - numGoleiros > 0 ? max - numGoleiros : 15;
+        const numLinha = max > 3 ? max - 3 : 15;
         
         for (let i = 0; i < numLinha; i++) {
              if (linha[i]) { texto += `${i + 1}- *${linha[i].name}*\n`; } 
@@ -3821,14 +3880,48 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
               </button>
             </div>
 
+            <div className="mb-6 bg-slate-50 p-5 rounded-2xl border border-slate-100">
+              <p className="text-[10px] font-black text-slate-500 uppercase mb-3 text-center tracking-widest italic">
+                Formato do Grupo
+              </p>
+              <div className="flex gap-2 p-1.5 bg-slate-200 rounded-xl shadow-inner">
+                {[
+                  { id: "balanced", label: "⚖️ Sorteio" },
+                  { id: "random", label: "🎲 Aleatório" },
+                ].map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={async () => {
+                      await setDoc(
+                        doc(
+                          db,
+                          "artifacts",
+                          appId,
+                          "public",
+                          "data",
+                          "peladas",
+                          currentPelada.id.toString()
+                        ),
+                        { drawMode: s.id },
+                        { merge: true }
+                      );
+                    }}
+                    className={`flex-1 py-3 rounded-lg font-black text-[10px] uppercase transition-all ${
+                      (currentPelada.drawMode || "balanced") === s.id
+                        ? "bg-white shadow-sm text-indigo-700 scale-[1.02]"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {isAdmin && (
               <>
                 <div className="mb-6 bg-slate-50 p-5 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-500 uppercase mb-4 text-center tracking-widest italic border-b border-slate-200 pb-2">
-                    Informações do Jogo
-                  </p>
-                  
-                  <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
+                  <label className="text-[10px] font-black text-slate-500 uppercase mb-3 block tracking-widest italic flex items-center gap-1">
                     <Calendar size={12} /> Dia da Pelada (Gerador)
                   </label>
                   <select
@@ -3837,7 +3930,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                       await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { gameDay: Number(e.target.value) }, { merge: true });
                       showAlert("Dia do jogo atualizado!");
                     }}
-                    className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs uppercase cursor-pointer mb-4"
+                    className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs uppercase cursor-pointer"
                   >
                     <option value={0}>Domingo</option>
                     <option value={1}>Segunda-feira</option>
@@ -3848,77 +3941,77 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                     <option value={6}>Sábado</option>
                   </select>
 
-                  <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
-                    <Users size={12} /> Total de Vagas na Pelada
-                  </label>
-                  <input
-                    type="number"
-                    placeholder="Ex: 18"
-                    className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs mb-4"
-                    defaultValue={currentPelada?.maxPlayers || 18}
-                    onBlur={async (e) => {
-                      const val = Number(e.target.value);
-                      if(val !== (currentPelada?.maxPlayers || 18)) {
-                        await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { maxPlayers: val }, { merge: true });
-                        showAlert("Total de vagas atualizado!");
-                      }
-                    }}
-                  />
+                  <div className="grid grid-cols-2 gap-2 mt-4">
+                     <div>
+                       <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
+                         <Users size={12} /> Vagas
+                       </label>
+                       <input
+                         type="number"
+                         placeholder="18"
+                         className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs"
+                         defaultValue={currentPelada?.maxPlayers || 18}
+                         onBlur={async (e) => {
+                           const val = Number(e.target.value);
+                           if(val !== (currentPelada?.maxPlayers || 18)) {
+                             await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { maxPlayers: val }, { merge: true });
+                             showAlert("Total de vagas atualizado!");
+                           }
+                         }}
+                       />
+                     </div>
+                     <div>
+                       <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
+                         <Calendar size={12} /> Horário
+                       </label>
+                       <input
+                         type="text"
+                         placeholder="Ex: 20h às 22h"
+                         className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs"
+                         defaultValue={currentPelada?.time || ""}
+                         onBlur={async (e) => {
+                           if(e.target.value !== (currentPelada?.time || "")) {
+                             await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { time: e.target.value }, { merge: true });
+                             showAlert("Horário atualizado!");
+                           }
+                         }}
+                       />
+                     </div>
+                  </div>
 
-                  <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
-                    <Zap size={12} /> Endereço / Local do Jogo
+                  <label className="text-[10px] font-black text-slate-500 uppercase mb-3 block tracking-widest italic flex items-center gap-1 mt-4">
+                    Endereço / Local
                   </label>
                   <input
                     type="text"
-                    placeholder="Ex: Arena XP"
+                    placeholder="Ex: Arena XP - Rua 10"
                     className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs mb-4"
                     defaultValue={currentPelada?.location || ""}
                     onBlur={async (e) => {
-                      if(e.target.value !== currentPelada?.location) {
+                      if(e.target.value !== (currentPelada?.location || "")) {
                         await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { location: e.target.value }, { merge: true });
                         showAlert("Local atualizado!");
                       }
                     }}
                   />
 
-                  <div className="flex gap-2 mb-4">
-                     <div className="flex-1">
-                        <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
-                          Quadra N.º
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="Ex: 7"
-                          className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs"
-                          defaultValue={currentPelada?.court || ""}
-                          onBlur={async (e) => {
-                            if(e.target.value !== currentPelada?.court) {
-                              await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { court: e.target.value }, { merge: true });
-                              showAlert("Quadra atualizada!");
-                            }
-                          }}
-                        />
-                     </div>
-                     <div className="flex-[2]">
-                        <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
-                          Horário
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="Ex: 20h às 23h"
-                          className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs"
-                          defaultValue={currentPelada?.time || ""}
-                          onBlur={async (e) => {
-                            if(e.target.value !== currentPelada?.time) {
-                              await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { time: e.target.value }, { merge: true });
-                              showAlert("Horário atualizado!");
-                            }
-                          }}
-                        />
-                     </div>
-                  </div>
+                  <label className="text-[10px] font-black text-slate-500 uppercase mb-3 block tracking-widest italic flex items-center gap-1 mt-4">
+                    Número da Quadra / Campo
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Quadra 7"
+                    className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs mb-4"
+                    defaultValue={currentPelada?.court || ""}
+                    onBlur={async (e) => {
+                      if(e.target.value !== (currentPelada?.court || "")) {
+                        await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { court: e.target.value }, { merge: true });
+                        showAlert("Quadra atualizada!");
+                      }
+                    }}
+                  />
 
-                  <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
+                  <label className="text-[10px] font-black text-slate-500 uppercase mb-3 block tracking-widest italic flex items-center gap-1 mt-4">
                     <DollarSign size={12} /> Chave PIX / Pagamento
                   </label>
                   <input
@@ -3933,45 +4026,13 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                       }
                     }}
                   />
-                  <p className="text-[8px] text-slate-400 uppercase mt-2 font-bold">Estas informações aparecem automaticamente nas listas semanais geradas.</p>
+                  <p className="text-[8px] text-slate-400 uppercase mt-2 font-bold">Isto aparecerá automaticamente nas listas geradas.</p>
                 </div>
 
                 <div className="mb-6 bg-slate-50 p-5 rounded-2xl border border-slate-100">
                   <p className="text-[10px] font-black text-slate-500 uppercase mb-3 text-center tracking-widest italic">
-                    Formato do Grupo
+                    Modo Desportivo
                   </p>
-                  <div className="flex gap-2 p-1.5 bg-slate-200 rounded-xl shadow-inner mb-3">
-                    {[
-                      { id: "balanced", label: "⚖️ Sorteio" },
-                      { id: "random", label: "🎲 Aleatório" },
-                    ].map((s) => (
-                      <button
-                        key={s.id}
-                        onClick={async () => {
-                          await setDoc(
-                            doc(
-                              db,
-                              "artifacts",
-                              appId,
-                              "public",
-                              "data",
-                              "peladas",
-                              currentPelada.id.toString()
-                            ),
-                            { drawMode: s.id },
-                            { merge: true }
-                          );
-                        }}
-                        className={`flex-1 py-3 rounded-lg font-black text-[10px] uppercase transition-all ${
-                          (currentPelada.drawMode || "balanced") === s.id
-                            ? "bg-white shadow-sm text-indigo-700 scale-[1.02]"
-                            : "text-slate-500 hover:text-slate-700"
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
                   <div className="flex gap-2 p-1.5 bg-slate-200 rounded-xl shadow-inner">
                     {["futebol", "volei"].map((s) => (
                       <button
@@ -4204,10 +4265,10 @@ export default function App() {
     drawMode: "balanced",
     gameDay: 3, 
     paymentMethod: "",
-    maxPlayers: 18,
     location: "",
     court: "",
-    time: ""
+    time: "",
+    maxPlayers: 18,
   });
   const [newPeladaAvulsos, setNewPeladaAvulsos] = useState([
     { id: "avulso1", name: "Avulso", fee: "20" },
@@ -4568,28 +4629,44 @@ export default function App() {
                 </select>
               </div>
 
-              <div className="mb-2">
-                <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
-                  Total de Vagas na Pelada
-                </label>
-                <input
-                  type="number"
-                  placeholder="Ex: 18"
-                  className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                  value={newPeladaData.maxPlayers}
-                  onChange={(e) =>
-                    setNewPeladaData({ ...newPeladaData, maxPlayers: Number(e.target.value) })
-                  }
-                />
+              <div className="grid grid-cols-2 gap-2">
+                <div className="mb-2">
+                  <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+                    Total Vagas
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="Ex: 18"
+                    className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                    value={newPeladaData.maxPlayers}
+                    onChange={(e) =>
+                      setNewPeladaData({ ...newPeladaData, maxPlayers: Number(e.target.value) })
+                    }
+                  />
+                </div>
+                <div className="mb-2">
+                  <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+                    Horário
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: 20h às 22h"
+                    className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                    value={newPeladaData.time}
+                    onChange={(e) =>
+                      setNewPeladaData({ ...newPeladaData, time: e.target.value })
+                    }
+                  />
+                </div>
               </div>
 
               <div className="mb-2">
                 <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
-                  Endereço / Local do Jogo
+                  Endereço / Local (Opcional)
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Arena XP"
+                  placeholder="Ex: Arena XP - Rua 10"
                   className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
                   value={newPeladaData.location}
                   onChange={(e) =>
@@ -4598,35 +4675,19 @@ export default function App() {
                 />
               </div>
 
-              <div className="flex gap-2 mb-2">
-                 <div className="flex-1">
-                    <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
-                      Quadra N.º
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ex: 7"
-                      className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                      value={newPeladaData.court}
-                      onChange={(e) =>
-                        setNewPeladaData({ ...newPeladaData, court: e.target.value })
-                      }
-                    />
-                 </div>
-                 <div className="flex-[2]">
-                    <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
-                      Horário
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ex: 20h às 23h"
-                      className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                      value={newPeladaData.time}
-                      onChange={(e) =>
-                        setNewPeladaData({ ...newPeladaData, time: e.target.value })
-                      }
-                    />
-                 </div>
+              <div className="mb-2">
+                <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+                  Quadra / Campo (Opcional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: Quadra 7"
+                  className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                  value={newPeladaData.court}
+                  onChange={(e) =>
+                    setNewPeladaData({ ...newPeladaData, court: e.target.value })
+                  }
+                />
               </div>
 
               <div className="mb-2">
@@ -4844,6 +4905,9 @@ export default function App() {
                     drawMode: "balanced",
                     gameDay: 3,
                     paymentMethod: "",
+                    location: "",
+                    court: "",
+                    time: "",
                     maxPlayers: 18,
                   });
                   setNewPeladaAvulsos([
