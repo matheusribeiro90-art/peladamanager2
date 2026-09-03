@@ -34,19 +34,19 @@ import {
   Copy,
   LogIn,
   RotateCcw,
-  ArrowLeftRight,
-  Swords,
+  Repeat,
+  Zap,
   History as HistoryIcon,
   Lock,
   Printer,
-  GitPullRequestDraft,
-  ImageIcon,
-  Zap,
+  BookOpen,
+  Camera,
   Search,
   Eye,
   EyeOff,
   MessageCircle,
   Send,
+  Volleyball,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -190,20 +190,7 @@ const getNextDayOfWeek = (dayOfWeek) => {
   return `${day}/${month}`;
 };
 
-// --- ÍCONES NATIVOS CUSTOMIZADOS (À prova de falhas) ---
-const VolleyballIcon = ({ size = 24, className = "" }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M11.16 7.15A12 12 0 0 0 4.6 2.37" />
-    <path d="M12.84 7.15A12 12 0 0 1 19.4 2.37" />
-    <path d="M14.5 12a12 12 0 0 0 4.5-9.33" />
-    <path d="M9.5 12a12 12 0 0 1-4.5-9.33" />
-    <path d="M12 16.5a12 12 0 0 0 8.5-5.5" />
-    <path d="M12 16.5a12 12 0 0 1-8.5-5.5" />
-    <path d="M12 16.5V22" />
-  </svg>
-);
-
+// --- ÍCONES NATIVOS CUSTOMIZADOS ---
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
     width={size}
@@ -460,7 +447,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
         <div className="flex items-center gap-2">
           <button
             onClick={toggleAllPlayers}
-            className={`text-[9px] font-black uppercase px-2.5 py-2 rounded-lg transition-all shadow-sm ${theme.textSec}${theme.bgLight}`}
+            className={`text-[9px] font-black uppercase px-2.5 py-2 rounded-lg transition-all shadow-sm ${theme.textSec} ${theme.bgLight}`}
           >
             {isAllSelected ? "Desmarcar" : "Marcar Todos"}
           </button>
@@ -1415,7 +1402,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     : "bg-slate-100 text-slate-500 hover:bg-slate-200"
                 }`}
               >
-                <GitPullRequestDraft size={12} /> Regras (
+                <BookOpen size={12} /> Regras (
                 {incompatibilities.length})
               </button>
             )}
@@ -1489,7 +1476,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           </div>
 
           <div className="bg-indigo-50 border border-indigo-100 p-2.5 rounded-xl mb-3 flex flex-col md:flex-row items-center gap-2 shadow-inner">
-            <ArrowLeftRight size={14} className="text-indigo-500 shrink-0" />
+            <Repeat size={14} className="text-indigo-500 shrink-0" />
             <p className="text-[8.5px] md:text-[9px] font-black text-indigo-800 uppercase tracking-tight text-center md:text-left">
               Toque num jogador e noutro para os trocar de time instantaneamente!
             </p>
@@ -1603,7 +1590,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           {selectedForSwap && (
             <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-indigo-600 text-white pl-4 pr-1.5 py-2 rounded-full shadow-lg z-50 font-black text-[9px] uppercase flex items-center gap-2 animate-in slide-in-from-bottom-5 border border-indigo-400">
               <span className="flex items-center gap-1.5">
-                <ArrowLeftRight size={12} className="animate-pulse" />
+                <Repeat size={12} className="animate-pulse" />
                 Trocando {String(generatedTeams[selectedForSwap.tIdx][selectedForSwap.pIdx]?.name || "").split(' ')[0]}...
               </span>
               <button onClick={() => setSelectedForSwap(null)} className="bg-white/20 p-1.5 rounded-full hover:bg-white/30 transition-colors active:scale-90">
@@ -1623,7 +1610,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   {isGeneratingImage ? (
                     <Loader2 size={16} className="animate-spin" />
                   ) : (
-                    <ImageIcon size={16} />
+                    <Camera size={16} />
                   )}{" "}
                   Imagem
                 </button>
@@ -1668,7 +1655,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               <h3
                 className={`font-black text-xs uppercase flex items-center gap-1.5 mb-4 ${theme.textMain}`}
               >
-                <Swords size={16} /> Lançamento Rápido da Partida
+                <Zap size={16} /> Lançamento Rápido da Partida
               </h3>
 
               <div className="flex flex-col items-center gap-4 mb-5">
@@ -1785,7 +1772,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   {isGeneratingImage ? (
                     <Loader2 size={16} className="animate-spin" />
                   ) : (
-                    <ImageIcon size={16} />
+                    <Camera size={16} />
                   )}
                 </button>
                 <button
@@ -4661,4 +4648,467 @@ export default function App() {
                         onConfirm: null,
                       });
                     }}
-                    className={`flex-1 py-3.5 text-white rounded-xl font-black uppercase text-[1Não tenho como te ajudar. Sou só um modelo de linguagem e não entendo o que você está me pedindo.
+                    className={`flex-1 py-3.5 text-white rounded-xl font-black uppercase text-[10px] shadow-sm ${theme.bgSec}`}
+                  >
+                    Sim, Confirmar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isNewPeladaModalOpen && (
+            <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/80 p-3 backdrop-blur-sm">
+              <div className="bg-white w-full max-w-sm rounded-[2rem] p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-300 max-h-[95vh] overflow-y-auto">
+                <h2 className="font-black italic uppercase mb-5 text-slate-800 text-xl text-center">
+                  Novo Grupo
+                </h2>
+                <div className="space-y-3">
+                  <input
+                    type="text"
+                    placeholder="Nome do Grupo"
+                    className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                    value={newPeladaData.name}
+                    onChange={(e) =>
+                      setNewPeladaData({ ...newPeladaData, name: e.target.value })
+                    }
+                  />
+
+                  <div className="mb-1.5">
+                    <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
+                      Dia da Pelada
+                    </label>
+                    <select
+                      value={newPeladaData.gameDay}
+                      onChange={(e) => setNewPeladaData({ ...newPeladaData, gameDay: Number(e.target.value) })}
+                      className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-slate-600 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner uppercase text-[10px] cursor-pointer"
+                    >
+                      <option value={0}>Domingo</option>
+                      <option value={1}>Segunda-feira</option>
+                      <option value={2}>Terça-feira</option>
+                      <option value={3}>Quarta-feira</option>
+                      <option value={4}>Quinta-feira</option>
+                      <option value={5}>Sexta-feira</option>
+                      <option value={6}>Sábado</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="mb-1.5">
+                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
+                        Total Vagas
+                      </label>
+                      <input
+                        type="number"
+                        placeholder="Ex: 18"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                        value={newPeladaData.maxPlayers}
+                        onChange={(e) =>
+                          setNewPeladaData({ ...newPeladaData, maxPlayers: Number(e.target.value) })
+                        }
+                      />
+                    </div>
+                    <div className="mb-1.5">
+                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
+                        Horário
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ex: 20h às 22h"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                        value={newPeladaData.time}
+                        onChange={(e) =>
+                          setNewPeladaData({ ...newPeladaData, time: e.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mb-1.5">
+                    <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
+                      Endereço / Local (Opcional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex: Arena XP - Rua 10"
+                      className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                      value={newPeladaData.location}
+                      onChange={(e) =>
+                        setNewPeladaData({ ...newPeladaData, location: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div className="mb-1.5">
+                    <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
+                      Quadra / Campo (Opcional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex: Quadra 7"
+                      className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                      value={newPeladaData.court}
+                      onChange={(e) =>
+                        setNewPeladaData({ ...newPeladaData, court: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div className="mb-1.5">
+                    <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
+                      Chave PIX / Forma de Pagamento
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex: PIX 123.456.789-00 (João)"
+                      className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                      value={newPeladaData.paymentMethod}
+                      onChange={(e) =>
+                        setNewPeladaData({ ...newPeladaData, paymentMethod: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div className="flex gap-1.5 p-1 bg-slate-100 rounded-xl shadow-inner">
+                    {["futebol", "volei"].map((s) => (
+                      <button
+                        key={s}
+                        onClick={() =>
+                          setNewPeladaData({ ...newPeladaData, sport: s })
+                        }
+                        className={`flex-1 py-2.5 rounded-lg font-black uppercase text-[9px] transition-all ${
+                          newPeladaData.sport === s
+                            ? "bg-white shadow-sm text-indigo-600 scale-[1.02]"
+                            : "text-slate-400 hover:text-slate-600"
+                        }`}
+                      >
+                        {s === "futebol" ? "⚽ Futebol" : "🏐 Vôlei"}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex gap-1.5 p-1 bg-slate-100 rounded-xl shadow-inner">
+                    {[
+                      { id: "balanced", label: "⚖️ Sorteio" },
+                      { id: "random", label: "🎲 Aleatório" },
+                    ].map((m) => (
+                      <button
+                        key={m.id}
+                        onClick={() =>
+                          setNewPeladaData({ ...newPeladaData, drawMode: m.id })
+                        }
+                        className={`flex-1 py-2.5 rounded-lg font-black uppercase text-[9px] transition-all ${
+                          newPeladaData.drawMode === m.id
+                            ? "bg-white shadow-sm text-indigo-600 scale-[1.02]"
+                            : "text-slate-400 hover:text-slate-600"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <div className="mb-3">
+                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 tracking-widest">
+                        Mensalidade Padrão (R$)
+                      </label>
+                      <input
+                        type="number"
+                        placeholder="Ex: 50"
+                        value={newPeladaData.monthlyFee}
+                        onChange={(e) =>
+                          setNewPeladaData({
+                            ...newPeladaData,
+                            monthlyFee: e.target.value,
+                          })
+                        }
+                        className="w-full p-2.5 rounded-xl bg-white outline-none font-bold text-xs shadow-sm border border-slate-200 focus:border-indigo-300 transition-colors"
+                      />
+                    </div>
+
+                    <div className="space-y-2.5 border-t border-slate-200 pt-3">
+                      <div className="flex justify-between items-center mb-1.5">
+                        <label className="text-[8px] font-black uppercase text-slate-500 block tracking-widest">
+                          Tipos de Avulsos / Diárias
+                        </label>
+                        <button
+                          onClick={() => setUseTwoAvulsos(!useTwoAvulsos)}
+                          className="text-[7.5px] bg-slate-200 text-slate-600 px-2 py-1 rounded font-black uppercase tracking-widest hover:bg-slate-300 transition-colors"
+                        >
+                          {useTwoAvulsos ? "Usar 1 Plano" : "Usar Múltiplos Planos"}
+                        </button>
+                      </div>
+
+                      {!useTwoAvulsos ? (
+                        <div className="flex gap-1.5 items-center">
+                          <input
+                            type="text"
+                            value={newPeladaAvulsos[0].name}
+                            onChange={(e) => {
+                              const arr = [...newPeladaAvulsos];
+                              arr[0].name = e.target.value;
+                              setNewPeladaAvulsos(arr);
+                            }}
+                            className="flex-[2] p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
+                            placeholder="Ex: Visitante"
+                          />
+                          <input
+                            type="number"
+                            value={newPeladaAvulsos[0].fee}
+                            onChange={(e) => {
+                              const arr = [...newPeladaAvulsos];
+                              arr[0].fee = e.target.value;
+                              setNewPeladaAvulsos(arr);
+                            }}
+                            className="flex-1 p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
+                            placeholder="R$"
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          {newPeladaAvulsos.map((av, idx) => (
+                            <div key={idx} className="flex gap-1.5 items-center">
+                              <input
+                                type="text"
+                                value={av.name}
+                                onChange={(e) => {
+                                  const arr = [...newPeladaAvulsos];
+                                  arr[idx].name = e.target.value;
+                                  setNewPeladaAvulsos(arr);
+                                }}
+                                className="flex-[2] p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
+                                placeholder="Ex: Avulso 2H"
+                              />
+                              <input
+                                type="number"
+                                value={av.fee}
+                                onChange={(e) => {
+                                  const arr = [...newPeladaAvulsos];
+                                  arr[idx].fee = e.target.value;
+                                  setNewPeladaAvulsos(arr);
+                                }}
+                                className="flex-1 p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
+                                placeholder="R$"
+                              />
+                              {idx > 0 && (
+                                <button
+                                  onClick={() =>
+                                    setNewPeladaAvulsos(
+                                      newPeladaAvulsos.filter((_, i) => i !== idx)
+                                    )
+                                  }
+                                  className="p-2.5 bg-red-50 text-red-500 rounded-lg hover:bg-red-100 transition-colors shadow-sm"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                          <button
+                            onClick={() =>
+                              setNewPeladaAvulsos([
+                                ...newPeladaAvulsos,
+                                { id: "avulso_" + Date.now(), name: "", fee: "" },
+                              ])
+                            }
+                            className="w-full py-2.5 border border-dashed border-slate-300 text-slate-500 rounded-lg font-bold text-[9px] uppercase hover:bg-white transition-colors shadow-inner"
+                          >
+                            + Adicionar Plano
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={async () => {
+                      if (!newPeladaData.name) return;
+                      const nP = {
+                        id: Date.now(),
+                        ...newPeladaData,
+                        avulsoPlans: newPeladaAvulsos.map((a) => ({
+                          ...a,
+                          fee: Number(a.fee),
+                        })),
+                        ownerId: user.uid,
+                        members: [user.uid],
+                        admins: [user.uid],
+                        inviteCode: Math.random()
+                          .toString(36)
+                          .substring(2, 8)
+                          .toUpperCase(),
+                        adminCode: Math.random()
+                          .toString(36)
+                          .substring(2, 8)
+                          .toUpperCase(),
+                        history: [],
+                        expenses: [],
+                        paymentLog: [],
+                        currentCash: 0,
+                        incompatibilities: [],
+                      };
+                      await setDoc(
+                        doc(
+                          db,
+                          "artifacts",
+                          appId,
+                          "public",
+                          "data",
+                          "peladas",
+                          nP.id.toString()
+                        ),
+                        nP
+                      );
+                      setIsNewPeladaModalOpen(false);
+                      setNewPeladaData({
+                        name: "",
+                        monthlyFee: "50",
+                        currentCash: "0",
+                        sport: "futebol",
+                        drawMode: "balanced",
+                        gameDay: 3,
+                        paymentMethod: "",
+                        location: "",
+                        court: "",
+                        time: "",
+                        maxPlayers: 18,
+                      });
+                      setNewPeladaAvulsos([
+                        { id: "avulso1", name: "Avulso", fee: "20" },
+                      ]);
+                      setUseTwoAvulsos(false);
+                    }}
+                    className={`w-full py-4 text-white rounded-xl font-black uppercase italic shadow-md mt-5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all text-[11px]`}
+                  >
+                    Criar Grupo Agora
+                  </button>
+
+                  <button
+                    onClick={() => setIsNewPeladaModalOpen(false)}
+                    className="w-full py-3 text-slate-400 font-bold uppercase text-[9px] mt-1 tracking-widest hover:text-slate-600 transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {view === "pelada-list" && (
+            <div className="min-h-screen bg-slate-50 pb-20 animate-in fade-in duration-700">
+              <header
+                className={`p-5 text-white shadow-md flex justify-between items-center sticky top-0 z-10 bg-indigo-700`}
+              >
+                <div className="w-8"></div>
+                <h1 className="font-black italic uppercase tracking-tight text-lg">
+                  Gestor Pelada
+                </h1>
+                <button
+                  onClick={() => signOut(auth)}
+                  className="bg-white/10 p-2 rounded-lg hover:bg-white/20 transition-all active:scale-95"
+                >
+                  <LogIn className="rotate-180" size={16} />
+                </button>
+              </header>
+              <main className="max-w-2xl mx-auto p-3">
+                <div
+                  className={`p-6 rounded-2xl border-2 border-dashed mt-4 mb-6 text-center flex flex-col items-center bg-indigo-50/50 border-indigo-200`}
+                >
+                  <Share2 className={`mb-2 text-indigo-400`} size={28} />
+                  <h3
+                    className={`font-black uppercase italic mb-4 text-indigo-700 text-xs`}
+                  >
+                    Entrar com Código
+                  </h3>
+                  <div className="flex gap-2 w-full max-w-xs">
+                    <input
+                      type="text"
+                      placeholder="A1B2C3"
+                      className="flex-1 p-3 rounded-xl bg-white border border-slate-200 text-center font-black uppercase outline-none focus:border-indigo-400 transition-all shadow-sm text-xs"
+                      maxLength={6}
+                      value={inviteCodeInput}
+                      onChange={(e) =>
+                        setInviteCodeInput(e.target.value.toUpperCase())
+                      }
+                    />
+                    <button
+                      onClick={handleJoinGroup}
+                      className={`text-white px-6 rounded-xl font-black uppercase shadow-sm bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all text-[10px]`}
+                    >
+                      Entrar
+                    </button>
+                  </div>
+                </div>
+                <div className="flex justify-between items-center mb-4 px-1">
+                  <h2 className="font-black italic uppercase text-slate-800 text-sm">
+                    Meus Grupos
+                  </h2>
+                  <button
+                    onClick={() => setIsNewPeladaModalOpen(true)}
+                    className={`text-white p-3 rounded-full shadow-md active:scale-95 transition-all bg-indigo-600 hover:bg-indigo-700`}
+                  >
+                    <Plus size={20} />
+                  </button>
+                </div>
+                <div className="space-y-3">
+                  {peladas.map((p) => (
+                    <div
+                      key={p.id}
+                      onClick={() => {
+                        setSelectedPeladaId(p.id);
+                        setView("manage");
+                      }}
+                      className={`bg-white p-4 rounded-2xl shadow-sm border flex items-center justify-between cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all border-slate-200 active:scale-[0.98]`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`p-3 rounded-xl shadow-inner ${
+                            String(p.sport || "futebol").trim().toLowerCase() === "volei"
+                              ? "bg-indigo-50 text-indigo-600"
+                              : "bg-emerald-50 text-emerald-600"
+                          }`}
+                        >
+                          {String(p.sport || "futebol").trim().toLowerCase() === "volei" ? (
+                            <Volleyball size={24} />
+                          ) : (
+                            <SoccerBall size={24} />
+                          )}
+                        </div>
+                        <div>
+                          <h3 className="font-black uppercase italic text-slate-800 text-sm leading-none">
+                            {String(p.name || "")}
+                          </h3>
+                          <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-1">
+                            {(p.members || []).length} Inscritos
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className="text-slate-300" size={18} />
+                    </div>
+                  ))}
+                </div>
+              </main>
+            </div>
+          )}
+
+          {view === "manage" && currentPelada && (
+            <GroupManageScreen
+              currentPelada={currentPelada}
+              peladaPlayers={peladaPlayers}
+              setView={setView}
+            />
+          )}
+          {view === "manage" && !currentPelada && (
+             <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+               <Loader2 size={48} className="animate-spin text-indigo-400 mb-4" />
+               <p className="font-bold text-slate-500 uppercase tracking-widest text-xs mb-6">Carregando Informações do Grupo...</p>
+               <button onClick={() => setView('pelada-list')} className="px-6 py-3 bg-white border border-slate-200 text-slate-600 rounded-xl font-black uppercase text-[10px] shadow-sm">
+                 Voltar para o Início
+               </button>
+             </div>
+          )}
+      </AppContext.Provider>
+    </ErrorBoundary>
+  );
+}
