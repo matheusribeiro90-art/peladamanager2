@@ -51,6 +51,23 @@ import {
   Send,
 } from "lucide-react";
 
+// Função para garantir que o app não dê tela branca ao iniciar
+const getSafeTheme = (sport) => {
+  const isF = String(sport || "futebol") === "futebol";
+  return {
+    bgMain: isF ? "bg-emerald-700" : "bg-indigo-700",
+    bgSec: isF ? "bg-emerald-600" : "bg-indigo-600",
+    bgLight: isF ? "bg-emerald-50" : "bg-indigo-50",
+    borderLight: isF ? "border-emerald-100" : "border-indigo-100",
+    borderMain: isF ? "border-emerald-500" : "border-indigo-500",
+    textMain: isF ? "text-emerald-700" : "text-indigo-700",
+    textSec: isF ? "text-emerald-600" : "text-indigo-600",
+    textLight: isF ? "text-emerald-400" : "text-indigo-400",
+    badge: isF ? "bg-emerald-500/50" : "bg-indigo-500/50",
+    ring: isF ? "focus-within:border-emerald-300" : "focus-within:border-indigo-300",
+  };
+};
+
 import { initializeApp } from "firebase/app";
 import {
   getAuth,
@@ -3485,15 +3502,14 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     let texto = `*${currentPelada.name} - ${diaDataFormatada} - ${currentPelada.time || ""}*\n`;
     
     if (currentPelada.location || currentPelada.court) {
-        let locStr = currentPelada.location || "";
-        if (currentPelada.court) locStr += locStr ? ` - Quadra ${currentPelada.court}` : `Quadra ${currentPelada.court}`;
-        if (locStr) texto += `*${locStr}*\n\n`;
-        else texto += `\n`;
+        let locStr = currentPelada.location || "Local não definido";
+        if (currentPelada.court) locStr += ` - Quadra ${currentPelada.court}`;
+        texto += `*${locStr}*\n\n`;
     } else {
         texto += `\n`;
     }
 
-    texto += `Valores:\nMensal: R$ ${currentPelada.monthlyFee || 0},00\n`;
+    texto += `Valores:\nMensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
        plans.forEach(plan => { 
@@ -3517,9 +3533,9 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         }
     } else {
         texto += `Goleiros \n`;
+        const goleirosFiltrados = mensalistas.filter(p => p.isSpecial);
         const numGoleiros = 3;
         for (let i = 0; i < numGoleiros; i++) {
-            const goleirosFiltrados = mensalistas.filter(p => p.isSpecial);
             if (goleirosFiltrados[i]) { texto += `${i + 1}- *${goleirosFiltrados[i].name}*\n`; } 
             else { texto += `${i + 1}- \n`; }
         }
@@ -4271,21 +4287,7 @@ export default function App() {
   );
 
   const theme = useMemo(() => {
-    const isF = String(currentPelada?.sport || "futebol") === "futebol";
-    return {
-      bgMain: isF ? "bg-emerald-700" : "bg-indigo-700",
-      bgSec: isF ? "bg-emerald-600" : "bg-indigo-600",
-      bgLight: isF ? "bg-emerald-50" : "bg-indigo-50",
-      borderLight: isF ? "border-emerald-100" : "border-indigo-100",
-      borderMain: isF ? "border-emerald-500" : "border-indigo-500",
-      textMain: isF ? "text-emerald-700" : "text-indigo-700",
-      textSec: isF ? "text-emerald-600" : "text-indigo-600",
-      textLight: isF ? "text-emerald-400" : "text-indigo-400",
-      badge: isF ? "bg-emerald-500/50" : "bg-indigo-500/50",
-      ring: isF
-        ? "focus-within:border-emerald-300"
-        : "focus-within:border-indigo-300",
-    };
+    return getSafeTheme(currentPelada?.sport);
   }, [currentPelada?.sport]);
 
   const isAdminGlobal =
