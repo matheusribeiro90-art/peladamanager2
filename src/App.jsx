@@ -184,12 +184,13 @@ const getNextDayOfWeek = (dayOfWeek) => {
   return `${day}/${month}`;
 };
 
-// --- ÍCONES NATIVOS CUSTOMIZADOS (À prova de falhas) ---
+// --- ÍCONES NATIVOS CUSTOMIZADOS ---
 const VolleyballIcon = ({ size = 24, className = "" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 2a14.5 14.5 0 0 0 0 20" />
-    <path d="M2 12h20" />
+    <circle cx="12" cy="12" r="10"/>
+    <path d="M11 22a10 10 0 0 0 7-17"/>
+    <path d="M2 12.5a10 10 0 0 0 15 5"/>
+    <path d="M13 2a10 10 0 0 0-8 15"/>
   </svg>
 );
 
@@ -451,7 +452,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
             onClick={toggleAllPlayers}
             className={`text-[9px] font-black uppercase px-2.5 py-2 rounded-lg transition-all shadow-sm ${theme.textSec} ${theme.bgLight}`}
           >
-            {isAllSelected ? "Desmarcar" : "Marcar Todos"}
+            {isAllSelected ? "Desmarcar Todos" : "Marcar Todos"}
           </button>
           {isAdmin && (
             <button
@@ -1192,7 +1193,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       generatedTeams[tIdx].forEach((p) => {
         if (p.isGhost) return;
         if (!newPlayerStats[p.id])
-          newPlayerStats[p.id] = { matches: 0, wins: 0 };
+          newPlayerStats[p.id] = { name: p.name, matches: 0, wins: 0 };
         newPlayerStats[p.id].matches += 1;
         if (isWin) newPlayerStats[p.id].wins += 1;
       });
@@ -3340,17 +3341,16 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                 </select>
               </div>
             </div>
-            <div>
-              <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block flex justify-between">
-                <span>Mín. Partidas ({rankingMinMatches})</span>
+            <div className="flex items-center gap-2">
+              <label className="text-[9px] font-black uppercase text-slate-500 flex-1">
+                Mínimo de Partidas Disputadas:
               </label>
               <input
-                type="range"
+                type="number"
                 min="0"
-                max="20"
                 value={rankingMinMatches}
                 onChange={(e) => setRankingMinMatches(Number(e.target.value))}
-                className="w-full accent-indigo-600"
+                className="w-16 p-2 rounded-lg bg-white border border-slate-200 outline-none font-bold text-[10px] text-center shadow-sm focus:border-indigo-400"
               />
             </div>
           </div>
@@ -3438,49 +3438,65 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                   : session.playerStats
                   ? Object.keys(session.playerStats).length
                   : 0;
+                  
+                const playersThisSession = session.playerStats 
+                  ? Object.values(session.playerStats).sort((a,b) => b.wins - a.wins) 
+                  : [];
 
                 return (
                   <div
                     key={session.id || sIdx}
-                    className="p-3 bg-slate-50 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center"
+                    className="p-3 bg-slate-50 rounded-xl border border-slate-100 shadow-sm flex flex-col"
                   >
-                    <div>
-                      <h4 className="font-black text-xs uppercase italic text-slate-800">
-                        {session.date}
-                      </h4>
-                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">
-                        {totalPlayers} Participantes • {session.mode}
-                      </span>
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <h4 className="font-black text-xs uppercase italic text-slate-800">
+                          {session.date}
+                        </h4>
+                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-0.5 inline-block">
+                          {totalPlayers} Participantes • Sorteio: {session.mode}
+                        </span>
+                      </div>
+                      {isAdmin && (
+                        <button
+                          onClick={() =>
+                            showConfirm(
+                              "Apagar registro desta pelada? (Não altera caixa, apenas ranking)",
+                              async () => {
+                                const newHistory = currentPelada.history.filter(
+                                  (h) => h.id !== session.id
+                                );
+                                await setDoc(
+                                  doc(
+                                    db,
+                                    "artifacts",
+                                    appId,
+                                    "public",
+                                    "data",
+                                    "peladas",
+                                    currentPelada.id.toString()
+                                  ),
+                                  { history: newHistory },
+                                  { merge: true }
+                                );
+                              }
+                            )
+                          }
+                          className="p-2 bg-white text-red-500 rounded-md shadow-sm hover:bg-red-50 transition-colors"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
-                    {isAdmin && (
-                      <button
-                        onClick={() =>
-                          showConfirm(
-                            "Apagar registro desta pelada? (Não altera caixa, apenas ranking)",
-                            async () => {
-                              const newHistory = currentPelada.history.filter(
-                                (h) => h.id !== session.id
-                              );
-                              await setDoc(
-                                doc(
-                                  db,
-                                  "artifacts",
-                                  appId,
-                                  "public",
-                                  "data",
-                                  "peladas",
-                                  currentPelada.id.toString()
-                                ),
-                                { history: newHistory },
-                                { merge: true }
-                              );
-                            }
-                          )
-                        }
-                        className="p-2 bg-white text-red-500 rounded-md shadow-sm hover:bg-red-50 transition-colors"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+
+                    {playersThisSession.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1 border-t border-slate-200 pt-2">
+                        {playersThisSession.map(p => (
+                          <span key={p.name} className={`text-[7.5px] px-1.5 py-0.5 rounded font-black uppercase tracking-widest ${p.wins > 0 ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-500 border border-slate-300'}`}>
+                            {p.name.split(' ')[0]} {p.wins > 0 ? `(${p.wins}V)` : ''}
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
                 );
