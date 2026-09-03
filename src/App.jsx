@@ -346,46 +346,44 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   }, [peladaPlayers, sortBy, searchTerm]);
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-500 mt-4">
+    <div className="space-y-3 animate-in fade-in duration-500 mt-2">
       {isAdmin && needsMonthFlip && !hideMonthWarning && (
-        <div className="bg-orange-500 p-4 rounded-[2rem] mb-6 shadow-lg animate-pulse border-2 border-orange-400">
-          <h3 className="font-black text-white uppercase text-sm mb-2 flex items-center gap-2">
-            <AlertTriangle size={18} /> Virada de Mês Detectada!
+        <div className="bg-orange-500 p-3 rounded-2xl mb-4 shadow-sm animate-pulse border border-orange-400">
+          <h3 className="font-black text-white uppercase text-xs mb-1.5 flex items-center gap-1.5">
+            <AlertTriangle size={14} /> Virada de Mês!
           </h3>
-          <p className="text-white/90 text-xs font-bold mb-4">
-            Parece que o mês virou. Lembre-se de gerar as cobranças de mensalidade para os jogadores.
-          </p>
+          <p className="text-white/90 text-[10px] font-bold mb-3">Lembre-se de gerar as cobranças para os mensalistas.</p>
           <div className="flex gap-2">
             <button onClick={async () => {
               const prs = peladaPlayers.map(p => setDoc(doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()), {hasPlayedThisMonth: false}, {merge: true}));
               await Promise.all(prs);
               setHideMonthWarning(true);
               showAlert("Cobranças geradas com sucesso para os mensalistas!");
-            }} className="flex-1 bg-white text-orange-600 py-3 rounded-xl text-[10px] font-black uppercase shadow-sm active:scale-95 transition-all">
+            }} className="flex-1 bg-white text-orange-600 py-2 rounded-lg text-[9px] font-black uppercase shadow-sm active:scale-95 transition-all">
               Gerar Cobranças
             </button>
-            <button onClick={() => setHideMonthWarning(true)} className="flex-1 bg-orange-600 text-white border border-orange-400 py-3 rounded-xl text-[10px] font-black uppercase shadow-sm active:scale-95 transition-all">
-              Já fiz (Ocultar)
+            <button onClick={() => setHideMonthWarning(true)} className="flex-1 bg-orange-600 text-white border border-orange-400 py-2 rounded-lg text-[9px] font-black uppercase shadow-sm active:scale-95 transition-all">
+              Ocultar
             </button>
           </div>
         </div>
       )}
 
-      <div className="flex justify-between items-end px-2 mb-2">
+      <div className="flex justify-between items-end px-1 mb-1">
         <div>
           <h2
-            className={`text-xl font-black italic uppercase ${theme.textMain}`}
+            className={`text-lg font-black italic uppercase leading-none ${theme.textMain}`}
           >
             Inscritos
           </h2>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
             {activePlayers.length} confirmados
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={toggleAllPlayers}
-            className={`text-[10px] font-black uppercase px-3 py-2.5 rounded-xl transition-all shadow-sm ${theme.textSec} ${theme.bgLight}`}
+            className={`text-[9px] font-black uppercase px-2.5 py-2 rounded-lg transition-all shadow-sm ${theme.textSec} ${theme.bgLight}`}
           >
             {isAllSelected ? "Desmarcar Todos" : "Marcar Todos"}
           </button>
@@ -395,49 +393,49 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                 setEditingPlayerId(null);
                 setIsPlayerFormOpen(true);
               }}
-              className={`text-white p-2.5 px-4 rounded-xl font-black uppercase text-xs shadow-lg active:scale-95 transition-all flex items-center gap-1 ${theme.bgMain}`}
+              className={`text-white py-2 px-3 rounded-lg font-black uppercase text-[10px] shadow-sm active:scale-95 transition-all flex items-center gap-1 ${theme.bgMain}`}
             >
-              <Plus size={16} /> Novo
+              <Plus size={14} /> Novo
             </button>
           )}
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-2 px-2 mb-2">
+      <div className="flex flex-col md:flex-row gap-2 px-1 mb-2">
         <div className="relative flex-1">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <Search size={16} className="text-slate-400" />
+          <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+            <Search size={14} className="text-slate-400" />
           </div>
           <input
             type="text"
             placeholder="Pesquisar atleta..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 p-3 bg-white border border-slate-200 rounded-2xl outline-none font-bold text-sm shadow-sm focus:border-indigo-400 transition-colors"
+            className="w-full pl-8 p-2.5 bg-white border border-slate-200 rounded-xl outline-none font-bold text-xs shadow-sm focus:border-indigo-400 transition-colors"
           />
         </div>
-        <div className="flex items-center gap-2 bg-white p-1 border border-slate-200 rounded-2xl shadow-sm px-3 shrink-0">
-          <Filter size={14} className="text-slate-400" />
+        <div className="flex items-center gap-1.5 bg-white p-1 border border-slate-200 rounded-xl shadow-sm px-2.5 shrink-0">
+          <Filter size={12} className="text-slate-400" />
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="text-[10px] font-black text-slate-600 bg-transparent outline-none cursor-pointer uppercase h-full py-2"
+            className="text-[9px] font-black text-slate-600 bg-transparent outline-none cursor-pointer uppercase h-full py-1.5"
           >
             <option value="name">Alfabética</option>
             <option value="status">Presença</option>
             <option value="rating">Nível Técnico</option>
             <option value="gender">Gênero</option>
-            <option value="type">Mensalista/Avulso</option>
+            <option value="type">Modalidade</option>
           </select>
         </div>
       </div>
 
-      <section className="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 overflow-hidden">
+      <section className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="divide-y divide-slate-100">
           {sortedPlayers.length === 0 && (
-            <div className="py-20 text-center text-slate-300">
-              <Users size={48} className="mx-auto mb-4 opacity-50" />
-              <p className="font-black uppercase italic tracking-widest text-xs">
+            <div className="py-12 text-center text-slate-300">
+              <Users size={32} className="mx-auto mb-2 opacity-50" />
+              <p className="font-black uppercase italic tracking-widest text-[10px]">
                 {searchTerm ? "Nenhum resultado" : "Vazio"}
               </p>
             </div>
@@ -451,30 +449,30 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
             return (
               <div
                 key={player.id}
-                className={`p-4 px-5 flex items-center justify-between transition-all ${
+                className={`p-2.5 px-3 flex items-center justify-between transition-all ${
                   player.isPlayingToday === false
                     ? "opacity-50 grayscale bg-slate-50"
                     : "hover:bg-slate-50"
                 }`}
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3">
                   <button
                     onClick={() => togglePlayingToday(player)}
-                    className="active:scale-75 transition-transform"
+                    className="active:scale-75 transition-transform shrink-0"
                   >
                     {player.isPlayingToday !== false ? (
                       <CheckCircle2
                         className="text-emerald-500 drop-shadow-sm"
-                        size={28}
+                        size={22}
                       />
                     ) : (
-                      <Circle className="text-slate-300" size={28} />
+                      <Circle className="text-slate-300" size={22} />
                     )}
                   </button>
                   <div
-                    className={`relative w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-xl italic ${
+                    className={`relative w-9 h-9 shrink-0 rounded-xl flex items-center justify-center text-white font-black text-base italic ${
                       player.gender === "F" ? "bg-pink-500" : "bg-blue-500"
-                    } shadow-md`}
+                    } shadow-sm`}
                   >
                     {String(player.name || "?")
                       .trim()
@@ -482,27 +480,27 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                       .toUpperCase()}
                     {player.admStatus !== "comum" && (
                       <div
-                        className={`absolute -top-2 -left-2 text-white w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm ${theme.bgSec}`}
+                        className={`absolute -top-1.5 -left-1.5 text-white w-4 h-4 rounded-full flex items-center justify-center border-2 border-white shadow-sm ${theme.bgSec}`}
                       >
-                        <Crown size={10} />
+                        <Crown size={8} />
                       </div>
                     )}
                     {player.isSpecial && (
                       <div
-                        className="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm"
+                        className="absolute -top-1.5 -right-1.5 bg-yellow-400 text-yellow-900 w-4 h-4 rounded-full flex items-center justify-center border-2 border-white shadow-sm"
                         title={isVolley ? "Líbero" : "Goleiro"}
                       >
                         {isVolley ? (
-                          <LiberoIcon size={12} />
+                          <LiberoIcon size={8} />
                         ) : (
-                          <GloveIcon size={12} />
+                          <GloveIcon size={8} />
                         )}
                       </div>
                     )}
                   </div>
-                  <div>
+                  <div className="min-w-0 pr-2">
                     <h3
-                      className={`font-black text-slate-800 uppercase italic text-sm ${
+                      className={`font-black text-slate-800 uppercase italic text-xs truncate leading-tight ${
                         player.isPlayingToday === false
                           ? "line-through opacity-50"
                           : ""
@@ -510,9 +508,9 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                     >
                       {String(player.name || "").trim()}
                     </h3>
-                    <div className="flex items-center gap-2 mt-1">
+                    <div className="flex items-center gap-1.5 mt-0.5">
                       <span
-                        className={`text-[8px] uppercase px-1.5 py-0.5 rounded font-black tracking-widest ${
+                        className={`text-[7px] uppercase px-1 py-0.5 rounded font-black tracking-widest ${
                           player.type === "mensalista"
                             ? `${theme.bgLight} ${theme.textSec}`
                             : "bg-orange-100 text-orange-600"
@@ -521,13 +519,13 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                         {typeDisplay}
                       </span>
                       {showRatings && !isRandomMode && (
-                        <div className="flex gap-0.5">
+                        <div className="flex gap-0">
                           {Array.from({
                             length: Number(player.rating || 1),
                           }).map((_, i) => (
                             <Star
                               key={i}
-                              size={10}
+                              size={8}
                               className="fill-yellow-400 text-yellow-400"
                             />
                           ))}
@@ -537,16 +535,16 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                   </div>
                 </div>
                 {isAdmin && (
-                  <div className="flex gap-1">
+                  <div className="flex gap-1 shrink-0">
                     <button
                       onClick={() => {
                         setEditingPlayerId(player.id);
                         setNewPlayer({ ...player });
                         setIsPlayerFormOpen(true);
                       }}
-                      className="p-3 bg-slate-100 text-slate-400 rounded-xl hover:bg-slate-200 active:scale-95 transition-transform"
+                      className="p-2 bg-slate-100 text-slate-400 rounded-lg hover:bg-slate-200 active:scale-95 transition-transform"
                     >
-                      <Pencil size={18} />
+                      <Pencil size={14} />
                     </button>
                     <button
                       onClick={() =>
@@ -564,9 +562,9 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                           );
                         })
                       }
-                      className="p-3 bg-slate-50 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl active:scale-95 transition-all"
+                      className="p-2 bg-slate-50 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg active:scale-95 transition-all"
                     >
-                      <Trash2 size={18} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 )}
@@ -577,38 +575,38 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
       </section>
 
       {isPlayerFormOpen && isAdmin && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl p-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-3 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 max-h-[95vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-5">
               <h2
-                className={`text-xl font-black italic uppercase ${theme.textMain}`}
+                className={`text-lg font-black italic uppercase ${theme.textMain}`}
               >
                 {editingPlayerId ? "Editar Atleta" : "Novo Atleta"}
               </h2>
               <button
                 onClick={() => setIsPlayerFormOpen(false)}
-                className="p-2 bg-slate-100 hover:bg-slate-200 transition-colors rounded-full"
+                className="p-1.5 bg-slate-100 hover:bg-slate-200 transition-colors rounded-full"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
-            <div className="space-y-4">
+            <div className="space-y-3">
               <input
                 type="text"
                 placeholder="Nome Completo"
-                className={`w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 ${theme.ring} border-2 border-transparent transition-all shadow-inner`}
+                className={`w-full p-3 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 ${theme.ring} border border-slate-100 transition-all shadow-inner`}
                 value={newPlayer.name}
                 onChange={(e) =>
                   setNewPlayer({ ...newPlayer, name: e.target.value })
                 }
               />
 
-              <div className="flex gap-3">
+              <div className="flex gap-2">
                 <button
                   onClick={() => setNewPlayer({ ...newPlayer, gender: "M" })}
-                  className={`flex-1 py-3.5 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all ${
+                  className={`flex-1 py-2.5 rounded-xl font-black text-[9px] uppercase tracking-widest transition-all ${
                     newPlayer.gender === "M"
-                      ? "bg-blue-500 text-white shadow-md scale-105"
+                      ? "bg-blue-500 text-white shadow-sm"
                       : "bg-slate-100 text-slate-400 hover:bg-slate-200"
                   }`}
                 >
@@ -616,9 +614,9 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                 </button>
                 <button
                   onClick={() => setNewPlayer({ ...newPlayer, gender: "F" })}
-                  className={`flex-1 py-3.5 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all ${
+                  className={`flex-1 py-2.5 rounded-xl font-black text-[9px] uppercase tracking-widest transition-all ${
                     newPlayer.gender === "F"
-                      ? "bg-pink-500 text-white shadow-md scale-105"
+                      ? "bg-pink-500 text-white shadow-sm"
                       : "bg-slate-100 text-slate-400 hover:bg-slate-200"
                   }`}
                 >
@@ -626,12 +624,12 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                 </button>
               </div>
 
-              <div className="flex gap-2 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
+              <div className="flex gap-1.5 p-1 bg-slate-100 rounded-xl shadow-inner">
                 {["comum", "adm-pagante", "adm-isento"].map((s) => (
                   <button
                     key={s}
                     onClick={() => setNewPlayer({ ...newPlayer, admStatus: s })}
-                    className={`flex-1 py-3 rounded-xl font-black text-[8px] md:text-[9px] uppercase transition-all ${
+                    className={`flex-1 py-2 rounded-lg font-black text-[7.5px] uppercase transition-all ${
                       newPlayer.admStatus === s
                         ? `bg-white shadow-sm ${theme.textSec}`
                         : "text-slate-400 hover:text-slate-600"
@@ -642,12 +640,12 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                 ))}
               </div>
 
-              <div className="flex flex-wrap gap-2 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
+              <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 rounded-xl shadow-inner">
                 <button
                   onClick={() =>
                     setNewPlayer({ ...newPlayer, type: "mensalista" })
                   }
-                  className={`flex-1 py-3 rounded-xl font-black text-[9px] uppercase transition-all ${
+                  className={`flex-1 py-2.5 rounded-lg font-black text-[8px] uppercase transition-all ${
                     newPlayer.type === "mensalista"
                       ? `bg-white shadow-sm ${theme.textSec}`
                       : "text-slate-400 hover:text-slate-600"
@@ -659,7 +657,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                   <button
                     key={av.id}
                     onClick={() => setNewPlayer({ ...newPlayer, type: av.id })}
-                    className={`flex-1 py-3 rounded-xl font-black text-[9px] uppercase transition-all ${
+                    className={`flex-1 py-2.5 rounded-lg font-black text-[8px] uppercase transition-all ${
                       newPlayer.type === av.id
                         ? "bg-white text-orange-600 shadow-sm"
                         : "text-slate-400 hover:text-slate-600"
@@ -670,7 +668,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                 ))}
               </div>
 
-              <div className="flex items-center justify-between bg-slate-50 border border-slate-100 p-4 rounded-2xl">
+              <div className="flex items-center justify-between bg-slate-50 border border-slate-100 p-3 rounded-xl">
                 <div className="flex items-center gap-2">
                   <span
                     className={`p-1.5 rounded-lg text-white ${
@@ -678,12 +676,12 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                     }`}
                   >
                     {isVolley ? (
-                      <LiberoIcon size={14} />
+                      <LiberoIcon size={12} />
                     ) : (
-                      <GloveIcon size={14} />
+                      <GloveIcon size={12} />
                     )}
                   </span>
-                  <span className="text-xs font-black uppercase text-slate-600">
+                  <span className="text-[10px] font-black uppercase text-slate-600">
                     {isVolley ? "É Líbero?" : "É Goleiro?"}
                   </span>
                 </div>
@@ -694,31 +692,31 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                       isSpecial: !newPlayer.isSpecial,
                     })
                   }
-                  className={`w-14 h-7 rounded-full relative transition-all shadow-inner ${
+                  className={`w-10 h-6 rounded-full relative transition-all shadow-inner ${
                     newPlayer.isSpecial ? theme.bgSec : "bg-slate-300"
                   }`}
                 >
                   <div
-                    className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all shadow-sm ${
-                      newPlayer.isSpecial ? "left-8" : "left-1"
+                    className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-sm ${
+                      newPlayer.isSpecial ? "left-5" : "left-1"
                     }`}
                   ></div>
                 </button>
               </div>
 
               {!isRandomMode && (
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-center">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-center">
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-2">
                     Avaliação Técnica
                   </p>
-                  <div className="flex justify-center gap-2">
+                  <div className="flex justify-center gap-1.5">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Star
                         key={star}
-                        size={32}
+                        size={24}
                         className={`cursor-pointer transition-all ${
                           star <= newPlayer.rating
-                            ? "fill-yellow-400 text-yellow-400 scale-110 drop-shadow-md"
+                            ? "fill-yellow-400 text-yellow-400 drop-shadow-sm"
                             : "text-slate-200 hover:text-yellow-200"
                         }`}
                         onClick={() =>
@@ -732,9 +730,9 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
             </div>
             <button
               onClick={savePlayer}
-              className={`w-full mt-6 text-white py-4 rounded-2xl font-black uppercase text-sm italic shadow-lg active:scale-95 transition-all flex justify-center items-center gap-2 ${theme.bgMain}`}
+              className={`w-full mt-5 text-white py-3.5 rounded-xl font-black uppercase text-xs italic shadow-md active:scale-95 transition-all flex justify-center items-center gap-2 ${theme.bgMain}`}
             >
-              <CheckCircle2 size={18} /> Salvar Atleta
+              <CheckCircle2 size={16} /> Salvar Atleta
             </button>
           </div>
         </div>
@@ -1309,52 +1307,52 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   };
 
   return (
-    <div className="space-y-4 mt-4 animate-in fade-in duration-500">
+    <div className="space-y-4 mt-2 animate-in fade-in duration-500">
       {generatedTeams.length === 0 && (
-        <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200">
-          <div className="flex justify-between items-center mb-4">
+        <section className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <div className="flex justify-between items-center mb-3">
             <div>
               <h2
-                className={`text-lg font-black italic uppercase ${theme.textMain}`}
+                className={`text-base font-black italic uppercase leading-none ${theme.textMain}`}
               >
                 Formar Times
               </h2>
-              <p className="text-[10px] text-slate-400 font-bold uppercase italic">
+              <p className="text-[9px] text-slate-400 font-bold uppercase italic mt-1">
                 {activePlayers.length} inscritos hoje
               </p>
             </div>
             {isAdmin && (
               <button
                 onClick={() => setIsRulesModalOpen(true)}
-                className={`px-3 py-2.5 rounded-xl text-[9px] font-black uppercase flex items-center gap-1 transition-all shadow-sm ${
+                className={`px-2.5 py-2 rounded-lg text-[8px] font-black uppercase flex items-center gap-1 transition-all shadow-sm ${
                   incompatibilities.length > 0
                     ? theme.bgMain + " text-white"
                     : "bg-slate-100 text-slate-500 hover:bg-slate-200"
                 }`}
               >
-                <GitPullRequestDraft size={14} /> Regras (
+                <GitPullRequestDraft size={12} /> Regras (
                 {incompatibilities.length})
               </button>
             )}
           </div>
 
           <div
-            className={`p-4 rounded-[1.5rem] flex flex-col md:flex-row items-center justify-between gap-4 mb-4 border shadow-inner ${theme.bgLight} ${theme.borderLight}`}
+            className={`p-3 rounded-xl flex flex-col md:flex-row items-center justify-between gap-3 mb-3 border shadow-inner ${theme.bgLight} ${theme.borderLight}`}
           >
-            <div className="flex items-center gap-3 w-full md:w-auto">
-              <span className="text-[9px] font-black uppercase opacity-60">
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <span className="text-[8px] font-black uppercase opacity-60">
                 Jogadores p/ Time:
               </span>
               <button
                 onClick={() =>
                   setPlayersPerTeam(Math.max(2, playersPerTeam - 1))
                 }
-                className={`w-8 h-8 flex items-center justify-center rounded-full bg-white font-black shadow-sm ${theme.textSec}`}
+                className={`w-7 h-7 flex items-center justify-center rounded-lg bg-white font-black shadow-sm ${theme.textSec}`}
               >
                 -
               </button>
               <span
-                className={`text-xl font-black w-6 text-center ${theme.textMain}`}
+                className={`text-lg font-black w-6 text-center ${theme.textMain}`}
               >
                 {playersPerTeam}
               </span>
@@ -1362,24 +1360,24 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 onClick={() =>
                   setPlayersPerTeam(Math.min(12, playersPerTeam + 1))
                 }
-                className={`w-8 h-8 flex items-center justify-center rounded-full bg-white font-black shadow-sm ${theme.textSec}`}
+                className={`w-7 h-7 flex items-center justify-center rounded-lg bg-white font-black shadow-sm ${theme.textSec}`}
               >
                 +
               </button>
             </div>
             <div className="flex flex-col w-full md:w-auto text-center md:text-right">
               {isRandomMode && (
-                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1 italic">
+                <span className="text-[7.5px] font-black text-slate-400 uppercase tracking-widest mb-1 italic">
                   Ignora Notas Técnicas
                 </span>
               )}
               <button
                 onClick={generateTeams}
-                className={`w-full text-white px-6 py-4 rounded-xl font-black uppercase text-xs italic shadow-lg active:scale-95 transition-all flex justify-center items-center gap-2 ${theme.bgMain}`}
+                className={`w-full text-white px-5 py-3 rounded-xl font-black uppercase text-[10px] md:text-xs italic shadow-md active:scale-95 transition-all flex justify-center items-center gap-1.5 ${theme.bgMain}`}
               >
-                <Shuffle size={16} />{" "}
+                <Shuffle size={14} />{" "}
                 {isRandomMode
-                  ? "Sortear Aleatoriamente"
+                  ? "Sortear Aleatório"
                   : "Sortear Equilibrado"}
               </button>
             </div>
@@ -1388,39 +1386,39 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       )}
 
       {generatedTeams.length > 0 && (
-        <section className="bg-white p-4 md:p-6 rounded-[2rem] shadow-sm border border-slate-200 animate-in fade-in duration-500">
+        <section className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 animate-in fade-in duration-500">
           <div className="flex justify-between items-center mb-2 px-1">
             <h2
-              className={`text-lg font-black italic uppercase ${theme.textMain}`}
+              className={`text-base font-black italic uppercase ${theme.textMain}`}
             >
               Equipes Abertas
             </h2>
             {swapHistory.length > 0 && (
               <button
                 onClick={undoLastSwap}
-                className="text-[9px] font-black text-slate-600 uppercase flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg active:scale-95 transition-colors"
+                className="text-[8.5px] font-black text-slate-600 uppercase flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg active:scale-95 transition-colors"
               >
-                <RotateCcw size={12} /> Desfazer
+                <RotateCcw size={10} /> Desfazer
               </button>
             )}
           </div>
 
-          <div className="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl mb-4 flex flex-col md:flex-row items-center gap-3 shadow-inner">
-            <ArrowLeftRight size={18} className="text-indigo-500 shrink-0" />
-            <p className="text-[9px] md:text-[10px] font-black text-indigo-800 uppercase tracking-tight">
-              Toque num jogador e toque noutro para os trocar de time instantaneamente!
+          <div className="bg-indigo-50 border border-indigo-100 p-2.5 rounded-xl mb-3 flex flex-col md:flex-row items-center gap-2 shadow-inner">
+            <ArrowLeftRight size={14} className="text-indigo-500 shrink-0" />
+            <p className="text-[8.5px] md:text-[9px] font-black text-indigo-800 uppercase tracking-tight text-center md:text-left">
+              Toque num jogador e noutro para os trocar de time instantaneamente!
             </p>
           </div>
 
           <div
             id="teams-export-area"
-            className="bg-slate-50 rounded-2xl border border-slate-100 mb-6 p-2"
+            className="bg-slate-50 rounded-xl border border-slate-100 mb-4 p-2"
           >
             <div className="text-center mb-3">
-              <h3 className="text-lg font-black italic uppercase text-slate-800 tracking-tighter leading-none">
+              <h3 className="text-base font-black italic uppercase text-slate-800 tracking-tighter leading-none">
                 🏆 {currentPelada.name}
               </h3>
-              <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+              <p className="text-[7.5px] font-bold text-slate-400 uppercase tracking-widest mt-1">
                 {new Date().toLocaleDateString("pt-BR")} • {activePlayers.length} Inscritos
               </p>
             </div>
@@ -1432,14 +1430,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   className={`bg-white border rounded-lg overflow-hidden shadow-sm transition-all ${theme.borderLight}`}
                 >
                   <div
-                    className={`p-1.5 flex justify-between items-center text-white font-black italic text-[9px] ${theme.bgMain}`}
+                    className={`p-1 flex justify-between items-center text-white font-black italic text-[8.5px] ${theme.bgMain}`}
                   >
                     <span>T{tIdx + 1}</span>
-                    <span className="bg-white/20 px-1 py-0.5 rounded text-[7px] shadow-inner">
+                    <span className="bg-white/20 px-1 py-0.5 rounded text-[6.5px] shadow-inner">
                       {team.filter((p) => !p.isGhost).length}
                     </span>
                   </div>
-                  <div className="p-1 space-y-1 min-h-[30px]">
+                  <div className="p-0.5 space-y-0.5 min-h-[25px]">
                     {team.map((p, pIdx) => {
                       const isSel =
                         selectedForSwap?.tIdx === tIdx &&
@@ -1450,13 +1448,13 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                           <button
                             key={p.id}
                             onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                            className={`w-full flex items-center justify-start p-1.5 rounded transition-all border-b ${
+                            className={`w-full flex items-center justify-start p-1 rounded transition-all border-b ${
                               isSel
                                 ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
                                 : "bg-slate-50 border-slate-100 hover:border-slate-300"
                             }`}
                           >
-                            <span className="text-[8px] font-black text-slate-400 uppercase">
+                            <span className="text-[7.5px] font-black text-slate-400 uppercase">
                               + Vaga
                             </span>
                           </button>
@@ -1469,7 +1467,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                         <button
                           key={p.id}
                           onClick={() => handleSwapPlayer(tIdx, pIdx)}
-                          className={`w-full flex items-center justify-between p-1.5 rounded transition-all border-b ${
+                          className={`w-full flex items-center justify-between p-1 rounded transition-all border-b ${
                             isSel
                               ? "bg-indigo-50 border-indigo-400 scale-[1.02] shadow-sm"
                               : "bg-white border-slate-50 hover:bg-slate-50"
@@ -1477,11 +1475,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                         >
                           <div className="flex items-center gap-1 min-w-0 pr-1 overflow-hidden">
                             <div
-                              className={`w-1.5 h-1.5 shrink-0 rounded-full ${
+                              className={`w-1 h-1 shrink-0 rounded-full ${
                                 p.gender === "F" ? "bg-pink-400" : "bg-blue-400"
                               }`}
                             />
-                            <span className="text-[8.5px] font-black text-slate-700 uppercase italic truncate text-left leading-tight">
+                            <span className="text-[8px] font-black text-slate-700 uppercase italic truncate text-left leading-tight">
                               {
                                 String(p.name || "")
                                   .trim()
@@ -1490,7 +1488,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             </span>
                             {p.isSpecial && (
                               <span className="shrink-0 text-slate-500">
-                                {isVolley ? <LiberoIcon size={8} /> : <GloveIcon size={8} />}
+                                {isVolley ? <LiberoIcon size={7} /> : <GloveIcon size={7} />}
                               </span>
                             )}
                           </div>
@@ -1498,7 +1496,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                           {isMatchActive && (
                             <div className="flex items-center gap-0.5 shrink-0">
                               <span
-                                className={`text-[6.5px] font-black px-1 rounded ${
+                                className={`text-[6px] font-black px-1 rounded ${
                                   pStats && pStats.wins > 0
                                     ? "bg-emerald-50 text-emerald-600"
                                     : "bg-slate-100 text-slate-400"
@@ -1518,29 +1516,29 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           </div>
 
           {selectedForSwap && (
-            <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-indigo-600 text-white pl-5 pr-2 py-2.5 rounded-full shadow-2xl z-50 font-black text-[10px] uppercase flex items-center gap-3 animate-in slide-in-from-bottom-5 border-2 border-indigo-400">
-              <span className="flex items-center gap-2">
-                <ArrowLeftRight size={14} className="animate-pulse" />
+            <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-indigo-600 text-white pl-4 pr-1.5 py-2 rounded-full shadow-lg z-50 font-black text-[9px] uppercase flex items-center gap-2 animate-in slide-in-from-bottom-5 border border-indigo-400">
+              <span className="flex items-center gap-1.5">
+                <ArrowLeftRight size={12} className="animate-pulse" />
                 Trocando {String(generatedTeams[selectedForSwap.tIdx][selectedForSwap.pIdx]?.name || "").split(' ')[0]}...
               </span>
               <button onClick={() => setSelectedForSwap(null)} className="bg-white/20 p-1.5 rounded-full hover:bg-white/30 transition-colors active:scale-90">
-                <X size={14}/>
+                <X size={12}/>
               </button>
             </div>
           )}
 
           {!isMatchActive ? (
-            <div className="space-y-4 animate-in slide-in-from-bottom-2">
-              <div className="flex gap-3">
+            <div className="space-y-3 animate-in slide-in-from-bottom-2">
+              <div className="flex gap-2">
                 <button
                   onClick={handleShareImage}
                   disabled={isGeneratingImage}
-                  className="flex-1 bg-blue-500 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all disabled:opacity-70"
+                  className="flex-1 bg-blue-500 text-white py-3.5 rounded-xl font-black uppercase italic shadow-md flex items-center justify-center gap-1.5 text-xs active:scale-95 transition-all disabled:opacity-70"
                 >
                   {isGeneratingImage ? (
-                    <Loader2 size={18} className="animate-spin" />
+                    <Loader2 size={16} className="animate-spin" />
                   ) : (
-                    <ImageIcon size={18} />
+                    <ImageIcon size={16} />
                   )}{" "}
                   Imagem
                 </button>
@@ -1553,9 +1551,9 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     );
                     setIsMatchActive(true);
                   }}
-                  className="flex-[2] bg-emerald-600 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
+                  className="flex-[2] bg-emerald-600 text-white py-3.5 rounded-xl font-black uppercase italic shadow-md flex items-center justify-center gap-1.5 text-xs active:scale-95 transition-all"
                 >
-                  <Play size={18} /> Iniciar Jogos
+                  <Play size={16} /> Iniciar Jogos
                 </button>
               </div>
               <button
@@ -1575,22 +1573,22 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     { merge: true }
                   );
                 }}
-                className="w-full text-[10px] py-2 font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors tracking-widest"
+                className="w-full text-[9px] py-1.5 font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors tracking-widest"
               >
                 Apagar Sorteio Atual
               </button>
             </div>
           ) : (
-            <div className="mt-6 pt-6 border-t-2 border-dashed border-slate-200 animate-in slide-in-from-bottom-4">
+            <div className="mt-5 pt-5 border-t-2 border-dashed border-slate-200 animate-in slide-in-from-bottom-4">
               <h3
-                className={`font-black text-sm uppercase flex items-center gap-2 mb-6 ${theme.textMain}`}
+                className={`font-black text-xs uppercase flex items-center gap-1.5 mb-4 ${theme.textMain}`}
               >
-                <Swords size={18} /> Lançamento Rápido da Partida
+                <Swords size={16} /> Lançamento Rápido da Partida
               </h3>
 
-              <div className="flex flex-col items-center gap-6 mb-6">
-                <div className="flex w-full items-center justify-between gap-4">
-                  <div className="flex-1 flex flex-col gap-2">
+              <div className="flex flex-col items-center gap-4 mb-5">
+                <div className="flex w-full items-center justify-between gap-3">
+                  <div className="flex-1 flex flex-col gap-1.5">
                     {generatedTeams.map((teamData, i) => (
                       <button
                         key={`t1-${i}`}
@@ -1603,24 +1601,24 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             null
                           );
                         }}
-                        className={`w-full p-2 rounded-xl flex flex-col items-center justify-center transition-all min-h-[60px] ${
+                        className={`w-full p-1.5 rounded-lg flex flex-col items-center justify-center transition-all min-h-[45px] ${
                           currentMatch.t1 === i
-                            ? theme.bgMain + " text-white shadow-lg scale-[1.02]"
-                            : "bg-white border-2 border-slate-100 text-slate-500 hover:border-slate-300 shadow-sm"
+                            ? theme.bgMain + " text-white shadow-sm scale-[1.02]"
+                            : "bg-white border border-slate-100 text-slate-500 hover:border-slate-300"
                         }`}
                       >
-                        <span className="font-black text-sm">Time {i + 1}</span>
-                        <span className={`text-[7.5px] font-bold opacity-80 mt-1 leading-tight text-center px-1 truncate w-full ${currentMatch.t1 === i ? "text-white" : "text-slate-400"}`}>
+                        <span className="font-black text-[10px]">Time {i + 1}</span>
+                        <span className={`text-[6px] font-bold opacity-80 mt-0.5 leading-tight text-center px-1 truncate w-full ${currentMatch.t1 === i ? "text-white" : "text-slate-400"}`}>
                            {teamData.filter(p => !p.isGhost).slice(0, 3).map(p => String(p.name || "").split(' ')[0]).join(', ')}
                            {teamData.filter(p => !p.isGhost).length > 3 ? ', ...' : ''}
                         </span>
                       </button>
                     ))}
                   </div>
-                  <span className="font-black text-slate-300 text-2xl px-2 italic">
+                  <span className="font-black text-slate-300 text-lg px-1 italic">
                     X
                   </span>
-                  <div className="flex-1 flex flex-col gap-2">
+                  <div className="flex-1 flex flex-col gap-1.5">
                     {generatedTeams.map((teamData, i) => (
                       <button
                         key={`t2-${i}`}
@@ -1633,14 +1631,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                             null
                           );
                         }}
-                        className={`w-full p-2 rounded-xl flex flex-col items-center justify-center transition-all min-h-[60px] ${
+                        className={`w-full p-1.5 rounded-lg flex flex-col items-center justify-center transition-all min-h-[45px] ${
                           currentMatch.t2 === i
-                            ? theme.bgSec + " text-white shadow-lg scale-[1.02]"
-                            : "bg-white border-2 border-slate-100 text-slate-500 hover:border-slate-300 shadow-sm"
+                            ? theme.bgSec + " text-white shadow-sm scale-[1.02]"
+                            : "bg-white border border-slate-100 text-slate-500 hover:border-slate-300"
                         }`}
                       >
-                        <span className="font-black text-sm">Time {i + 1}</span>
-                        <span className={`text-[7.5px] font-bold opacity-80 mt-1 leading-tight text-center px-1 truncate w-full ${currentMatch.t2 === i ? "text-white" : "text-slate-400"}`}>
+                        <span className="font-black text-[10px]">Time {i + 1}</span>
+                        <span className={`text-[6px] font-bold opacity-80 mt-0.5 leading-tight text-center px-1 truncate w-full ${currentMatch.t2 === i ? "text-white" : "text-slate-400"}`}>
                            {teamData.filter(p => !p.isGhost).slice(0, 3).map(p => String(p.name || "").split(' ')[0]).join(', ')}
                            {teamData.filter(p => !p.isGhost).length > 3 ? ', ...' : ''}
                         </span>
@@ -1648,35 +1646,35 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     ))}
                   </div>
                 </div>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center mt-2">
-                  Selecione quem está jogando para dar Pontos!
+                <p className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest text-center">
+                  Selecione os times para dar Pontos!
                 </p>
               </div>
 
               {currentMatch.t1 !== "" &&
                 currentMatch.t2 !== "" &&
                 currentMatch.t1 !== currentMatch.t2 && (
-                  <div className="animate-in zoom-in-95 duration-200 bg-slate-50 p-5 rounded-2xl border border-slate-200 shadow-inner">
-                    <p className="text-[10px] font-black text-slate-500 uppercase text-center mb-4 tracking-widest">
+                  <div className="animate-in zoom-in-95 duration-200 bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-inner mb-5">
+                    <p className="text-[9px] font-black text-slate-500 uppercase text-center mb-3 tracking-widest">
                       Resultado Final
                     </p>
                     <div
                       className={`grid ${
                         !isVolley ? "grid-cols-3" : "grid-cols-2"
-                      } gap-3`}
+                      } gap-2`}
                     >
                       <button
                         onClick={() =>
                           handleMatchResult(currentMatch.t1, false)
                         }
-                        className={`py-4 ${theme.bgMain} text-white rounded-xl font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
+                        className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[9px] uppercase shadow-sm active:scale-95 transition-transform`}
                       >
                         Venceu T{Number(currentMatch.t1) + 1}
                       </button>
                       {!isVolley && (
                         <button
                           onClick={() => handleMatchResult(null, true)}
-                          className="py-4 bg-slate-200 text-slate-600 rounded-xl font-black text-[10px] uppercase shadow-sm hover:bg-slate-300 active:scale-95 transition-transform"
+                          className="py-3 bg-slate-200 text-slate-600 rounded-lg font-black text-[9px] uppercase shadow-sm hover:bg-slate-300 active:scale-95 transition-transform"
                         >
                           Empate
                         </button>
@@ -1685,7 +1683,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                         onClick={() =>
                           handleMatchResult(currentMatch.t2, false)
                         }
-                        className={`py-4 ${theme.bgMain} text-white rounded-xl font-black text-[10px] uppercase shadow-md active:scale-95 transition-transform`}
+                        className={`py-3 ${theme.bgMain} text-white rounded-lg font-black text-[9px] uppercase shadow-sm active:scale-95 transition-transform`}
                       >
                         Venceu T{Number(currentMatch.t2) + 1}
                       </button>
@@ -1693,16 +1691,16 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                   </div>
                 )}
 
-              <div className="flex gap-3 mt-8">
+              <div className="flex gap-2">
                 <button
                   onClick={handleShareImage}
                   disabled={isGeneratingImage}
-                  className="w-16 bg-blue-500 flex items-center justify-center text-white py-4 rounded-2xl shadow-xl active:scale-95 transition-all disabled:opacity-70"
+                  className="w-12 bg-blue-500 flex items-center justify-center text-white py-3.5 rounded-xl shadow-md active:scale-95 transition-all disabled:opacity-70"
                 >
                   {isGeneratingImage ? (
-                    <Loader2 size={18} className="animate-spin" />
+                    <Loader2 size={16} className="animate-spin" />
                   ) : (
-                    <ImageIcon size={18} />
+                    <ImageIcon size={16} />
                   )}
                 </button>
                 <button
@@ -1710,15 +1708,15 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     setConfirmedPlayers(activePlayers.map((p) => p.id));
                     setPresenceConfirmMode(true);
                   }}
-                  className="flex-1 bg-slate-900 text-white py-4 rounded-2xl font-black uppercase italic shadow-xl flex items-center justify-center gap-2 text-sm active:scale-95 transition-all"
+                  className="flex-1 bg-slate-900 text-white py-3.5 rounded-xl font-black uppercase italic shadow-md flex items-center justify-center gap-1.5 text-xs active:scale-95 transition-all"
                 >
-                  <CheckCircle2 size={18} /> Encerrar e Salvar
+                  <CheckCircle2 size={16} /> Encerrar e Salvar
                 </button>
               </div>
               <button
                 onClick={() =>
                   showConfirm(
-                    "Cancelar e perder tudo o que marcou? O histórico dos jogadores não será salvo.",
+                    "Cancelar e sair? O histórico de partidas não será salvo.",
                     async () => {
                       await setDoc(
                         doc(
@@ -1736,7 +1734,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                     }
                   )
                 }
-                className="w-full mt-6 py-3 text-[10px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors tracking-widest"
+                className="w-full mt-4 py-2 text-[9px] font-black text-slate-400 uppercase italic hover:text-red-500 transition-colors tracking-widest"
               >
                 Cancelar Tudo (Sair do Jogo)
               </button>
@@ -1746,17 +1744,17 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       )}
 
       {presenceConfirmMode && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md animate-in fade-in">
-          <div className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl p-8 overflow-y-auto max-h-[90vh]">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 bg-slate-900/80 backdrop-blur-md animate-in fade-in">
+          <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 overflow-y-auto max-h-[90vh]">
             <h2
-              className={`text-xl font-black italic uppercase mb-2 ${theme.textMain}`}
+              className={`text-lg font-black italic uppercase mb-1 ${theme.textMain}`}
             >
               Confirmar Presença
             </h2>
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">
+            <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-5">
               Apenas os marcados entrarão no Caixa.
             </p>
-            <div className="space-y-2 mb-8">
+            <div className="space-y-1.5 mb-6">
               {sortedPlayersForConfirm.map((p) => {
                 const isConf = confirmedPlayers.includes(p.id);
                 return (
@@ -1769,24 +1767,24 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                           : [...confirmedPlayers, p.id]
                       )
                     }
-                    className={`w-full p-4 rounded-2xl flex items-center justify-between border-2 transition-all ${
+                    className={`w-full p-3 rounded-xl flex items-center justify-between border-2 transition-all ${
                       isConf
                         ? `${theme.bgLight} ${theme.borderMain}`
-                        : "bg-white opacity-50 grayscale"
+                        : "bg-white opacity-50 grayscale border-slate-100"
                     }`}
                   >
-                    <div className="flex items-center gap-3">
-                       <span className="font-black text-sm uppercase italic text-left leading-none">
+                    <div className="flex items-center gap-2.5">
+                       <span className="font-black text-xs uppercase italic text-left leading-none">
                          {String(p.name || "")}
                        </span>
-                       <span className="text-[8px] font-black uppercase text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded tracking-widest">
+                       <span className="text-[7.5px] font-black uppercase text-slate-400 bg-slate-100 px-1 py-0.5 rounded tracking-widest">
                           {p.type === "mensalista" ? "MEN" : "AV"}
                        </span>
                     </div>
                     {isConf ? (
-                      <CheckSquare className={theme.textSec} size={20} />
+                      <CheckSquare className={theme.textSec} size={18} />
                     ) : (
-                      <Square className="text-slate-300" size={20} />
+                      <Square className="text-slate-300" size={18} />
                     )}
                   </button>
                 );
@@ -1794,13 +1792,13 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             </div>
             <button
               onClick={finishMatch}
-              className={`w-full text-white py-5 rounded-2xl font-black uppercase italic shadow-xl active:scale-95 transition-all ${theme.bgMain}`}
+              className={`w-full text-white py-3.5 rounded-xl font-black uppercase italic shadow-md active:scale-95 transition-all text-xs ${theme.bgMain}`}
             >
-              Gravar no Histórico e Caixa
+              Gravar no Histórico
             </button>
             <button
               onClick={() => setPresenceConfirmMode(false)}
-              className="w-full text-slate-400 font-bold py-4 text-[10px] uppercase tracking-widest mt-2 hover:text-slate-600 transition-colors"
+              className="w-full text-slate-400 font-bold py-3 text-[9px] uppercase tracking-widest mt-1 hover:text-slate-600 transition-colors"
             >
               Voltar
             </button>
@@ -1809,61 +1807,61 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       )}
 
       {isRulesModalOpen && isAdmin && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-200 p-4">
-          <div className="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-200 p-3">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2
-              className={`text-xl font-black uppercase mb-1 italic ${theme.textMain}`}
+              className={`text-lg font-black uppercase mb-1 italic ${theme.textMain}`}
             >
-              Regras de Separação
+              Regras
             </h2>
-            <p className="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest leading-relaxed">
-              Crie pares de jogadores que <strong className="text-red-500">NUNCA</strong> devem cair no mesmo time no Sorteio Equilibrado.
+            <p className="text-[9px] text-slate-500 font-bold uppercase mb-4 tracking-widest leading-relaxed">
+              Crie pares que <strong className="text-red-500">NUNCA</strong> caem no mesmo time no Sorteio.
             </p>
 
-            <div className="space-y-3 mb-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+            <div className="space-y-3 mb-5 bg-slate-50 p-3 rounded-xl border border-slate-100">
               <select
-                className="w-full p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs uppercase text-slate-700"
+                className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-[10px] uppercase text-slate-700"
                 value={ruleP1}
                 onChange={(e) => setRuleP1(e.target.value)}
               >
-                <option value="">Selecione o Jogador 1</option>
+                <option value="">Selecione Jogador 1</option>
                 {peladaPlayers.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
               <div className="flex justify-center">
-                <X size={16} className="text-slate-300" />
+                <X size={14} className="text-slate-300" />
               </div>
               <select
-                className="w-full p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs uppercase text-slate-700"
+                className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-[10px] uppercase text-slate-700"
                 value={ruleP2}
                 onChange={(e) => setRuleP2(e.target.value)}
               >
-                <option value="">Selecione o Jogador 2</option>
+                <option value="">Selecione Jogador 2</option>
                 {peladaPlayers.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
               <button
                 onClick={addRule}
-                className={`w-full py-3 mt-4 rounded-xl text-white font-black uppercase text-[10px] shadow-md transition-all ${theme.bgSec}`}
+                className={`w-full py-2.5 mt-2 rounded-lg text-white font-black uppercase text-[9px] shadow-sm transition-all ${theme.bgSec}`}
               >
                 + Adicionar Restrição
               </button>
             </div>
 
-            <div className="space-y-2 mb-6">
+            <div className="space-y-2 mb-5">
               {incompatibilities.length === 0 ? (
-                <p className="text-center text-slate-300 text-[10px] font-black uppercase tracking-widest py-4">Nenhuma restrição criada</p>
+                <p className="text-center text-slate-300 text-[9px] font-black uppercase tracking-widest py-3">Sem restrições</p>
               ) : (
                 incompatibilities.map((pair, idx) => {
-                  const p1 = peladaPlayers.find((p) => String(p.id) === String(pair.p1 || pair[0]))?.name || "Desconhecido";
-                  const p2 = peladaPlayers.find((p) => String(p.id) === String(pair.p2 || pair[1]))?.name || "Desconhecido";
+                  const p1 = peladaPlayers.find((p) => String(p.id) === String(pair.p1 || pair[0]))?.name || "?";
+                  const p2 = peladaPlayers.find((p) => String(p.id) === String(pair.p2 || pair[1]))?.name || "?";
                   return (
-                    <div key={idx} className="flex justify-between items-center p-4 bg-red-50 border border-red-100 rounded-xl">
-                      <span className="text-[10px] font-black uppercase text-red-700">{p1} ⚔️ {p2}</span>
-                      <button onClick={() => removeRule(idx)} className="text-red-300 hover:text-red-500 p-1 bg-white rounded-lg">
-                        <Trash2 size={16} />
+                    <div key={idx} className="flex justify-between items-center p-3 bg-red-50 border border-red-100 rounded-lg">
+                      <span className="text-[9px] font-black uppercase text-red-700">{p1} ⚔️ {p2}</span>
+                      <button onClick={() => removeRule(idx)} className="text-red-300 hover:text-red-500 p-1 bg-white rounded-md">
+                        <Trash2 size={14} />
                       </button>
                     </div>
                   );
@@ -1872,7 +1870,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             </div>
             <button
               onClick={() => setIsRulesModalOpen(false)}
-              className="w-full py-4 bg-slate-100 text-slate-600 rounded-xl font-black uppercase text-[10px] hover:bg-slate-200 transition-colors"
+              className="w-full py-3 bg-slate-100 text-slate-600 rounded-xl font-black uppercase text-[10px] hover:bg-slate-200 transition-colors"
             >
               Fechar Janela
             </button>
@@ -2238,68 +2236,68 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           }
         `}</style>
 
-        <div className="no-print flex justify-between items-center mb-8 border-b border-slate-200 pb-4">
+        <div className="no-print flex justify-between items-center mb-6 border-b border-slate-200 pb-3">
           <button
             onClick={() => setShowReport(false)}
-            className="px-5 py-3 bg-slate-100 text-slate-600 rounded-xl font-black text-xs uppercase shadow-sm"
+            className="px-4 py-2.5 bg-slate-100 text-slate-600 rounded-xl font-black text-[10px] uppercase shadow-sm"
           >
             ⬅ Voltar
           </button>
           <button
             onClick={() => window.print()}
-            className={`px-6 py-3 text-white font-black text-xs uppercase rounded-xl shadow-lg flex items-center gap-2 ${theme.bgMain}`}
+            className={`px-5 py-2.5 text-white font-black text-[10px] uppercase rounded-xl shadow-sm flex items-center gap-1.5 ${theme.bgMain}`}
           >
-            <Printer size={16} /> Imprimir / PDF
+            <Printer size={14} /> Imprimir / PDF
           </button>
         </div>
 
         <div className="max-w-4xl mx-auto font-sans">
           <h1
-            className={`text-3xl font-black uppercase italic mb-1 ${theme.textMain}`}
+            className={`text-2xl font-black uppercase italic mb-1 ${theme.textMain}`}
           >
             Relatório Financeiro {financeFilter !== "all" ? `- ${formatMonthYear(financeFilter)}` : "Anual"}
           </h1>
-          <h2 className="text-xl font-bold text-slate-500 mb-6">
+          <h2 className="text-lg font-bold text-slate-500 mb-5">
             {currentPelada.name}
           </h2>
 
-          <div className="bg-slate-50 p-6 rounded-2xl mb-8 border border-slate-200">
-            <p className="text-sm mb-2">
-              <strong className="uppercase text-slate-500 text-xs">Gerado em:</strong>{" "}
+          <div className="bg-slate-50 p-4 rounded-xl mb-6 border border-slate-200">
+            <p className="text-xs mb-1.5">
+              <strong className="uppercase text-slate-500 text-[10px]">Gerado em:</strong>{" "}
               {new Date().toLocaleDateString("pt-BR")} às {new Date().toLocaleTimeString("pt-BR")}
             </p>
-            <p className="text-sm mb-2">
-              <strong className="uppercase text-slate-500 text-xs">Saldo Geral do Caixa:</strong>{" "}
-              <span className="text-emerald-600 font-black text-lg">R$ {financialStats.cash.toFixed(2)}</span>
+            <p className="text-xs mb-1.5">
+              <strong className="uppercase text-slate-500 text-[10px]">Saldo Geral do Caixa:</strong>{" "}
+              <span className="text-emerald-600 font-black text-sm">R$ {financialStats.cash.toFixed(2)}</span>
             </p>
-            <p className="text-sm mb-2">
-              <strong className="uppercase text-slate-500 text-xs">Total Recebido {financeFilter !== "all" ? "no Período" : ""}:</strong>{" "}
+            <p className="text-xs mb-1.5">
+              <strong className="uppercase text-slate-500 text-[10px]">Total Recebido {financeFilter !== "all" ? "no Período" : ""}:</strong>{" "}
               R$ {filteredLogs.reduce((acc, log) => acc + (log.mode === "pay" ? Number(log.amount) : 0), 0).toFixed(2)}
             </p>
-            <p className="text-sm">
-              <strong className="uppercase text-slate-500 text-xs">Total de Saídas {financeFilter !== "all" ? "no Período" : ""}:</strong>{" "}
+            <p className="text-xs">
+              <strong className="uppercase text-slate-500 text-[10px]">Total de Saídas {financeFilter !== "all" ? "no Período" : ""}:</strong>{" "}
               <span className="text-red-600 font-bold">R$ {financialStats.out.toFixed(2)}</span>
             </p>
           </div>
 
-          <h3 className="text-lg font-black uppercase text-slate-800 border-b-2 border-slate-100 pb-2 mb-4 mt-8">Transações Gerais</h3>
+          <h3 className="text-base font-black uppercase text-slate-800 border-b-2 border-slate-100 pb-1.5 mb-3 mt-6">Transações Gerais</h3>
           {filteredExpenses.length === 0 ? (
-            <p className="text-slate-400 italic text-sm mb-8">Nenhuma transação registrada no período.</p>
+            <p className="text-slate-400 italic text-xs mb-6">Nenhuma transação registrada no período.</p>
           ) : (
-            <table className="w-full text-left border-collapse mb-8 text-sm">
+            <table className="w-full text-left border-collapse mb-6 text-xs">
               <thead>
-                <tr className="bg-slate-100 text-slate-500 uppercase text-[10px] tracking-wider">
-                  <th className="p-3 border border-slate-200">Descrição</th>
-                  <th className="p-3 border border-slate-200">Tipo</th>
-                  <th className="p-3 border border-slate-200 text-right">Valor</th>
+                <tr className="bg-slate-100 text-slate-500 uppercase text-[9px] tracking-wider">
+                  <th className="p-2 border border-slate-200">Descrição</th>
+                  <th className="p-2 border border-slate-200">Tipo</th>
+                  <th className="p-2 border border-slate-200 text-right">Valor</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredExpenses.map((exp) => (
                   <tr key={exp.id}>
-                    <td className="p-3 border border-slate-200 font-bold text-slate-700">{exp.description}</td>
-                    <td className="p-3 border border-slate-200">{exp.type === "in" ? "Entrada" : "Saída"}</td>
-                    <td className={`p-3 border border-slate-200 text-right font-black ${exp.type === "in" ? "text-emerald-600" : "text-red-600"}`}>
+                    <td className="p-2 border border-slate-200 font-bold text-slate-700">{exp.description}</td>
+                    <td className="p-2 border border-slate-200">{exp.type === "in" ? "Entrada" : "Saída"}</td>
+                    <td className={`p-2 border border-slate-200 text-right font-black ${exp.type === "in" ? "text-emerald-600" : "text-red-600"}`}>
                       R$ {Number(exp.value).toFixed(2)}
                     </td>
                   </tr>
@@ -2308,28 +2306,28 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             </table>
           )}
 
-          <h3 className="text-lg font-black uppercase text-slate-800 border-b-2 border-slate-100 pb-2 mb-4 mt-8">Extrato de Jogadores</h3>
+          <h3 className="text-base font-black uppercase text-slate-800 border-b-2 border-slate-100 pb-1.5 mb-3 mt-6">Extrato de Jogadores</h3>
           {filteredLogs.length === 0 ? (
-            <p className="text-slate-400 italic text-sm mb-8">Nenhum pagamento registrado no período.</p>
+            <p className="text-slate-400 italic text-xs mb-6">Nenhum pagamento registrado no período.</p>
           ) : (
-            <table className="w-full text-left border-collapse mb-8 text-sm">
+            <table className="w-full text-left border-collapse mb-6 text-xs">
               <thead>
-                <tr className="bg-slate-100 text-slate-500 uppercase text-[10px] tracking-wider">
-                  <th className="p-3 border border-slate-200">Data</th>
-                  <th className="p-3 border border-slate-200">Atleta</th>
-                  <th className="p-3 border border-slate-200">Operação</th>
-                  <th className="p-3 border border-slate-200 text-right">Valor</th>
+                <tr className="bg-slate-100 text-slate-500 uppercase text-[9px] tracking-wider">
+                  <th className="p-2 border border-slate-200">Data</th>
+                  <th className="p-2 border border-slate-200">Atleta</th>
+                  <th className="p-2 border border-slate-200">Operação</th>
+                  <th className="p-2 border border-slate-200 text-right">Valor</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredLogs.map((log) => (
                   <tr key={log.id}>
-                    <td className="p-3 border border-slate-200 text-slate-500">{log.date}</td>
-                    <td className="p-3 border border-slate-200 font-black text-slate-800 uppercase">{log.playerName}</td>
-                    <td className="p-3 border border-slate-200 text-[10px] font-bold uppercase">
+                    <td className="p-2 border border-slate-200 text-slate-500">{log.date}</td>
+                    <td className="p-2 border border-slate-200 font-black text-slate-800 uppercase">{log.playerName}</td>
+                    <td className="p-2 border border-slate-200 text-[9px] font-bold uppercase">
                       {log.mode === "pay" ? "Recebimento" : log.mode === "refund" ? "Estorno" : log.mode === "add" ? "Nova Cobrança" : "Ajuste"}
                     </td>
-                    <td className={`p-3 border border-slate-200 text-right font-black ${log.mode === "pay" ? "text-emerald-600" : log.mode === "refund" ? "text-red-600" : log.mode === "add" ? "text-orange-500" : "text-slate-600"}`}>
+                    <td className={`p-2 border border-slate-200 text-right font-black ${log.mode === "pay" ? "text-emerald-600" : log.mode === "refund" ? "text-red-600" : log.mode === "add" ? "text-orange-500" : "text-slate-600"}`}>
                       R$ {Number(log.amount).toFixed(2)}
                     </td>
                   </tr>
@@ -2343,16 +2341,16 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   }
 
   return (
-    <div className="space-y-6 mt-4 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 px-2 gap-2">
-        <h2 className={`text-lg font-black italic uppercase ${theme.textMain}`}>
+    <div className="space-y-4 mt-2 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2 px-1 gap-2">
+        <h2 className={`text-lg font-black italic uppercase leading-none ${theme.textMain}`}>
           Resumo Financeiro
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <select
             value={financeFilter}
             onChange={(e) => setFinanceFilter(e.target.value)}
-            className="text-[9px] font-black uppercase text-slate-500 bg-white px-3 py-2 rounded-full shadow-sm border border-slate-200 outline-none cursor-pointer"
+            className="text-[8px] font-black uppercase text-slate-500 bg-white px-2 py-1.5 rounded-lg shadow-sm border border-slate-200 outline-none cursor-pointer"
           >
             <option value="all">🗓️ Todo o Histórico</option>
             {availableFinanceMonths.map((m) => (
@@ -2363,43 +2361,43 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           </select>
           <button
             onClick={() => setShowValues(!showValues)}
-            className="flex items-center gap-1.5 text-[9px] font-black uppercase text-slate-400 hover:text-slate-600 transition-colors bg-white px-3 py-2 rounded-full shadow-sm border border-slate-200"
+            className="p-1.5 text-slate-400 hover:text-slate-600 transition-colors bg-white rounded-lg shadow-sm border border-slate-200"
           >
             {showValues ? <EyeOff size={14} /> : <Eye size={14} />}
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
         <div
-          className={`bg-white p-5 md:p-6 rounded-3xl md:rounded-[2.5rem] border-b-4 shadow-sm ${theme.borderMain}`}
+          className={`bg-white p-4 rounded-2xl border-b-4 shadow-sm ${theme.borderMain}`}
         >
-          <p className="text-slate-400 text-[10px] font-black uppercase mb-1">
+          <p className="text-slate-400 text-[9px] font-black uppercase mb-1">
             Saldo Atual
           </p>
           <p
-            className={`text-xl sm:text-2xl md:text-3xl font-black italic ${theme.textMain}`}
+            className={`text-xl font-black italic leading-none ${theme.textMain}`}
           >
             {showValues
               ? `R$ ${Number(financialStats.cash || 0).toFixed(2)}`
               : "R$ •••••"}
           </p>
         </div>
-        <div className="bg-white p-5 md:p-6 rounded-3xl md:rounded-[2.5rem] border-b-4 border-b-red-400 shadow-sm">
-          <p className="text-slate-400 text-[10px] font-black uppercase mb-1">
-            Total Saídas {financeFilter !== "all" && <span className="text-[8px] ml-1">({formatMonthYear(financeFilter)})</span>}
+        <div className="bg-white p-4 rounded-2xl border-b-4 border-b-red-400 shadow-sm">
+          <p className="text-slate-400 text-[9px] font-black uppercase mb-1">
+            Saídas {financeFilter !== "all" && <span className="text-[7px] ml-1">({formatMonthYear(financeFilter)})</span>}
           </p>
-          <p className="text-xl sm:text-2xl md:text-3xl font-black text-red-600 italic">
+          <p className="text-xl font-black text-red-600 italic leading-none">
             {showValues
               ? `R$ ${Number(financialStats.out || 0).toFixed(2)}`
               : "R$ •••••"}
           </p>
         </div>
-        <div className="bg-white p-5 md:p-6 rounded-3xl md:rounded-[2.5rem] border-b-4 border-b-orange-400 shadow-sm">
-          <p className="text-slate-400 text-[10px] font-black uppercase mb-1">
+        <div className="bg-white p-4 rounded-2xl border-b-4 border-b-orange-400 shadow-sm">
+          <p className="text-slate-400 text-[9px] font-black uppercase mb-1">
             Pendências
           </p>
-          <p className="text-xl sm:text-2xl md:text-3xl font-black text-orange-600 italic">
+          <p className="text-xl font-black text-orange-600 italic leading-none">
             {showValues
               ? `R$ ${Number(financialStats.pending || 0).toFixed(2)}`
               : "R$ •••••"}
@@ -2407,12 +2405,12 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         </div>
       </div>
 
-      <section className="bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden shadow-sm">
-        <div className="p-4 md:p-6 border-b flex justify-between items-center bg-slate-50/50">
-          <div className="flex gap-3 md:gap-4 overflow-x-auto">
+      <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <div className="p-3 border-b flex justify-between items-center bg-slate-50/50">
+          <div className="flex gap-3 overflow-x-auto">
             <button
               onClick={() => setActiveFinTab("caixa")}
-              className={`text-[10px] md:text-xs font-black uppercase transition-all whitespace-nowrap ${
+              className={`text-[9px] font-black uppercase transition-all whitespace-nowrap ${
                 activeFinTab === "caixa"
                   ? theme.textSec + " border-b-2 " + theme.borderMain
                   : "text-slate-400 hover:text-slate-600"
@@ -2422,7 +2420,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             </button>
             <button
               onClick={() => setActiveFinTab("transactions")}
-              className={`text-[10px] md:text-xs font-black uppercase transition-all whitespace-nowrap ${
+              className={`text-[9px] font-black uppercase transition-all whitespace-nowrap ${
                 activeFinTab === "transactions"
                   ? theme.textSec + " border-b-2 " + theme.borderMain
                   : "text-slate-400 hover:text-slate-600"
@@ -2432,7 +2430,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             </button>
             <button
               onClick={() => setActiveFinTab("extrato")}
-              className={`text-[10px] md:text-xs font-black uppercase transition-all whitespace-nowrap ${
+              className={`text-[9px] font-black uppercase transition-all whitespace-nowrap ${
                 activeFinTab === "extrato"
                   ? theme.textSec + " border-b-2 " + theme.borderMain
                   : "text-slate-400 hover:text-slate-600"
@@ -2443,28 +2441,28 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
           </div>
           <button
             onClick={() => setIsEditingFees(!isEditingFees)}
-            className={`p-2.5 rounded-xl transition-all shadow-sm ${
+            className={`p-2 rounded-lg transition-all shadow-sm ${
               isEditingFees
                 ? theme.bgSec + " text-white scale-110 rotate-90"
                 : "bg-slate-100 text-slate-400 hover:bg-slate-200"
             }`}
           >
-            <Settings size={18} />
+            <Settings size={14} />
           </button>
         </div>
 
         {isEditingFees && tempData && (
           <div
-            className={`p-6 border-b animate-in fade-in ${theme.bgLight} ${theme.borderLight}`}
+            className={`p-4 border-b animate-in fade-in ${theme.bgLight} ${theme.borderLight}`}
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-2 gap-3 mb-3">
               <div>
-                <label className="text-[9px] font-black uppercase text-slate-500 mb-1 block">
+                <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">
                   Mensalidade (R$)
                 </label>
                 <input
                   type="number"
-                  className="w-full p-3 rounded-xl bg-white border border-slate-200 font-bold shadow-sm outline-none focus:border-indigo-400 transition-colors"
+                  className="w-full p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs shadow-sm outline-none focus:border-indigo-400 transition-colors"
                   value={tempData.monthlyFee}
                   onChange={(e) =>
                     setTempData({ ...tempData, monthlyFee: e.target.value })
@@ -2472,12 +2470,12 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 />
               </div>
               <div>
-                <label className="text-[9px] font-black uppercase text-slate-500 mb-1 block">
-                  Fundo de Caixa Inicial (R$)
+                <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">
+                  Fundo Inicial (R$)
                 </label>
                 <input
                   type="number"
-                  className="w-full p-3 rounded-xl bg-white border border-slate-200 font-bold shadow-sm outline-none focus:border-indigo-400 transition-colors"
+                  className="w-full p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs shadow-sm outline-none focus:border-indigo-400 transition-colors"
                   value={tempData.currentCash}
                   onChange={(e) =>
                     setTempData({ ...tempData, currentCash: e.target.value })
@@ -2486,27 +2484,27 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               </div>
             </div>
 
-            <div className="mb-6 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-              <label className="text-[10px] font-black uppercase text-slate-800 mb-3 block border-b border-slate-100 pb-2">
+            <div className="mb-4 bg-white p-3 rounded-xl border border-slate-100 shadow-sm">
+              <label className="text-[9px] font-black uppercase text-slate-800 mb-2 block border-b border-slate-100 pb-1">
                 Planos Avulsos / Diárias
               </label>
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {tempData.avulsos.map((av, idx) => (
-                  <div key={av.id} className="flex gap-2 items-center">
+                  <div key={av.id} className="flex gap-1.5 items-center">
                     <input
                       type="text"
-                      className="flex-[2] p-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm outline-none focus:border-indigo-400 transition-colors"
+                      className="flex-[2] p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors"
                       value={av.name}
                       onChange={(e) => {
                         const newAv = [...tempData.avulsos];
                         newAv[idx].name = e.target.value;
                         setTempData({ ...tempData, avulsos: newAv });
                       }}
-                      placeholder="Nome (Ex: Avulso 2H)"
+                      placeholder="Nome"
                     />
                     <input
                       type="number"
-                      className="flex-1 p-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm outline-none focus:border-indigo-400 transition-colors"
+                      className="flex-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors"
                       value={av.fee}
                       onChange={(e) => {
                         const newAv = [...tempData.avulsos];
@@ -2525,9 +2523,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                             ),
                           })
                         }
-                        className="p-3 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-colors shadow-sm"
+                        className="p-2.5 bg-red-50 text-red-500 rounded-lg hover:bg-red-100 transition-colors shadow-sm"
                       >
-                        <Trash2 size={18} />
+                        <Trash2 size={14} />
                       </button>
                     )}
                   </div>
@@ -2542,14 +2540,14 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                       ],
                     })
                   }
-                  className="w-full py-3 border-2 border-dashed border-slate-300 text-slate-500 rounded-xl font-bold text-[10px] uppercase hover:bg-slate-50 hover:border-slate-400 transition-colors shadow-sm"
+                  className="w-full py-2 border border-dashed border-slate-300 text-slate-500 rounded-lg font-bold text-[9px] uppercase hover:bg-slate-50 hover:border-slate-400 transition-colors shadow-sm"
                 >
                   + Adicionar Plano
                 </button>
               </div>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-3">
+            <div className="flex gap-2">
               <button
                 onClick={async () => {
                   await setDoc(
@@ -2574,7 +2572,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                   );
                   setIsEditingFees(false);
                 }}
-                className={`flex-1 py-4 rounded-xl text-white font-black uppercase text-[10px] md:text-xs shadow-lg active:scale-95 transition-transform ${theme.bgMain}`}
+                className={`flex-[2] py-2.5 rounded-lg text-white font-black uppercase text-[9px] shadow-sm active:scale-95 transition-transform ${theme.bgMain}`}
               >
                 Salvar Valores
               </button>
@@ -2582,7 +2580,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               <button
                 onClick={() =>
                   showConfirm(
-                    "Isto fará com que o aplicativo volte a cobrar a mensalidade de todos os mensalistas. O extrato financeiro NÃO será apagado. Confirmar?",
+                    "Voltar a cobrar todos os mensalistas? (Não apaga extrato)",
                     async () => {
                       const prs = peladaPlayers.map((p) =>
                         setDoc(
@@ -2602,14 +2600,14 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                       await Promise.all(prs);
                       setIsEditingFees(false);
                       showAlert(
-                        "Mês virado com sucesso! Os mensalistas voltaram a ficar com pendência."
+                        "Mês virado. Mensalistas com pendência."
                       );
                     }
                   )
                 }
-                className="flex-1 py-4 rounded-xl bg-orange-500 text-white font-black uppercase text-[10px] md:text-xs flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform"
+                className="flex-[3] py-2.5 rounded-lg bg-orange-500 text-white font-black uppercase text-[9px] flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
               >
-                <Calendar size={16} /> Virar Mês Manual
+                <Calendar size={14} /> Virar Mês
               </button>
             </div>
           </div>
@@ -2631,30 +2629,30 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                 return (
                   <div
                     key={player.id}
-                    className="p-4 px-6 flex items-center justify-between hover:bg-slate-50 transition-colors"
+                    className="p-3 px-4 flex items-center justify-between hover:bg-slate-50 transition-colors"
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3">
                       <div
-                        className={`p-3 rounded-2xl shadow-sm ${
+                        className={`p-2 rounded-xl shadow-sm ${
                           Number(player.debt || 0) === 0
                             ? "bg-emerald-100 text-emerald-600"
                             : "bg-red-50 text-red-500"
                         }`}
                       >
                         {Number(player.debt || 0) === 0 ? (
-                          <CheckCircle2 size={24} />
+                          <CheckCircle2 size={18} />
                         ) : (
-                          <XCircle size={24} />
+                          <XCircle size={18} />
                         )}
                       </div>
                       <div>
-                        <h3 className="font-black text-sm uppercase italic text-slate-800">
+                        <h3 className="font-black text-xs uppercase italic text-slate-800 leading-tight">
                           {String(player.name || "")}
                         </h3>
-                        <p className="text-[9px] font-black opacity-50 uppercase tracking-widest">
+                        <p className="text-[8px] font-black opacity-50 uppercase tracking-widest mt-0.5">
                           {typeDisplay}{" "}
                           {showValues
-                            ? `• DÍVIDA: R$ ${Number(player.debt || 0).toFixed(
+                            ? `• R$ ${Number(player.debt || 0).toFixed(
                                 2
                               )}`
                             : ""}
@@ -2662,11 +2660,11 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                         {player.debtDetails &&
                           player.debtDetails.length > 0 &&
                           Number(player.debt) > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-1 max-w-[200px] md:max-w-xs">
+                            <div className="flex flex-wrap gap-1 mt-1 max-w-[200px]">
                               {player.debtDetails.map((det, i) => (
                                 <span
                                   key={i}
-                                  className="text-[7.5px] font-black bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded uppercase"
+                                  className="text-[7px] font-black bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded uppercase"
                                 >
                                   {det}
                                 </span>
@@ -2686,7 +2684,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                           desc: ""
                         })
                       }
-                      className={`px-5 py-2.5 rounded-xl text-[10px] font-black ${theme.bgMain} text-white shadow-md active:scale-95 transition-transform`}
+                      className={`px-4 py-2 rounded-lg text-[9px] font-black ${theme.bgMain} text-white shadow-sm active:scale-95 transition-transform`}
                     >
                       GERIR
                     </button>
@@ -2695,38 +2693,34 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               })}
 
           {activeFinTab === "transactions" && (
-            <div className="p-6">
-              <div className="flex gap-2 mb-4 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
+            <div className="p-4">
+              <div className="flex gap-1.5 mb-3 p-1 bg-slate-100 rounded-xl shadow-inner">
                 <button
                   onClick={() => setNewExpense({ ...newExpense, type: "out" })}
-                  className={`flex-1 py-3 rounded-xl font-black text-[9px] md:text-[10px] uppercase transition-all ${
+                  className={`flex-1 py-2 rounded-lg font-black text-[9px] uppercase transition-all ${
                     newExpense.type === "out"
                       ? "bg-white shadow-sm text-red-600 scale-105"
                       : "text-slate-400 hover:text-slate-600"
                   }`}
                 >
-                  Saída (Gasto)
+                  Saída
                 </button>
                 <button
                   onClick={() => setNewExpense({ ...newExpense, type: "in" })}
-                  className={`flex-1 py-3 rounded-xl font-black text-[9px] md:text-[10px] uppercase transition-all ${
+                  className={`flex-1 py-2 rounded-lg font-black text-[9px] uppercase transition-all ${
                     newExpense.type === "in"
                       ? "bg-white shadow-sm text-emerald-600 scale-105"
                       : "text-slate-400 hover:text-slate-600"
                   }`}
                 >
-                  Entrada (Rendimento)
+                  Entrada
                 </button>
               </div>
-              <div className="flex flex-col sm:flex-row gap-2 mb-6">
+              <div className="flex gap-2 mb-4">
                 <input
                   type="text"
-                  placeholder={
-                    newExpense.type === "out"
-                      ? "Descrição do Gasto"
-                      : "Descrição da Entrada"
-                  }
-                  className="w-full sm:flex-1 p-4 bg-slate-50 rounded-xl outline-none font-medium border border-transparent focus:border-indigo-200 transition-all shadow-sm"
+                  placeholder="Descrição"
+                  className="flex-[2] p-2.5 bg-slate-50 rounded-lg outline-none font-bold text-xs border border-transparent focus:border-indigo-200 transition-all shadow-sm"
                   value={newExpense.description}
                   onChange={(e) =>
                     setNewExpense({
@@ -2735,74 +2729,72 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                     })
                   }
                 />
-                <div className="flex gap-2 w-full sm:w-auto">
-                  <input
-                    type="number"
-                    placeholder="R$"
-                    className="flex-1 sm:w-28 p-4 bg-slate-50 rounded-xl outline-none font-black border border-transparent focus:border-indigo-200 transition-all shadow-sm"
-                    value={newExpense.value}
-                    onChange={(e) =>
-                      setNewExpense({ ...newExpense, value: e.target.value })
-                    }
-                  />
-                  <button
-                    onClick={async () => {
-                      if (!newExpense.description || !newExpense.value) return;
-                      await setDoc(
-                        doc(
-                          db,
-                          "artifacts",
-                          appId,
-                          "public",
-                          "data",
-                          "peladas",
-                          currentPelada.id.toString()
-                        ),
-                        {
-                          ...currentPelada,
-                          expenses: [
-                            {
-                              id: Date.now(),
-                              description: String(newExpense.description),
-                              value: Number(newExpense.value),
-                              type: newExpense.type,
-                            },
-                            ...(currentPelada.expenses || []),
-                          ],
-                        }
-                      );
-                      setNewExpense({
-                        description: "",
-                        value: "",
-                        type: newExpense.type,
-                      });
-                    }}
-                    className={`${
-                      newExpense.type === "out"
-                        ? "bg-red-500 hover:bg-red-600"
-                        : "bg-emerald-500 hover:bg-emerald-600"
-                    } text-white p-4 px-6 rounded-xl shadow-lg active:scale-90 transition-transform`}
-                  >
-                    <Plus size={20} />
-                  </button>
-                </div>
+                <input
+                  type="number"
+                  placeholder="R$"
+                  className="flex-1 w-20 p-2.5 bg-slate-50 rounded-lg outline-none font-black text-xs border border-transparent focus:border-indigo-200 transition-all shadow-sm"
+                  value={newExpense.value}
+                  onChange={(e) =>
+                    setNewExpense({ ...newExpense, value: e.target.value })
+                  }
+                />
+                <button
+                  onClick={async () => {
+                    if (!newExpense.description || !newExpense.value) return;
+                    await setDoc(
+                      doc(
+                        db,
+                        "artifacts",
+                        appId,
+                        "public",
+                        "data",
+                        "peladas",
+                        currentPelada.id.toString()
+                      ),
+                      {
+                        ...currentPelada,
+                        expenses: [
+                          {
+                            id: Date.now(),
+                            description: String(newExpense.description),
+                            value: Number(newExpense.value),
+                            type: newExpense.type,
+                          },
+                          ...(currentPelada.expenses || []),
+                        ],
+                      }
+                    );
+                    setNewExpense({
+                      description: "",
+                      value: "",
+                      type: newExpense.type,
+                    });
+                  }}
+                  className={`${
+                    newExpense.type === "out"
+                      ? "bg-red-500 hover:bg-red-600"
+                      : "bg-emerald-500 hover:bg-emerald-600"
+                  } text-white p-2.5 px-4 rounded-lg shadow-sm active:scale-90 transition-transform`}
+                >
+                  <Plus size={16} />
+                </button>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {filteredExpenses.map((exp) => (
                   <div
                     key={exp.id}
-                    className={`flex justify-between items-center p-4 bg-white rounded-2xl border ${
+                    className={`flex justify-between items-center p-3 bg-white rounded-xl border ${
                       exp.type === "in"
                         ? "border-emerald-100"
                         : "border-red-100"
                     } shadow-sm animate-in slide-in-from-right-4 duration-300`}
                   >
-                    <p className="font-black text-slate-800 italic text-xs uppercase">
+                    <p className="font-black text-slate-800 italic text-[10px] uppercase">
                       {String(exp.description || "")}
                     </p>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3">
                       <span
-                        className={`font-black italic ${
+                        className={`font-black italic text-xs ${
                           exp.type === "in"
                             ? "text-emerald-600"
                             : "text-red-600"
@@ -2833,57 +2825,57 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                             );
                           })
                         }
-                        className="p-2 bg-slate-50 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                        className="p-1.5 bg-slate-50 rounded-md text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={14} />
                       </button>
                     </div>
                   </div>
                 ))}
                 {filteredExpenses.length === 0 && (
-                  <p className="text-center text-slate-400 font-bold uppercase text-[10px] py-4 tracking-widest">Nenhuma transação no período</p>
+                  <p className="text-center text-slate-400 font-bold uppercase text-[9px] py-3">Sem transações no período</p>
                 )}
               </div>
             </div>
           )}
 
           {activeFinTab === "extrato" && (
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-6">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  Histórico {financeFilter !== "all" ? "do Mês" : "Contínuo"}
+            <div className="p-4">
+              <div className="flex justify-between items-center mb-4">
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                  Histórico {financeFilter !== "all" ? "do Mês" : "Geral"}
                 </p>
                 <button
                   onClick={() => setShowReport(true)}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[9px] font-black uppercase shadow-sm active:scale-95 transition-all ${theme.bgLight} ${theme.textSec}`}
+                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[8.5px] font-black uppercase shadow-sm active:scale-95 transition-all ${theme.bgLight} ${theme.textSec}`}
                 >
-                  <Printer size={14} /> Relatório PDF
+                  <Printer size={12} /> Relatório PDF
                 </button>
               </div>
 
               {filteredLogs.length === 0 ? (
-                <div className="py-12 text-center text-slate-300 font-black uppercase italic tracking-widest text-xs">
-                  Nenhum pagamento recebido {financeFilter !== "all" ? "neste mês" : ""}
+                <div className="py-8 text-center text-slate-300 font-black uppercase italic tracking-widest text-[10px]">
+                  Nenhum pagamento recebido
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {filteredLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="flex justify-between items-center p-4 bg-white rounded-2xl border border-slate-100 shadow-sm animate-in slide-in-from-right-4"
+                      className="flex justify-between items-center p-3 bg-white rounded-xl border border-slate-100 shadow-sm animate-in slide-in-from-right-4"
                     >
                       <div>
-                        <p className="font-black text-slate-800 text-xs uppercase">
+                        <p className="font-black text-slate-800 text-[10px] uppercase leading-tight">
                           {log.playerName}
                         </p>
-                        <p className="text-[9px] font-bold text-slate-500 uppercase mt-1">
+                        <p className="text-[7.5px] font-bold text-slate-500 uppercase mt-0.5">
                           {log.date} • {log.details}
                         </p>
                       </div>
                       <div className="flex items-center">
                         <div className="flex flex-col items-end">
                           <span
-                            className={`font-black italic text-sm ${
+                            className={`font-black italic text-xs ${
                               log.mode === "pay"
                                 ? "text-emerald-600"
                                 : log.mode === "refund"
@@ -2897,15 +2889,13 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                               ? "+"
                               : log.mode === "refund"
                               ? "-"
-                              : log.mode === "add"
-                              ? "+"
                               : ""}{" "}
                             {showValues
                               ? `R$ ${Number(log.amount).toFixed(2)}`
                               : "R$ •••••"}
                           </span>
                           <span
-                            className={`text-[7px] font-black uppercase px-2 py-0.5 rounded mt-1.5 tracking-widest ${
+                            className={`text-[6.5px] font-black uppercase px-1.5 py-0.5 rounded mt-1 tracking-widest ${
                               log.mode === "pay"
                                 ? "bg-emerald-50 text-emerald-600"
                                 : log.mode === "refund"
@@ -2926,10 +2916,10 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                         </div>
                         <button
                           onClick={() => handleRevertPayment(log)}
-                          className="ml-3 p-2 bg-red-50 text-red-500 rounded-lg hover:bg-red-100 transition-colors"
+                          className="ml-2 p-1.5 bg-red-50 text-red-500 rounded-md hover:bg-red-100 transition-colors"
                           title="Estornar (Desfazer Operação)"
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </div>
@@ -2942,18 +2932,18 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
       </section>
 
       {paymentModal && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-3 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
             <h2
-              className={`text-xl font-black uppercase mb-1 italic ${theme.textMain}`}
+              className={`text-lg font-black uppercase mb-1 italic ${theme.textMain}`}
             >
               Caixa
             </h2>
-            <p className="text-[10px] text-slate-500 font-bold uppercase mb-6 tracking-widest">
+            <p className="text-[9px] text-slate-500 font-bold uppercase mb-4 tracking-widest">
               {String(paymentModal.player?.name || "")}
             </p>
 
-            <div className="flex gap-2 mb-6 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
+            <div className="flex gap-1.5 mb-4 p-1 bg-slate-100 rounded-xl shadow-inner">
               {["pay", "refund", "add"].map((m) => (
                 <button
                   key={m}
@@ -2966,9 +2956,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                       desc: ""
                     })
                   }
-                  className={`flex-1 py-3 rounded-xl font-black text-[9px] uppercase transition-all ${
+                  className={`flex-1 py-2.5 rounded-lg font-black text-[8px] uppercase transition-all ${
                     paymentModal.mode === m
-                      ? theme.bgSec + " text-white shadow-md scale-105"
+                      ? theme.bgSec + " text-white shadow-sm"
                       : "text-slate-400 hover:text-slate-600"
                   }`}
                 >
@@ -2984,9 +2974,9 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             {paymentModal.mode === "pay" &&
               paymentModal.player?.debtDetails?.length > 0 &&
               Number(paymentModal.player.debt) > 0 && (
-                <div className="mb-6 space-y-2">
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-center mb-3">
-                    ⬇️ Selecione as Cobranças para Pagar ⬇️
+                <div className="mb-4 space-y-1.5">
+                  <p className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest text-center mb-2">
+                    Selecione para Pagar
                   </p>
                   {paymentModal.player.debtDetails.map((det, i) => {
                     let val = 0;
@@ -3009,7 +2999,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                     ).includes(i);
 
                     return (
-                      <div key={i} className="flex gap-2">
+                      <div key={i} className="flex gap-1.5">
                         <button
                           onClick={() => {
                             let newIndices =
@@ -3051,36 +3041,36 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                               selectedDetailIndices: newIndices,
                             });
                           }}
-                          className={`flex-1 p-3.5 rounded-2xl border-2 text-left flex justify-between items-center transition-all ${
+                          className={`flex-1 p-2.5 rounded-xl border-2 text-left flex justify-between items-center transition-all ${
                             isSelected
                               ? "border-indigo-400 bg-indigo-50 shadow-sm"
                               : "border-slate-100 bg-white hover:border-slate-200"
                           }`}
                         >
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-2">
                             <div
-                              className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${
+                              className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
                                 isSelected
                                   ? "bg-indigo-500 border-indigo-500 text-white"
                                   : "border-slate-300"
                               }`}
                             >
-                              {isSelected && <CheckCircle2 size={14} />}
+                              {isSelected && <CheckCircle2 size={12} />}
                             </div>
-                            <span className="text-[10px] font-black uppercase text-slate-700">
+                            <span className="text-[9px] font-black uppercase text-slate-700">
                               {det.split(":")[0]}
                             </span>
                           </div>
-                          <span className="text-xs font-black text-emerald-600">
+                          <span className="text-[10px] font-black text-emerald-600">
                             R$ {val.toFixed(2)}
                           </span>
                         </button>
                         <button
                           onClick={() => handleForgiveCharge(i)}
-                          className="w-14 flex items-center justify-center rounded-2xl bg-red-50 text-red-500 hover:bg-red-100 transition-colors shadow-sm"
+                          className="w-10 flex items-center justify-center rounded-xl bg-red-50 text-red-500 hover:bg-red-100 transition-colors shadow-sm"
                           title="Isentar (Não vai pro extrato)"
                         >
-                          <Trash2 size={18} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     );
@@ -3091,7 +3081,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             {paymentModal.mode === "add" && (
               <input
                 type="text"
-                className="w-full p-4 rounded-2xl bg-slate-50 mb-3 text-center font-bold text-sm outline-none border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                className="w-full p-3 rounded-xl bg-slate-50 mb-2 text-center font-bold text-xs outline-none border border-slate-200 focus:border-indigo-400 transition-all shadow-inner"
                 placeholder="Ex: Diferença Mensalidade"
                 value={paymentModal.desc || ""}
                 onChange={(e) =>
@@ -3105,7 +3095,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 
             <input
               type="number"
-              className={`w-full p-5 rounded-2xl bg-slate-50 mb-6 text-center font-black text-3xl outline-none border-2 border-transparent ${theme.ring} shadow-inner`}
+              className={`w-full p-4 rounded-xl bg-slate-50 mb-4 text-center font-black text-2xl outline-none border-2 border-transparent ${theme.ring} shadow-inner`}
               value={paymentModal.amount}
               onChange={(e) =>
                 setPaymentModal({
@@ -3119,7 +3109,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
 
             <button
               onClick={handlePayment}
-              className={`w-full py-5 rounded-2xl text-white font-black uppercase italic shadow-xl active:scale-95 transition-all ${theme.bgMain}`}
+              className={`w-full py-3.5 rounded-xl text-white font-black uppercase italic shadow-md active:scale-95 transition-all text-xs ${theme.bgMain}`}
             >
               Confirmar Operação
             </button>
@@ -3127,15 +3117,15 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
             {paymentModal.mode === "add" && (
               <button
                 onClick={handleForgiveAll}
-                className="w-full mt-4 py-4 rounded-xl bg-red-50 text-red-600 font-black uppercase text-[10px] tracking-widest hover:bg-red-100 transition-colors border border-red-100"
+                className="w-full mt-3 py-3 rounded-lg bg-red-50 text-red-600 font-black uppercase text-[9px] tracking-widest hover:bg-red-100 transition-colors border border-red-100"
               >
-                🚫 Perdoar / Zerar Dívida (Sem Extrato)
+                🚫 Zerar Dívida (Isentar)
               </button>
             )}
 
             <button
               onClick={() => setPaymentModal(null)}
-              className="w-full py-4 text-slate-400 font-bold text-[10px] uppercase mt-2 tracking-widest transition-colors hover:text-slate-600"
+              className="w-full py-3 text-slate-400 font-bold text-[9px] uppercase mt-1 tracking-widest transition-colors hover:text-slate-600"
             >
               Fechar Janela
             </button>
@@ -3232,35 +3222,32 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
   ]);
 
   return (
-    <div className="space-y-4 mt-4 animate-in fade-in duration-500">
+    <div className="space-y-3 mt-2 animate-in fade-in duration-500">
       {activeTab === "ranking" && (
-        <section className="bg-white rounded-[2.5rem] p-4 md:p-6 shadow-sm border border-slate-200">
-          <div className="flex justify-between items-center mb-6 px-2">
+        <section className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div className="flex justify-between items-center mb-4 px-1">
             <div>
               <h2
-                className={`text-xl font-black italic uppercase ${theme.textMain}`}
+                className={`text-base font-black italic uppercase ${theme.textMain}`}
               >
                 Ranking
               </h2>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">
-                Estatísticas de Jogo
+              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
+                Estatísticas
               </p>
             </div>
-            <Award className={theme.textSec} size={28} />
+            <Award className={theme.textSec} size={24} />
           </div>
 
-          <div className="bg-slate-50 p-4 rounded-2xl mb-6 shadow-inner border border-slate-100">
-            <div className="flex flex-col md:flex-row gap-3 mb-4">
+          <div className="bg-slate-50 p-3 rounded-xl mb-4 shadow-inner border border-slate-100">
+            <div className="flex flex-col md:flex-row gap-2 mb-3">
               <div className="flex-1">
-                <label className="text-[9px] font-black uppercase text-slate-500 mb-1.5 block">
-                  Período
-                </label>
                 <select
                   value={rankingFilter}
                   onChange={(e) => setRankingFilter(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs uppercase text-slate-700 shadow-sm"
+                  className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-[10px] uppercase text-slate-700 shadow-sm"
                 >
-                  <option value="all">Todo o Histórico</option>
+                  <option value="all">Todo Histórico</option>
                   {availableMonths.map((m) => (
                     <option key={m} value={m}>
                       {formatMonth(m)}
@@ -3269,22 +3256,19 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                 </select>
               </div>
               <div className="flex-1">
-                <label className="text-[9px] font-black uppercase text-slate-500 mb-1.5 block">
-                  Ordenar Por
-                </label>
                 <select
                   value={rankingSortBy}
                   onChange={(e) => setRankingSortBy(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs uppercase text-slate-700 shadow-sm"
+                  className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-[10px] uppercase text-slate-700 shadow-sm"
                 >
-                  <option value="wins">Número de Vitórias</option>
-                  <option value="winRate">Taxa de Vitória (%)</option>
-                  <option value="matches">Jogos Disputados</option>
+                  <option value="wins">Mais Vitórias</option>
+                  <option value="winRate">% Aproveitamento</option>
+                  <option value="matches">Mais Jogos</option>
                 </select>
               </div>
             </div>
             <div>
-              <label className="text-[9px] font-black uppercase text-slate-500 mb-1.5 block flex justify-between">
+              <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block flex justify-between">
                 <span>Mín. Partidas ({rankingMinMatches})</span>
               </label>
               <input
@@ -3298,18 +3282,18 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2">
             {processedRanking.map((p, idx) => {
               const winRate =
                 p.matches > 0 ? ((p.wins / p.matches) * 100).toFixed(1) : 0;
               return (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-2xl shadow-sm hover:border-slate-200 transition-colors"
+                  className="flex items-center justify-between p-2.5 bg-white border border-slate-100 rounded-xl shadow-sm hover:border-slate-200 transition-colors"
                 >
-                  <div className="flex items-center gap-3 md:gap-4">
+                  <div className="flex items-center gap-2.5">
                     <div
-                      className={`w-8 h-8 md:w-10 md:h-10 rounded-xl flex items-center justify-center font-black italic shadow-inner ${
+                      className={`w-7 h-7 rounded-lg flex items-center justify-center font-black italic text-[10px] shadow-inner ${
                         idx === 0
                           ? "bg-yellow-100 text-yellow-600 border border-yellow-200"
                           : idx === 1
@@ -3322,22 +3306,22 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                       {idx + 1}º
                     </div>
                     <div>
-                      <h3 className="font-black text-sm uppercase italic text-slate-800">
+                      <h3 className="font-black text-[11px] uppercase italic text-slate-800 leading-none">
                         {p.name}
                       </h3>
-                      <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                      <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-1">
                         {p.matches} Partidas
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className={`font-black text-lg italic ${theme.textMain}`}>
+                    <p className={`font-black text-base italic leading-none ${theme.textMain}`}>
                       {p.wins}
-                      <span className="text-[10px] text-slate-400 ml-1">
-                        VIT
+                      <span className="text-[8px] text-slate-400 ml-0.5">
+                        V
                       </span>
                     </p>
-                    <p className="text-[8px] font-black uppercase text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded tracking-widest inline-block mt-1">
+                    <p className="text-[7px] font-black uppercase text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded tracking-widest inline-block mt-1">
                       {winRate}% Aprov
                     </p>
                   </div>
@@ -3345,8 +3329,8 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
               );
             })}
             {processedRanking.length === 0 && (
-              <p className="text-center text-slate-400 font-bold uppercase text-[10px] py-8 tracking-widest">
-                Nenhum jogador atende aos critérios
+              <p className="text-center text-slate-400 font-bold uppercase text-[9px] py-4">
+                Nenhum jogador listado
               </p>
             )}
           </div>
@@ -3354,27 +3338,24 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
       )}
 
       {activeTab === "historico" && (
-        <section className="bg-white rounded-[2.5rem] p-4 md:p-6 shadow-sm border border-slate-200">
-          <div className="flex justify-between items-center mb-6 px-2">
+        <section className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div className="flex justify-between items-center mb-4 px-1">
             <div>
               <h2
-                className={`text-xl font-black italic uppercase ${theme.textMain}`}
+                className={`text-base font-black italic uppercase ${theme.textMain}`}
               >
                 Histórico
               </h2>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">
-                Sessões Passadas
-              </p>
             </div>
-            <HistoryIcon className={theme.textSec} size={28} />
+            <HistoryIcon className={theme.textSec} size={24} />
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             {!currentPelada.history || currentPelada.history.length === 0 ? (
-              <div className="py-20 text-center text-slate-300">
-                <HistoryIcon size={48} className="mx-auto mb-4 opacity-50" />
-                <p className="font-black uppercase italic tracking-widest text-xs">
-                  Nenhuma sessão registrada
+              <div className="py-12 text-center text-slate-300">
+                <HistoryIcon size={36} className="mx-auto mb-3 opacity-50" />
+                <p className="font-black uppercase italic tracking-widest text-[10px]">
+                  Vazio
                 </p>
               </div>
             ) : (
@@ -3388,48 +3369,46 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
                 return (
                   <div
                     key={session.id || sIdx}
-                    className="p-4 md:p-5 bg-slate-50 rounded-2xl border border-slate-100 shadow-sm"
+                    className="p-3 bg-slate-50 rounded-xl border border-slate-100 shadow-sm flex justify-between items-center"
                   >
-                    <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-200">
-                      <div>
-                        <h4 className="font-black text-sm uppercase italic text-slate-800">
-                          {session.date}
-                        </h4>
-                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-1">
-                          {totalPlayers} Participantes • {session.mode}
-                        </span>
-                      </div>
-                      {isAdmin && (
-                        <button
-                          onClick={() =>
-                            showConfirm(
-                              "Apagar registro desta pelada? (Não altera saldo/caixa, apenas ranking e histórico visual)",
-                              async () => {
-                                const newHistory = currentPelada.history.filter(
-                                  (h) => h.id !== session.id
-                                );
-                                await setDoc(
-                                  doc(
-                                    db,
-                                    "artifacts",
-                                    appId,
-                                    "public",
-                                    "data",
-                                    "peladas",
-                                    currentPelada.id.toString()
-                                  ),
-                                  { history: newHistory },
-                                  { merge: true }
-                                );
-                              }
-                            )
-                          }
-                          className="p-2 bg-white text-red-500 rounded-lg shadow-sm hover:bg-red-50 transition-colors"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      )}
+                    <div>
+                      <h4 className="font-black text-xs uppercase italic text-slate-800">
+                        {session.date}
+                      </h4>
+                      <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">
+                        {totalPlayers} Participantes • {session.mode}
+                      </span>
                     </div>
+                    {isAdmin && (
+                      <button
+                        onClick={() =>
+                          showConfirm(
+                            "Apagar registro desta pelada? (Não altera caixa, apenas ranking)",
+                            async () => {
+                              const newHistory = currentPelada.history.filter(
+                                (h) => h.id !== session.id
+                              );
+                              await setDoc(
+                                doc(
+                                  db,
+                                  "artifacts",
+                                  appId,
+                                  "public",
+                                  "data",
+                                  "peladas",
+                                  currentPelada.id.toString()
+                                ),
+                                { history: newHistory },
+                                { merge: true }
+                              );
+                            }
+                          )
+                        }
+                        className="p-2 bg-white text-red-500 rounded-md shadow-sm hover:bg-red-50 transition-colors"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
                   </div>
                 );
               })
@@ -3474,7 +3453,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
       return;
     }
 
-    let texto = `*💰 Pendências Financeiras - ${currentPelada.name}*\n\n`;
+    let texto = `*💰 Pendências Financeiras*\n\n`;
     let totalDívida = 0;
     devedores.forEach((p, idx) => {
       texto += `${idx + 1}. *${p.name}* - R$ ${Number(p.debt).toFixed(2)}\n`;
@@ -3514,7 +3493,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         texto += `\n`;
     }
 
-    texto += `Valores:\nMensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
+    texto += `Valores:\nMensal: R$ ${currentPelada.monthlyFee || 0},00\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
        plans.forEach(plan => { 
@@ -3614,71 +3593,64 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   };
 
   return (
-    <div className="space-y-6 mt-4 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center px-2">
-        <h2 className={`text-xl font-black italic uppercase ${theme.textMain}`}>
+    <div className="space-y-4 mt-2 animate-in fade-in duration-500">
+      <div className="flex justify-between items-center px-1">
+        <h2 className={`text-base font-black italic uppercase ${theme.textMain}`}>
           {isSovereign ? "Central do Bot 🤖" : "Gerador de Listas 📋"}
         </h2>
       </div>
 
-      <div className={`border p-4 rounded-2xl flex items-center gap-3 shadow-inner ${isSovereign ? "bg-indigo-50 border-indigo-100" : "bg-slate-50 border-slate-200"}`}>
-         <MessageCircle size={24} className={`shrink-0 ${isSovereign ? "text-indigo-500" : "text-slate-400"}`}/>
-         <p className={`text-[10px] md:text-xs font-black uppercase tracking-tight ${isSovereign ? "text-indigo-800" : "text-slate-600"}`}>
+      <div className={`border p-2.5 rounded-xl flex items-center gap-2 shadow-inner ${isSovereign ? "bg-indigo-50 border-indigo-100" : "bg-slate-50 border-slate-200"}`}>
+         <MessageCircle size={18} className={`shrink-0 ${isSovereign ? "text-indigo-500" : "text-slate-400"}`}/>
+         <p className={`text-[8.5px] font-black uppercase tracking-tight leading-tight ${isSovereign ? "text-indigo-800" : "text-slate-600"}`}>
            {isSovereign 
               ? "Você é o Administrador Soberano. Estes botões controlam o Bot no servidor." 
               : "Gere os textos das listas com as suas configurações e copie para enviar no grupo."}
          </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <button onClick={isSovereign ? () => sendRequest('/send-lista') : gerarListaSemanalLocal} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-emerald-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left">
-          <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-4"><Calendar size={24}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">{isSovereign ? "Disparar" : "Gerar"} Lista Semanal</h3>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            {isSovereign ? "Abre a lista oficial no WhatsApp." : "Gera a lista automatizada com a data e as vagas exatas."}
-          </p>
+      <div className="grid grid-cols-2 gap-2">
+        <button onClick={isSovereign ? () => sendRequest('/send-lista') : gerarListaSemanalLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-emerald-400 transition-all active:scale-95 disabled:opacity-50 text-left">
+          <div className="w-8 h-8 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center mb-2"><Calendar size={16}/></div>
+          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">{isSovereign ? "Disparar" : "Gerar"} Semanal</h3>
         </button>
 
-        <button onClick={isSovereign ? () => sendRequest('/send-renovacao') : gerarListaRenovacaoLocal} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-blue-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left">
-          <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-4"><Users size={24}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">{isSovereign ? "Disparar" : "Gerar"} Renovação</h3>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            {isSovereign ? "Envia a lista de renovação no grupo." : "Gera a lista de confirmação de mensalistas do mês."}
-          </p>
+        <button onClick={isSovereign ? () => sendRequest('/send-renovacao') : gerarListaRenovacaoLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-blue-400 transition-all active:scale-95 disabled:opacity-50 text-left">
+          <div className="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-2"><Users size={16}/></div>
+          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">{isSovereign ? "Disparar" : "Gerar"} Renovação</h3>
         </button>
 
-        <button onClick={handleSendDebtList} disabled={isSending} className="bg-white border border-slate-200 p-6 rounded-3xl shadow-sm hover:border-orange-400 hover:shadow-md transition-all active:scale-95 disabled:opacity-50 text-left md:col-span-2">
-          <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mb-4"><DollarSign size={24}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-sm mb-1">{isSovereign ? "Cobrar" : "Listar"} Inadimplentes</h3>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            Gera o texto com as dívidas abertas e a Chave PIX do grupo.
-          </p>
+        <button onClick={handleSendDebtList} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-orange-400 transition-all active:scale-95 disabled:opacity-50 text-left col-span-2 flex items-center gap-3">
+          <div className="w-8 h-8 bg-orange-100 text-orange-600 rounded-lg flex items-center justify-center shrink-0"><DollarSign size={16}/></div>
+          <div>
+            <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">{isSovereign ? "Cobrar" : "Listar"} Inadimplentes</h3>
+          </div>
         </button>
       </div>
 
-      <section className="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-200 mt-6 animate-in slide-in-from-bottom-2">
-         <h3 className={`font-black text-sm uppercase italic mb-4 ${theme.textMain}`}>
+      <section className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mt-2">
+         <h3 className={`font-black text-[11px] uppercase italic mb-2 ${theme.textMain}`}>
             {isSovereign ? "Mensagem Livre" : "Texto Gerado"}
          </h3>
          
          <textarea 
             value={customMsg} 
             onChange={e => setCustomMsg(e.target.value)} 
-            placeholder={isSovereign ? "Digite um aviso importante para mandar no grupo..." : "Os textos gerados aparecerão aqui para você editar e copiar..."}
-            className="w-full h-56 p-4 rounded-2xl bg-slate-50 border border-slate-200 outline-none font-medium text-slate-700 resize-none focus:border-indigo-400 transition-colors shadow-inner mb-4 text-sm"
+            placeholder={isSovereign ? "Aviso importante no grupo..." : "Os textos gerados aparecerão aqui..."}
+            className="w-full h-36 p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none font-medium text-slate-700 resize-none focus:border-indigo-400 transition-colors shadow-inner mb-3 text-[10px]"
          />
          
          {isSovereign ? (
-           <button onClick={() => { if(customMsg) sendRequest('/send-custom', 'POST', {text: customMsg}); setCustomMsg(""); }} disabled={isSending || !customMsg} className={`w-full py-4 text-white rounded-2xl font-black uppercase italic text-sm shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 ${theme.bgMain}`}>
-              {isSending ? <Loader2 size={18} className="animate-spin"/> : <Send size={18}/>} Disparar no WhatsApp (Bot)
+           <button onClick={() => { if(customMsg) sendRequest('/send-custom', 'POST', {text: customMsg}); setCustomMsg(""); }} disabled={isSending || !customMsg} className={`w-full py-3 text-white rounded-xl font-black uppercase italic text-[10px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 ${theme.bgMain}`}>
+              {isSending ? <Loader2 size={14} className="animate-spin"/> : <Send size={14}/>} Disparar WhatsApp (Bot)
            </button>
          ) : (
            <div className="flex gap-2">
-              <button onClick={copiarTexto} disabled={!customMsg} className={`flex-1 py-4 text-white rounded-2xl font-black uppercase italic text-[10px] md:text-xs shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 ${theme.bgSec}`}>
-                 <Copy size={16}/> Copiar Texto
+              <button onClick={copiarTexto} disabled={!customMsg} className={`flex-1 py-3 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 ${theme.bgSec}`}>
+                 <Copy size={14}/> Copiar Texto
               </button>
-              <button onClick={abrirWhatsApp} disabled={!customMsg} className={`flex-1 py-4 bg-emerald-500 text-white rounded-2xl font-black uppercase italic text-[10px] md:text-xs shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50 hover:bg-emerald-600`}>
-                 <Send size={16}/> Enviar
+              <button onClick={abrirWhatsApp} disabled={!customMsg} className={`flex-1 py-3 bg-emerald-500 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 hover:bg-emerald-600`}>
+                 <Send size={14}/> Enviar WhatsApp
               </button>
            </div>
          )}
@@ -3748,42 +3720,42 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
   ].filter((tab) => !tab.reqAdmin || isAdmin);
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-28 font-sans">
+    <div className="min-h-screen bg-slate-50 pb-20 font-sans">
       <header
-        className={`text-white p-6 sticky top-0 z-20 shadow-xl ${theme.bgMain} transition-all duration-500`}
+        className={`text-white p-4 sticky top-0 z-20 shadow-md ${theme.bgMain} transition-all duration-500`}
       >
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <button
             onClick={() => setView("pelada-list")}
-            className="p-2.5 bg-white/10 rounded-xl active:scale-90 transition-all hover:bg-white/20"
+            className="p-2 bg-white/10 rounded-lg active:scale-90 transition-all hover:bg-white/20"
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={18} />
           </button>
           <div className="text-center">
             <div className="flex items-center gap-2 justify-center">
-              <h1 className="text-lg font-black italic uppercase tracking-tighter">
+              <h1 className="text-sm font-black italic uppercase tracking-tighter">
                 {String(currentPelada?.name || "Grupo")}
               </h1>
               {isAdmin && (
                 <button
                   onClick={() => setIsSportSettingsOpen(true)}
-                  className="p-2 bg-white/10 rounded-lg hover:bg-white/20 transition-all active:scale-95"
+                  className="p-1.5 bg-white/10 rounded-md hover:bg-white/20 transition-all active:scale-95"
                 >
-                  <Settings size={16} />
+                  <Settings size={14} />
                 </button>
               )}
             </div>
             <span
-              className={`px-3 py-0.5 rounded-full text-[8px] font-black uppercase mt-1 tracking-widest italic inline-block ${theme.badge}`}
+              className={`px-2 py-0.5 rounded text-[7px] font-black uppercase mt-0.5 tracking-widest italic inline-block ${theme.badge}`}
             >
               {currentSport}
             </span>
           </div>
-          <div className="w-10"></div>
+          <div className="w-8"></div>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto p-4 animate-in fade-in duration-500">
+      <main className="max-w-4xl mx-auto p-2 sm:p-4 animate-in fade-in duration-500">
         {activeTab === "jogadores" && (
           <PlayersTab
             currentPelada={currentPelada}
@@ -3818,85 +3790,84 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
         )}
       </main>
 
-      {/* Modal de Configurações Globais */}
       {isSportSettingsOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in zoom-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl overflow-y-auto max-h-[90vh]">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="font-black italic uppercase tracking-widest text-slate-800">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-3 animate-in zoom-in duration-200">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-black italic uppercase tracking-widest text-slate-800 text-sm">
                 Definições
               </h3>
               <button
                 onClick={() => setIsSportSettingsOpen(false)}
-                className="p-2 bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
+                className="p-1.5 bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <div className="bg-slate-50 p-6 rounded-[2rem] text-center mb-6 shadow-inner border border-slate-100">
-              <p className="text-[10px] font-black uppercase mb-2 text-slate-400 tracking-widest">
+            <div className="bg-slate-50 p-4 rounded-2xl text-center mb-4 shadow-inner border border-slate-100">
+              <p className="text-[9px] font-black uppercase mb-1.5 text-slate-400 tracking-widest">
                 Código Público (S/ Finanças)
               </p>
-              <div className="bg-white p-4 rounded-xl flex justify-between items-center shadow-sm">
+              <div className="bg-white p-3 rounded-xl flex justify-between items-center shadow-sm">
                 <span
-                  className={`font-black text-2xl tracking-[0.2em] ${theme.textMain}`}
+                  className={`font-black text-lg tracking-[0.2em] ${theme.textMain}`}
                 >
                   {String(currentPelada?.inviteCode || "")}
                 </span>
                 <button
                   onClick={() => copyCode(currentPelada?.inviteCode)}
-                  className={`p-3 rounded-lg transition-colors ${theme.bgLight} ${theme.textSec} hover:bg-slate-100 active:scale-90`}
+                  className={`p-2 rounded-lg transition-colors ${theme.bgLight} ${theme.textSec} hover:bg-slate-100 active:scale-90`}
                 >
-                  <Copy size={18} />
+                  <Copy size={16} />
                 </button>
               </div>
 
               {isAdmin && (
                 <>
-                  <p className="text-[10px] font-black uppercase mb-2 text-slate-400 tracking-widest mt-6 flex items-center justify-center gap-1">
-                    <Lock size={12} /> Código Admin (Total)
+                  <p className="text-[9px] font-black uppercase mb-1.5 text-slate-400 tracking-widest mt-3 flex items-center justify-center gap-1">
+                    <Lock size={10} /> Código Admin (Total)
                   </p>
-                  <div className="bg-indigo-50 p-4 rounded-xl flex justify-between items-center shadow-sm border border-indigo-100">
+                  <div className="bg-indigo-50 p-3 rounded-xl flex justify-between items-center shadow-sm border border-indigo-100">
                     <span
-                      className={`font-black text-2xl tracking-[0.2em] text-indigo-700`}
+                      className={`font-black text-lg tracking-[0.2em] text-indigo-700`}
                     >
                       {String(currentPelada?.adminCode || "GERANDO...")}
                     </span>
                     <button
                       onClick={() => copyCode(currentPelada?.adminCode)}
-                      className={`p-3 rounded-lg transition-colors bg-white text-indigo-600 hover:bg-slate-100 active:scale-90`}
+                      className={`p-2 rounded-lg transition-colors bg-white text-indigo-600 hover:bg-slate-100 active:scale-90`}
                     >
-                      <Copy size={18} />
+                      <Copy size={16} />
                     </button>
                   </div>
                 </>
               )}
             </div>
 
-            <div className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl mb-4 shadow-sm border border-slate-100">
-              <span className="text-xs font-black uppercase tracking-widest text-slate-600">
+            <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl mb-3 shadow-sm border border-slate-100">
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-600">
                 Ver Estrelas
               </span>
               <button
                 onClick={() => setShowRatings(!showRatings)}
-                className={`w-14 h-7 rounded-full relative transition-all shadow-inner ${
+                className={`w-10 h-6 rounded-full relative transition-all shadow-inner ${
                   showRatings ? theme.bgSec : "bg-slate-300"
                 }`}
               >
                 <div
-                  className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all shadow-sm ${
-                    showRatings ? "left-8" : "left-1"
+                  className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-sm ${
+                    showRatings ? "left-5" : "left-1"
                   }`}
                 ></div>
               </button>
             </div>
 
-            <div className="mb-6 bg-slate-50 p-5 rounded-2xl border border-slate-100">
-              <p className="text-[10px] font-black text-slate-500 uppercase mb-3 text-center tracking-widest italic">
+            <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+              <p className="text-[9px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest italic">
                 Formato do Grupo
               </p>
-              <div className="flex gap-2 p-1.5 bg-slate-200 rounded-xl shadow-inner">
+              <div className="flex gap-1.5 p-1 bg-slate-200 rounded-lg shadow-inner">
                 {[
                   { id: "balanced", label: "⚖️ Sorteio" },
                   { id: "random", label: "🎲 Aleatório" },
@@ -3918,7 +3889,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                         { merge: true }
                       );
                     }}
-                    className={`flex-1 py-3 rounded-lg font-black text-[10px] uppercase transition-all ${
+                    className={`flex-1 py-2 rounded-md font-black text-[9px] uppercase transition-all ${
                       (currentPelada.drawMode || "balanced") === s.id
                         ? "bg-white shadow-sm text-indigo-700 scale-[1.02]"
                         : "text-slate-500 hover:text-slate-700"
@@ -3932,9 +3903,9 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
 
             {isAdmin && (
               <>
-                <div className="mb-6 bg-slate-50 p-5 rounded-2xl border border-slate-100">
-                  <label className="text-[10px] font-black text-slate-500 uppercase mb-3 block tracking-widest italic flex items-center gap-1">
-                    <Calendar size={12} /> Dia da Pelada (Gerador)
+                <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
+                    <Calendar size={10} /> Dia da Pelada (Gerador)
                   </label>
                   <select
                     value={currentPelada?.gameDay !== undefined ? currentPelada.gameDay : 3}
@@ -3942,7 +3913,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                       await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { gameDay: Number(e.target.value) }, { merge: true });
                       showAlert("Dia do jogo atualizado!");
                     }}
-                    className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs uppercase cursor-pointer"
+                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px] uppercase cursor-pointer"
                   >
                     <option value={0}>Domingo</option>
                     <option value={1}>Segunda-feira</option>
@@ -3953,15 +3924,15 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                     <option value={6}>Sábado</option>
                   </select>
 
-                  <div className="grid grid-cols-2 gap-2 mt-4">
+                  <div className="grid grid-cols-2 gap-2 mt-3">
                      <div>
-                       <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
-                         <Users size={12} /> Vagas
+                       <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
+                         <Users size={10} /> Vagas
                        </label>
                        <input
                          type="number"
                          placeholder="18"
-                         className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs"
+                         className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
                          defaultValue={currentPelada?.maxPlayers || 18}
                          onBlur={async (e) => {
                            const val = Number(e.target.value);
@@ -3973,13 +3944,13 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                        />
                      </div>
                      <div>
-                       <label className="text-[10px] font-black text-slate-500 uppercase mb-2 block tracking-widest italic flex items-center gap-1">
-                         <Calendar size={12} /> Horário
+                       <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
+                         <Calendar size={10} /> Horário
                        </label>
                        <input
                          type="text"
                          placeholder="Ex: 20h às 22h"
-                         className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs"
+                         className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
                          defaultValue={currentPelada?.time || ""}
                          onBlur={async (e) => {
                            if(e.target.value !== (currentPelada?.time || "")) {
@@ -3991,13 +3962,13 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                      </div>
                   </div>
 
-                  <label className="text-[10px] font-black text-slate-500 uppercase mb-3 block tracking-widest italic flex items-center gap-1 mt-4">
+                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
                     Endereço / Local
                   </label>
                   <input
                     type="text"
                     placeholder="Ex: Arena XP - Rua 10"
-                    className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs mb-4"
+                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px] mb-3"
                     defaultValue={currentPelada?.location || ""}
                     onBlur={async (e) => {
                       if(e.target.value !== (currentPelada?.location || "")) {
@@ -4007,13 +3978,13 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                     }}
                   />
 
-                  <label className="text-[10px] font-black text-slate-500 uppercase mb-3 block tracking-widest italic flex items-center gap-1 mt-4">
+                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
                     Número da Quadra / Campo
                   </label>
                   <input
                     type="text"
                     placeholder="Ex: Quadra 7"
-                    className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs mb-4"
+                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px] mb-3"
                     defaultValue={currentPelada?.court || ""}
                     onBlur={async (e) => {
                       if(e.target.value !== (currentPelada?.court || "")) {
@@ -4023,13 +3994,13 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                     }}
                   />
 
-                  <label className="text-[10px] font-black text-slate-500 uppercase mb-3 block tracking-widest italic flex items-center gap-1 mt-4">
-                    <DollarSign size={12} /> Chave PIX / Pagamento
+                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
+                    <DollarSign size={10} /> Chave PIX / Pagamento
                   </label>
                   <input
                     type="text"
-                    placeholder="Ex: PIX 123.456.789-00 (Nome)"
-                    className="w-full p-4 rounded-xl bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-xs"
+                    placeholder="Ex: PIX 123 (Nome)"
+                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
                     defaultValue={currentPelada?.paymentMethod || ""}
                     onBlur={async (e) => {
                       if(e.target.value !== currentPelada?.paymentMethod) {
@@ -4038,14 +4009,14 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                       }
                     }}
                   />
-                  <p className="text-[8px] text-slate-400 uppercase mt-2 font-bold">Isto aparecerá automaticamente nas listas geradas.</p>
+                  <p className="text-[7.5px] text-slate-400 uppercase mt-1.5 font-bold">Aparecerá automaticamente nas listas.</p>
                 </div>
 
-                <div className="mb-6 bg-slate-50 p-5 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-500 uppercase mb-3 text-center tracking-widest italic">
+                <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <p className="text-[9px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest italic">
                     Modo Desportivo
                   </p>
-                  <div className="flex gap-2 p-1.5 bg-slate-200 rounded-xl shadow-inner">
+                  <div className="flex gap-1.5 p-1 bg-slate-200 rounded-lg shadow-inner">
                     {["futebol", "volei"].map((s) => (
                       <button
                         key={s}
@@ -4065,9 +4036,9 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                           );
                           showAlert(`Modo ${s.toUpperCase()} Ativado!`);
                         }}
-                        className={`flex-1 py-3 rounded-xl font-black text-[10px] uppercase transition-all ${
+                        className={`flex-1 py-2 rounded-md font-black text-[9px] uppercase transition-all ${
                           currentSport === s
-                            ? "bg-white shadow-sm text-indigo-600 scale-105"
+                            ? "bg-white shadow-sm text-indigo-600 scale-[1.02]"
                             : "text-slate-500"
                         }`}
                       >
@@ -4077,11 +4048,11 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                   </div>
                 </div>
 
-                <div className="mb-6 border-t border-slate-100 pt-6">
-                  <p className="text-[10px] font-black text-slate-400 uppercase mb-3 px-2 tracking-widest italic flex items-center gap-1">
-                    <Lock size={12} /> Segurança e Acessos
+                <div className="mb-3 border-t border-slate-100 pt-3">
+                  <p className="text-[9px] font-black text-slate-400 uppercase mb-2 px-1 tracking-widest italic flex items-center gap-1">
+                    <Lock size={10} /> Segurança e Acessos
                   </p>
-                  <div className="space-y-3">
+                  <div className="space-y-1.5">
                     <button
                       onClick={() =>
                         showConfirm(
@@ -4113,7 +4084,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                           }
                         )
                       }
-                      className="w-full py-4 bg-slate-100 text-slate-600 rounded-xl font-black text-[10px] uppercase transition-all hover:bg-slate-200"
+                      className="w-full py-2.5 bg-slate-100 text-slate-600 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-slate-200"
                     >
                       🔄 Gerar Novos Códigos
                     </button>
@@ -4142,7 +4113,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                           }
                         )
                       }
-                      className="w-full py-4 bg-orange-100 text-orange-700 rounded-xl font-black text-[10px] uppercase transition-all hover:bg-orange-200 border border-orange-200"
+                      className="w-full py-2.5 bg-orange-100 text-orange-700 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-orange-200 border border-orange-200"
                     >
                       🔄 Zerar Financeiro (Caixa e Dívidas)
                     </button>
@@ -4171,7 +4142,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                           }
                         )
                       }
-                      className="w-full py-4 bg-red-50 text-red-600 rounded-xl font-black text-[10px] uppercase transition-all hover:bg-red-100 border border-red-200"
+                      className="w-full py-2.5 bg-red-50 text-red-600 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-100 border border-red-200"
                     >
                       🗑️ Apagar Histórico de Partidas
                     </button>
@@ -4201,16 +4172,16 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                           }
                         )
                       }
-                      className="w-full py-4 bg-red-100 text-red-700 rounded-xl font-black text-[10px] uppercase transition-all hover:bg-red-200"
+                      className="w-full py-2.5 bg-red-100 text-red-700 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-200"
                     >
                       🚫 Revogar Acesso de Todos
                     </button>
 
                     <button
                       onClick={() => deleteGroup(currentPelada.id)}
-                      className="w-full py-4 bg-red-600 text-white rounded-xl font-black text-[10px] uppercase transition-all hover:bg-red-700 shadow-md mt-6"
+                      className="w-full py-2.5 bg-red-600 text-white rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-700 mt-2"
                     >
-                      🗑️ Excluir Grupo Permanentemente
+                      🗑️ Excluir Grupo
                     </button>
                   </div>
                 </div>
@@ -4219,7 +4190,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
 
             <button
               onClick={() => setIsSportSettingsOpen(false)}
-              className={`w-full py-5 mt-6 rounded-2xl text-white font-black uppercase text-xs shadow-xl active:scale-95 transition-transform ${theme.bgMain}`}
+              className={`w-full py-3 mt-3 rounded-xl text-white font-black uppercase text-[10px] shadow-md active:scale-95 transition-transform ${theme.bgMain}`}
             >
               Fechar Menu
             </button>
@@ -4227,20 +4198,20 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
         </div>
       )}
 
-      <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md border border-slate-200 p-2 flex justify-around items-center shadow-2xl z-[20] rounded-full w-[94%] max-w-md border-t-4 border-t-white">
+      <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md border border-slate-200 p-1.5 flex justify-around items-center shadow-lg z-[20] rounded-full w-[94%] max-w-sm">
         {navTabs.map((tab) => {
           const IconComponent = tab.icon;
           return (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`p-3.5 rounded-full transition-all duration-300 ${
+              className={`p-2.5 rounded-full transition-all duration-300 ${
                 activeTab === tab.id
-                  ? `${theme.bgMain} text-white shadow-lg scale-110 -translate-y-1`
+                  ? `${theme.bgMain} text-white shadow-md scale-110 -translate-y-0.5`
                   : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"
               }`}
             >
-              <IconComponent size={22} />
+              <IconComponent size={18} />
             </button>
           );
         })}
@@ -4444,8 +4415,8 @@ export default function App() {
   if (loadingAuth)
     return (
       <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white">
-        <Loader2 size={64} className="animate-spin text-yellow-400 mb-6" />
-        <h1 className="text-2xl font-black italic uppercase tracking-widest">
+        <Loader2 size={48} className="animate-spin text-yellow-400 mb-4" />
+        <h1 className="text-xl font-black italic uppercase tracking-widest">
           Carregando...
         </h1>
       </div>
@@ -4453,26 +4424,26 @@ export default function App() {
 
   if (!user)
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
-        <div className="w-full max-w-sm bg-white rounded-[2.5rem] shadow-2xl p-8 border-t-8 border-indigo-600 text-center animate-in zoom-in-95 duration-500">
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+        <div className="w-full max-w-sm bg-white rounded-[2rem] shadow-xl p-6 border-t-8 border-indigo-600 text-center animate-in zoom-in-95 duration-500">
           <Trophy
-            size={64}
-            className="text-yellow-400 mx-auto mb-4 drop-shadow-md"
+            size={48}
+            className="text-yellow-400 mx-auto mb-3 drop-shadow-md"
           />
-          <h1 className="text-3xl font-black uppercase italic mb-8 tracking-tighter text-slate-800 text-center">
+          <h1 className="text-2xl font-black uppercase italic mb-6 tracking-tighter text-slate-800 text-center">
             Gestor Pelada
           </h1>
           {authError && (
-            <p className="text-red-500 text-xs font-bold mb-4 bg-red-50 p-3 rounded-xl border border-red-100">
+            <p className="text-red-500 text-[10px] font-bold mb-4 bg-red-50 p-2.5 rounded-xl border border-red-100">
               {authError}
             </p>
           )}
 
-          <form onSubmit={handleAuth} className="space-y-4">
+          <form onSubmit={handleAuth} className="space-y-3">
             <input
               type="email"
               required
-              className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+              className="w-full p-3 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="E-mail"
@@ -4480,24 +4451,24 @@ export default function App() {
             <input
               type="password"
               required
-              className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+              className="w-full p-3 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Senha"
             />
 
-            <button className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black uppercase text-sm italic shadow-xl active:scale-95 transition-all hover:bg-indigo-700">
+            <button className="w-full py-4 mt-2 bg-indigo-600 text-white rounded-xl font-black uppercase text-xs italic shadow-md active:scale-95 transition-all hover:bg-indigo-700">
               {isRegisterMode ? "Criar Minha Conta" : "Entrar no App"}
             </button>
           </form>
 
-          <div className="mt-8 flex flex-col gap-4">
+          <div className="mt-6 flex flex-col gap-3">
             <button
               onClick={() => {
                 setIsRegisterMode(!isRegisterMode);
                 setAuthError("");
               }}
-              className="text-[10px] font-black text-slate-500 uppercase tracking-widest hover:text-indigo-600 transition-colors"
+              className="text-[9px] font-black text-slate-500 uppercase tracking-widest hover:text-indigo-600 transition-colors"
             >
               {isRegisterMode
                 ? "Já tenho conta (Fazer Login)"
@@ -4514,7 +4485,7 @@ export default function App() {
                     message: "Link de recuperação enviado!",
                   });
                 }}
-                className="text-[10px] font-bold text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors"
+                className="text-[9px] font-bold text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors"
               >
                 Esqueci-me da senha
               </button>
@@ -4542,19 +4513,19 @@ export default function App() {
       }}
     >
       {alertModal.isOpen && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-slate-900/80 p-6 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 text-center shadow-2xl animate-in zoom-in duration-200">
+        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-sm rounded-[2rem] p-6 text-center shadow-2xl animate-in zoom-in duration-200">
             <h2
-              className={`text-xl font-black uppercase mb-4 italic ${theme.textMain}`}
+              className={`text-lg font-black uppercase mb-3 italic ${theme.textMain}`}
             >
               Aviso
             </h2>
-            <p className="mb-8 font-medium text-slate-600">
+            <p className="mb-6 font-medium text-slate-600 text-sm">
               {alertModal.message}
             </p>
             <button
               onClick={() => setAlertModal({ isOpen: false, message: "" })}
-              className={`w-full py-4 text-white rounded-2xl font-black uppercase shadow-lg ${theme.bgSec}`}
+              className={`w-full py-3.5 text-white rounded-xl font-black uppercase text-xs shadow-sm ${theme.bgSec}`}
             >
               Entendido
             </button>
@@ -4562,19 +4533,19 @@ export default function App() {
         </div>
       )}
       {confirmModal.isOpen && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-slate-900/80 p-6 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 text-center shadow-2xl animate-in zoom-in duration-200">
+        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-sm rounded-[2rem] p-6 text-center shadow-2xl animate-in zoom-in duration-200">
             <AlertTriangle
-              className="mx-auto text-orange-500 mb-4 animate-pulse"
-              size={56}
+              className="mx-auto text-orange-500 mb-3 animate-pulse"
+              size={40}
             />
-            <h2 className="font-black uppercase mb-4 italic text-slate-800">
+            <h2 className="font-black uppercase mb-3 italic text-slate-800 text-lg">
               Confirmar?
             </h2>
-            <p className="mb-8 font-medium text-slate-600 leading-relaxed">
+            <p className="mb-6 font-medium text-slate-600 text-xs leading-relaxed">
               {confirmModal.message}
             </p>
-            <div className="flex gap-4">
+            <div className="flex gap-3">
               <button
                 onClick={() =>
                   setConfirmModal({
@@ -4583,7 +4554,7 @@ export default function App() {
                     onConfirm: null,
                   })
                 }
-                className="flex-1 py-4 bg-slate-100 rounded-2xl font-black text-slate-500 uppercase text-xs hover:bg-slate-200 transition-colors"
+                className="flex-1 py-3.5 bg-slate-100 rounded-xl font-black text-slate-500 uppercase text-[10px] hover:bg-slate-200 transition-colors"
               >
                 Não
               </button>
@@ -4596,7 +4567,7 @@ export default function App() {
                     onConfirm: null,
                   });
                 }}
-                className={`flex-1 py-4 text-white rounded-2xl font-black uppercase text-xs shadow-lg ${theme.bgSec}`}
+                className={`flex-1 py-3.5 text-white rounded-xl font-black uppercase text-[10px] shadow-sm ${theme.bgSec}`}
               >
                 Sim, Confirmar
               </button>
@@ -4606,30 +4577,30 @@ export default function App() {
       )}
 
       {isNewPeladaModalOpen && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm">
-          <div className="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl animate-in slide-in-from-bottom-10 duration-300 max-h-[90vh] overflow-y-auto">
-            <h2 className="font-black italic uppercase mb-6 text-slate-800 text-2xl text-center">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/80 p-3 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-sm rounded-[2rem] p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-300 max-h-[95vh] overflow-y-auto">
+            <h2 className="font-black italic uppercase mb-5 text-slate-800 text-xl text-center">
               Novo Grupo
             </h2>
-            <div className="space-y-4">
+            <div className="space-y-3">
               <input
                 type="text"
                 placeholder="Nome do Grupo"
-                className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
                 value={newPeladaData.name}
                 onChange={(e) =>
                   setNewPeladaData({ ...newPeladaData, name: e.target.value })
                 }
               />
 
-              <div className="mb-2">
-                <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+              <div className="mb-1.5">
+                <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
                   Dia da Pelada
                 </label>
                 <select
                   value={newPeladaData.gameDay}
                   onChange={(e) => setNewPeladaData({ ...newPeladaData, gameDay: Number(e.target.value) })}
-                  className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-600 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner uppercase text-xs cursor-pointer"
+                  className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-slate-600 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner uppercase text-[10px] cursor-pointer"
                 >
                   <option value={0}>Domingo</option>
                   <option value={1}>Segunda-feira</option>
@@ -4642,28 +4613,28 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <div className="mb-2">
-                  <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+                <div className="mb-1.5">
+                  <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
                     Total Vagas
                   </label>
                   <input
                     type="number"
                     placeholder="Ex: 18"
-                    className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                    className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
                     value={newPeladaData.maxPlayers}
                     onChange={(e) =>
                       setNewPeladaData({ ...newPeladaData, maxPlayers: Number(e.target.value) })
                     }
                   />
                 </div>
-                <div className="mb-2">
-                  <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+                <div className="mb-1.5">
+                  <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
                     Horário
                   </label>
                   <input
                     type="text"
                     placeholder="Ex: 20h às 22h"
-                    className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                    className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
                     value={newPeladaData.time}
                     onChange={(e) =>
                       setNewPeladaData({ ...newPeladaData, time: e.target.value })
@@ -4672,14 +4643,14 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="mb-2">
-                <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+              <div className="mb-1.5">
+                <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
                   Endereço / Local (Opcional)
                 </label>
                 <input
                   type="text"
                   placeholder="Ex: Arena XP - Rua 10"
-                  className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                  className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
                   value={newPeladaData.location}
                   onChange={(e) =>
                     setNewPeladaData({ ...newPeladaData, location: e.target.value })
@@ -4687,14 +4658,14 @@ export default function App() {
                 />
               </div>
 
-              <div className="mb-2">
-                <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+              <div className="mb-1.5">
+                <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
                   Quadra / Campo (Opcional)
                 </label>
                 <input
                   type="text"
                   placeholder="Ex: Quadra 7"
-                  className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                  className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
                   value={newPeladaData.court}
                   onChange={(e) =>
                     setNewPeladaData({ ...newPeladaData, court: e.target.value })
@@ -4702,14 +4673,14 @@ export default function App() {
                 />
               </div>
 
-              <div className="mb-2">
-                <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 px-1 tracking-widest">
+              <div className="mb-1.5">
+                <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
                   Chave PIX / Forma de Pagamento
                 </label>
                 <input
                   type="text"
                   placeholder="Ex: PIX 123.456.789-00 (João)"
-                  className="w-full p-4 rounded-2xl bg-slate-50 outline-none font-bold text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                  className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
                   value={newPeladaData.paymentMethod}
                   onChange={(e) =>
                     setNewPeladaData({ ...newPeladaData, paymentMethod: e.target.value })
@@ -4717,16 +4688,16 @@ export default function App() {
                 />
               </div>
 
-              <div className="flex gap-2 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
+              <div className="flex gap-1.5 p-1 bg-slate-100 rounded-xl shadow-inner">
                 {["futebol", "volei"].map((s) => (
                   <button
                     key={s}
                     onClick={() =>
                       setNewPeladaData({ ...newPeladaData, sport: s })
                     }
-                    className={`flex-1 py-3 rounded-xl font-black uppercase text-[10px] transition-all ${
+                    className={`flex-1 py-2.5 rounded-lg font-black uppercase text-[9px] transition-all ${
                       newPeladaData.sport === s
-                        ? "bg-white shadow-sm text-indigo-600 scale-105"
+                        ? "bg-white shadow-sm text-indigo-600 scale-[1.02]"
                         : "text-slate-400 hover:text-slate-600"
                     }`}
                   >
@@ -4735,7 +4706,7 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="flex gap-2 p-1.5 bg-slate-100 rounded-2xl shadow-inner">
+              <div className="flex gap-1.5 p-1 bg-slate-100 rounded-xl shadow-inner">
                 {[
                   { id: "balanced", label: "⚖️ Sorteio" },
                   { id: "random", label: "🎲 Aleatório" },
@@ -4745,9 +4716,9 @@ export default function App() {
                     onClick={() =>
                       setNewPeladaData({ ...newPeladaData, drawMode: m.id })
                     }
-                    className={`flex-1 py-3 rounded-xl font-black uppercase text-[10px] transition-all ${
+                    className={`flex-1 py-2.5 rounded-lg font-black uppercase text-[9px] transition-all ${
                       newPeladaData.drawMode === m.id
-                        ? "bg-white shadow-sm text-indigo-600 scale-105"
+                        ? "bg-white shadow-sm text-indigo-600 scale-[1.02]"
                         : "text-slate-400 hover:text-slate-600"
                     }`}
                   >
@@ -4756,9 +4727,9 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100">
-                <div className="mb-4">
-                  <label className="text-[9px] font-black uppercase text-slate-500 block mb-2 tracking-widest">
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <div className="mb-3">
+                  <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 tracking-widest">
                     Mensalidade Padrão (R$)
                   </label>
                   <input
@@ -4771,25 +4742,25 @@ export default function App() {
                         monthlyFee: e.target.value,
                       })
                     }
-                    className="w-full p-3 rounded-xl bg-white outline-none font-bold text-sm shadow-sm border border-slate-200 focus:border-indigo-300 transition-colors"
+                    className="w-full p-2.5 rounded-xl bg-white outline-none font-bold text-xs shadow-sm border border-slate-200 focus:border-indigo-300 transition-colors"
                   />
                 </div>
 
-                <div className="space-y-3 border-t border-slate-200 pt-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <label className="text-[9px] font-black uppercase text-slate-500 block tracking-widest">
+                <div className="space-y-2.5 border-t border-slate-200 pt-3">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="text-[8px] font-black uppercase text-slate-500 block tracking-widest">
                       Tipos de Avulsos / Diárias
                     </label>
                     <button
                       onClick={() => setUseTwoAvulsos(!useTwoAvulsos)}
-                      className="text-[8px] bg-slate-200 text-slate-600 px-2 py-1 rounded font-black uppercase tracking-widest hover:bg-slate-300 transition-colors"
+                      className="text-[7.5px] bg-slate-200 text-slate-600 px-2 py-1 rounded font-black uppercase tracking-widest hover:bg-slate-300 transition-colors"
                     >
                       {useTwoAvulsos ? "Usar 1 Plano" : "Usar Múltiplos Planos"}
                     </button>
                   </div>
 
                   {!useTwoAvulsos ? (
-                    <div className="flex gap-2 items-center">
+                    <div className="flex gap-1.5 items-center">
                       <input
                         type="text"
                         value={newPeladaAvulsos[0].name}
@@ -4798,7 +4769,7 @@ export default function App() {
                           arr[0].name = e.target.value;
                           setNewPeladaAvulsos(arr);
                         }}
-                        className="flex-[2] p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-sm shadow-sm focus:border-indigo-300 transition-colors"
+                        className="flex-[2] p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
                         placeholder="Ex: Visitante"
                       />
                       <input
@@ -4809,14 +4780,14 @@ export default function App() {
                           arr[0].fee = e.target.value;
                           setNewPeladaAvulsos(arr);
                         }}
-                        className="flex-1 p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-sm shadow-sm focus:border-indigo-300 transition-colors"
+                        className="flex-1 p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
                         placeholder="R$"
                       />
                     </div>
                   ) : (
                     <>
                       {newPeladaAvulsos.map((av, idx) => (
-                        <div key={idx} className="flex gap-2 items-center">
+                        <div key={idx} className="flex gap-1.5 items-center">
                           <input
                             type="text"
                             value={av.name}
@@ -4825,7 +4796,7 @@ export default function App() {
                               arr[idx].name = e.target.value;
                               setNewPeladaAvulsos(arr);
                             }}
-                            className="flex-[2] p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-sm shadow-sm focus:border-indigo-300 transition-colors"
+                            className="flex-[2] p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
                             placeholder="Ex: Avulso 2H"
                           />
                           <input
@@ -4836,7 +4807,7 @@ export default function App() {
                               arr[idx].fee = e.target.value;
                               setNewPeladaAvulsos(arr);
                             }}
-                            className="flex-1 p-3 rounded-xl bg-white border border-slate-200 outline-none font-bold text-sm shadow-sm focus:border-indigo-300 transition-colors"
+                            className="flex-1 p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
                             placeholder="R$"
                           />
                           {idx > 0 && (
@@ -4846,9 +4817,9 @@ export default function App() {
                                   newPeladaAvulsos.filter((_, i) => i !== idx)
                                 )
                               }
-                              className="p-3 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 transition-colors shadow-sm"
+                              className="p-2.5 bg-red-50 text-red-500 rounded-lg hover:bg-red-100 transition-colors shadow-sm"
                             >
-                              <Trash2 size={16} />
+                              <Trash2 size={14} />
                             </button>
                           )}
                         </div>
@@ -4860,7 +4831,7 @@ export default function App() {
                             { id: "avulso_" + Date.now(), name: "", fee: "" },
                           ])
                         }
-                        className="w-full py-3 border-2 border-dashed border-slate-300 text-slate-500 rounded-xl font-bold text-[10px] uppercase hover:bg-white transition-colors shadow-inner"
+                        className="w-full py-2.5 border border-dashed border-slate-300 text-slate-500 rounded-lg font-bold text-[9px] uppercase hover:bg-white transition-colors shadow-inner"
                       >
                         + Adicionar Plano
                       </button>
@@ -4927,14 +4898,14 @@ export default function App() {
                   ]);
                   setUseTwoAvulsos(false);
                 }}
-                className={`w-full py-5 text-white rounded-2xl font-black uppercase italic shadow-xl mt-6 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all`}
+                className={`w-full py-4 text-white rounded-xl font-black uppercase italic shadow-md mt-5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all text-[11px]`}
               >
                 Criar Grupo Agora
               </button>
 
               <button
                 onClick={() => setIsNewPeladaModalOpen(false)}
-                className="w-full py-4 text-slate-400 font-bold uppercase text-[10px] mt-2 tracking-widest hover:text-slate-600 transition-colors"
+                className="w-full py-3 text-slate-400 font-bold uppercase text-[9px] mt-1 tracking-widest hover:text-slate-600 transition-colors"
               >
                 Cancelar
               </button>
@@ -4946,34 +4917,34 @@ export default function App() {
       {view === "pelada-list" && (
         <div className="min-h-screen bg-slate-50 pb-20 animate-in fade-in duration-700">
           <header
-            className={`p-6 text-white shadow-xl flex justify-between items-center sticky top-0 z-10 bg-indigo-700`}
+            className={`p-5 text-white shadow-md flex justify-between items-center sticky top-0 z-10 bg-indigo-700`}
           >
-            <div className="w-10"></div>
-            <h1 className="font-black italic uppercase tracking-tight text-xl">
+            <div className="w-8"></div>
+            <h1 className="font-black italic uppercase tracking-tight text-lg">
               Gestor Pelada
             </h1>
             <button
               onClick={() => signOut(auth)}
-              className="bg-white/10 p-2.5 rounded-xl hover:bg-white/20 transition-all active:scale-95"
+              className="bg-white/10 p-2 rounded-lg hover:bg-white/20 transition-all active:scale-95"
             >
-              <LogIn className="rotate-180" size={20} />
+              <LogIn className="rotate-180" size={16} />
             </button>
           </header>
-          <main className="max-w-2xl mx-auto p-4">
+          <main className="max-w-2xl mx-auto p-3">
             <div
-              className={`p-8 rounded-[2.5rem] border-2 border-dashed mt-6 mb-8 text-center flex flex-col items-center bg-indigo-50/50 border-indigo-200`}
+              className={`p-6 rounded-2xl border-2 border-dashed mt-4 mb-6 text-center flex flex-col items-center bg-indigo-50/50 border-indigo-200`}
             >
-              <Share2 className={`mb-3 text-indigo-400`} size={36} />
+              <Share2 className={`mb-2 text-indigo-400`} size={28} />
               <h3
-                className={`font-black uppercase italic mb-6 text-indigo-700`}
+                className={`font-black uppercase italic mb-4 text-indigo-700 text-xs`}
               >
                 Entrar com Código
               </h3>
-              <div className="flex gap-2 w-full max-w-sm">
+              <div className="flex gap-2 w-full max-w-xs">
                 <input
                   type="text"
                   placeholder="A1B2C3"
-                  className="flex-1 p-4 rounded-2xl bg-white border border-slate-200 text-center font-black uppercase outline-none focus:border-indigo-400 transition-all shadow-inner"
+                  className="flex-1 p-3 rounded-xl bg-white border border-slate-200 text-center font-black uppercase outline-none focus:border-indigo-400 transition-all shadow-sm text-xs"
                   maxLength={6}
                   value={inviteCodeInput}
                   onChange={(e) =>
@@ -4982,24 +4953,24 @@ export default function App() {
                 />
                 <button
                   onClick={handleJoinGroup}
-                  className={`text-white px-8 rounded-2xl font-black uppercase shadow-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all`}
+                  className={`text-white px-6 rounded-xl font-black uppercase shadow-sm bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all text-[10px]`}
                 >
                   Entrar
                 </button>
               </div>
             </div>
-            <div className="flex justify-between items-center mb-6 px-2">
-              <h2 className="font-black italic uppercase text-slate-800">
+            <div className="flex justify-between items-center mb-4 px-1">
+              <h2 className="font-black italic uppercase text-slate-800 text-sm">
                 Meus Grupos
               </h2>
               <button
                 onClick={() => setIsNewPeladaModalOpen(true)}
-                className={`text-white p-4 rounded-full shadow-xl active:scale-95 transition-all bg-indigo-600 hover:bg-indigo-700`}
+                className={`text-white p-3 rounded-full shadow-md active:scale-95 transition-all bg-indigo-600 hover:bg-indigo-700`}
               >
-                <Plus size={24} />
+                <Plus size={20} />
               </button>
             </div>
-            <div className="space-y-4">
+            <div className="space-y-3">
               {peladas.map((p) => (
                 <div
                   key={p.id}
@@ -5007,45 +4978,37 @@ export default function App() {
                     setSelectedPeladaId(p.id);
                     setView("manage");
                   }}
-                  className={`bg-white p-5 rounded-[2.5rem] shadow-sm border flex items-center justify-between cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all border-slate-200 active:scale-[0.98]`}
+                  className={`bg-white p-4 rounded-2xl shadow-sm border flex items-center justify-between cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all border-slate-200 active:scale-[0.98]`}
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3">
                     <div
-                      className={`p-4 rounded-2xl shadow-inner ${
+                      className={`p-3 rounded-xl shadow-inner ${
                         String(p.sport || "futebol") === "volei"
                           ? "bg-indigo-50 text-indigo-600"
                           : "bg-emerald-50 text-emerald-600"
                       }`}
                     >
                       {String(p.sport || "futebol") === "volei" ? (
-                        <Volleyball size={28} />
+                        <Volleyball size={24} />
                       ) : (
-                        <SoccerBall size={28} />
+                        <SoccerBall size={24} />
                       )}
                     </div>
                     <div>
-                      <h3 className="font-black uppercase italic text-slate-800">
+                      <h3 className="font-black uppercase italic text-slate-800 text-sm leading-none">
                         {String(p.name || "")}
                       </h3>
-                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">
+                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-1">
                         {(p.members || []).length} Inscritos
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="text-slate-300" />
+                  <ChevronRight className="text-slate-300" size={18} />
                 </div>
               ))}
             </div>
           </main>
         </div>
-      )}
-
-      {view === "manage" && currentPelada && (
-        <GroupManageScreen
-          currentPelada={currentPelada}
-          peladaPlayers={peladaPlayers}
-          setView={setView}
-        />
       )}
     </AppContext.Provider>
   );
