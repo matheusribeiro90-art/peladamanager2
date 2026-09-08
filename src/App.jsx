@@ -46,7 +46,6 @@ import {
   EyeOff,
   MessageCircle,
   Send,
-  Volleyball,
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
@@ -95,7 +94,7 @@ class ErrorBoundary extends React.Component {
             </h1>
             <p className="text-xs text-slate-500 font-bold mb-4">
               O aplicativo encontrou um problema ao carregar os dados. 
-              Tire um print da mensagem abaixo:
+              Tire um print da mensagem abaixo e envie ao suporte:
             </p>
             <div className="bg-slate-100 p-4 rounded-xl text-left text-[10px] text-slate-700 font-mono break-words mb-6 border border-slate-200 overflow-auto max-h-40">
               {this.state.error?.toString()}
@@ -156,22 +155,22 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== "undefined" ? __app_id : "meu-pelada-manager";
 
-const getAvulsoPlans = (pelada) => {
-  if (!pelada) return [];
-  if (pelada.avulsoPlans && pelada.avulsoPlans.length > 0)
-    return pelada.avulsoPlans;
+const getAvulsoPlans = (group) => {
+  if (!group) return [];
+  if (group.avulsoPlans && group.avulsoPlans.length > 0)
+    return group.avulsoPlans;
 
-  if (pelada.hasTwoAvulsos) {
+  if (group.hasTwoAvulsos) {
     return [
-      { id: "avulso2h", name: "Avulso 2H", fee: pelada.sessionFee2h || 0 },
-      { id: "avulso3h", name: "Avulso 3H", fee: pelada.sessionFee3h || 0 },
+      { id: "avulso2h", name: "Avulso 2H", fee: group.sessionFee2h || 0 },
+      { id: "avulso3h", name: "Avulso 3H", fee: group.sessionFee3h || 0 },
     ];
   }
   return [
     {
       id: "avulso",
       name: "Avulso",
-      fee: pelada.sessionFee || pelada.sessionFee2h || 0,
+      fee: group.sessionFee || group.sessionFee2h || 0,
     },
   ];
 };
@@ -191,6 +190,19 @@ const getNextDayOfWeek = (dayOfWeek) => {
 };
 
 // --- ÍCONES NATIVOS CUSTOMIZADOS ---
+const VolleyballIcon = ({ size = 24, className = "" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M11.16 7.15A12 12 0 0 0 4.6 2.37" />
+    <path d="M12.84 7.15A12 12 0 0 1 19.4 2.37" />
+    <path d="M14.5 12a12 12 0 0 0 4.5-9.33" />
+    <path d="M9.5 12a12 12 0 0 1-4.5-9.33" />
+    <path d="M12 16.5a12 12 0 0 0 8.5-5.5" />
+    <path d="M12 16.5a12 12 0 0 1-8.5-5.5" />
+    <path d="M12 16.5V22" />
+  </svg>
+);
+
 const SoccerBall = ({ size = 24, className = "" }) => (
   <svg
     width={size}
@@ -265,7 +277,7 @@ const LiberoIcon = ({ size = 24, className = "" }) => (
 
 const AppContext = createContext({});
 
-const PlayersTab = ({ currentPelada, peladaPlayers }) => {
+const PlayersTab = ({ currentGroup, groupPlayers }) => {
   const { db, appId, showConfirm, showAlert, showRatings, theme, isVolley, isAdmin } =
     useContext(AppContext);
   const [isPlayerFormOpen, setIsPlayerFormOpen] = useState(false);
@@ -282,24 +294,24 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [hideMonthWarning, setHideMonthWarning] = useState(false);
 
-  const isRandomMode = currentPelada?.drawMode === "random";
+  const isRandomMode = currentGroup?.drawMode === "random";
   const avulsoPlans = useMemo(
-    () => getAvulsoPlans(currentPelada),
-    [currentPelada]
+    () => getAvulsoPlans(currentGroup),
+    [currentGroup]
   );
   const activePlayers = useMemo(
-    () => peladaPlayers.filter((p) => p.isPlayingToday !== false),
-    [peladaPlayers]
+    () => groupPlayers.filter((p) => p.isPlayingToday !== false),
+    [groupPlayers]
   );
   const isAllSelected =
-    activePlayers.length === peladaPlayers.length && peladaPlayers.length > 0;
+    activePlayers.length === groupPlayers.length && groupPlayers.length > 0;
 
   const isBeginningOfMonth = new Date().getDate() <= 10;
-  const needsMonthFlip = isBeginningOfMonth && peladaPlayers.some(p => p.type === "mensalista" && p.hasPlayedThisMonth);
+  const needsMonthFlip = isBeginningOfMonth && groupPlayers.some(p => p.type === "mensalista" && p.hasPlayedThisMonth);
 
   const toggleAllPlayers = async () => {
     const nextState = !isAllSelected;
-    const promises = peladaPlayers.map((p) =>
+    const promises = groupPlayers.map((p) =>
       setDoc(
         doc(
           db,
@@ -332,13 +344,13 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
           ...newPlayer,
           name: newPlayer.name.trim(),
           id: editingPlayerId,
-          peladaId: currentPelada.id,
+          peladaId: currentGroup.id,
         }
       : {
           ...newPlayer,
           name: newPlayer.name.trim(),
           id: Date.now(),
-          peladaId: currentPelada.id,
+          peladaId: currentGroup.id,
           paid: true,
           debt: 0,
           wins: 0,
@@ -372,7 +384,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   };
 
   const sortedPlayers = useMemo(() => {
-    const filtered = peladaPlayers.filter((p) =>
+    const filtered = groupPlayers.filter((p) =>
       String(p.name || "")
         .toLowerCase()
         .includes(searchTerm.toLowerCase())
@@ -404,7 +416,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
       }
       return 0;
     });
-  }, [peladaPlayers, sortBy, searchTerm]);
+  }, [groupPlayers, sortBy, searchTerm]);
 
   return (
     <div className="space-y-4 animate-in fade-in duration-500 mt-4">
@@ -419,7 +431,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
           </p>
           <div className="flex gap-2">
             <button onClick={async () => {
-              const prs = peladaPlayers.map(p => setDoc(doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()), {hasPlayedThisMonth: false}, {merge: true}));
+              const prs = groupPlayers.map(p => setDoc(doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()), {hasPlayedThisMonth: false}, {merge: true}));
               await Promise.all(prs);
               setHideMonthWarning(true);
               showAlert("Cobranças geradas com sucesso para os mensalistas!");
@@ -813,7 +825,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   );
 };
 
-const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
+const TeamsTab = ({ currentGroup, groupPlayers, setActiveTab }) => {
   const {
     db,
     appId,
@@ -842,32 +854,32 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   const [ruleP2, setRuleP2] = useState("");
 
   const incompatibilities = useMemo(
-    () => currentPelada.incompatibilities || [],
-    [currentPelada]
+    () => currentGroup.incompatibilities || [],
+    [currentGroup]
   );
-  const isRandomMode = currentPelada.drawMode === "random";
+  const isRandomMode = currentGroup.drawMode === "random";
   const avulsoPlans = useMemo(
-    () => getAvulsoPlans(currentPelada),
-    [currentPelada]
+    () => getAvulsoPlans(currentGroup),
+    [currentGroup]
   );
   const activePlayers = useMemo(
-    () => peladaPlayers.filter((p) => p.isPlayingToday !== false),
-    [peladaPlayers]
+    () => groupPlayers.filter((p) => p.isPlayingToday !== false),
+    [groupPlayers]
   );
 
   const sortedPlayersForConfirm = useMemo(() => {
-    return [...peladaPlayers].sort((a, b) => {
+    return [...groupPlayers].sort((a, b) => {
       const isAMen = a.type === "mensalista";
       const isBMen = b.type === "mensalista";
       if (isAMen && !isBMen) return -1;
       if (!isAMen && isBMen) return 1;
       return String(a.name || "").localeCompare(String(b.name || ""));
     });
-  }, [peladaPlayers]);
+  }, [groupPlayers]);
 
   useEffect(() => {
-    if (currentPelada?.activeMatch) {
-      const am = currentPelada.activeMatch;
+    if (currentGroup?.activeMatch) {
+      const am = currentGroup.activeMatch;
       try {
         setGeneratedTeams(JSON.parse(am.generatedTeams || "[]"));
       } catch (e) {
@@ -876,8 +888,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       setSessionPlayerStats(am.sessionPlayerStats || {});
       setCurrentMatch(am.currentMatch || { t1: "", t2: "" });
       setIsMatchActive(true);
-    } else if (currentPelada?.draftMatch) {
-      const dm = currentPelada.draftMatch;
+    } else if (currentGroup?.draftMatch) {
+      const dm = currentGroup.draftMatch;
       try {
         setGeneratedTeams(JSON.parse(dm.generatedTeams || "[]"));
       } catch (e) {
@@ -891,7 +903,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       setCurrentMatch({ t1: "", t2: "" });
       setSessionPlayerStats({});
     }
-  }, [currentPelada?.activeMatch, currentPelada?.draftMatch]);
+  }, [currentGroup?.activeMatch, currentGroup?.draftMatch]);
 
   const syncMatchToCloud = async (teams, cMatch, pStats) => {
     try {
@@ -903,10 +915,10 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           "public",
           "data",
           "peladas",
-          currentPelada.id.toString()
+          currentGroup.id.toString()
         ),
         {
-          ...currentPelada,
+          ...currentGroup,
           draftMatch: null,
           activeMatch: {
             generatedTeams: JSON.stringify(teams || generatedTeams),
@@ -931,7 +943,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           "public",
           "data",
           "peladas",
-          currentPelada.id.toString()
+          currentGroup.id.toString()
         ),
         {
           draftMatch: {
@@ -961,11 +973,11 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           "public",
           "data",
           "peladas",
-          currentPelada.id.toString()
+          currentGroup.id.toString()
         ),
         {
           incompatibilities: [
-            ...(currentPelada.incompatibilities || []),
+            ...(currentGroup.incompatibilities || []),
             newRule,
           ],
         },
@@ -991,7 +1003,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         "public",
         "data",
         "peladas",
-        currentPelada.id.toString()
+        currentGroup.id.toString()
       ),
       { incompatibilities: updatedRules },
       { merge: true }
@@ -1213,7 +1225,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     });
 
     const playerStatsForHistory = {};
-    peladaPlayers.forEach((p) => {
+    groupPlayers.forEach((p) => {
       if (confirmedPlayers.includes(p.id)) {
         playerStatsForHistory[p.id] = {
           name: p.name,
@@ -1226,7 +1238,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     const sessionResult = {
       id: Date.now(),
       date: todayStr,
-      mode: currentPelada.drawMode || "balanced",
+      mode: currentGroup.drawMode || "balanced",
       playerStats: playerStatsForHistory,
       confirmedIds: confirmedPlayers,
     };
@@ -1240,18 +1252,18 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           "public",
           "data",
           "peladas",
-          currentPelada.id.toString()
+          currentGroup.id.toString()
         ),
         {
-          ...currentPelada,
-          history: [sessionResult, ...(currentPelada.history || [])],
+          ...currentGroup,
+          history: [sessionResult, ...(currentGroup.history || [])],
           activeMatch: null,
           draftMatch: null,
         }
       ),
     ];
 
-    peladaPlayers.forEach((p) => {
+    groupPlayers.forEach((p) => {
       if (confirmedPlayers.includes(p.id)) {
         let pSession = sessionPlayerStats[p.id] || { wins: 0, matches: 0 };
         let nWins = Number(p.wins || 0) + pSession.wins;
@@ -1263,7 +1275,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
         if (p.admStatus !== "adm-isento") {
           let val = 0;
           if (p.type === "mensalista" && !p.hasPlayedThisMonth) {
-            val = Number(currentPelada?.monthlyFee || 0);
+            val = Number(currentGroup?.monthlyFee || 0);
             if (val > 0)
               nDebtDetails.push(
                 `Mensalidade (R$ ${val.toFixed(2)}): ${currentMonthStr}`
@@ -1274,7 +1286,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
               val = Number(plan.fee || 0);
               if (val > 0)
                 nDebtDetails.push(
-                  `${plan.name} (R$ ${val.toFixed(2)}): ${todayStr}`
+                  `${plan.name}: R$ ${val.toFixed(2)}`
                 );
             }
           }
@@ -1352,14 +1364,14 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
               title: "Times Formados",
-              text: `⚽ Times no Pelada Manager: ${currentPelada.name}`,
+              text: `⚽ Times no Pelada Manager: ${currentGroup.name}`,
               files: [file],
             });
           } else {
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `Times_${currentPelada.name.replace(/\s+/g, "_")}.png`;
+            a.download = `Times_${currentGroup.name.replace(/\s+/g, "_")}.png`;
             a.click();
             URL.revokeObjectURL(url);
             showAlert(
@@ -1488,7 +1500,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
           >
             <div className="text-center mb-3">
               <h3 className="text-base font-black italic uppercase text-slate-800 tracking-tighter leading-none">
-                🏆 {currentPelada.name}
+                🏆 {currentGroup.name}
               </h3>
               <p className="text-[7.5px] font-bold text-slate-400 uppercase tracking-widest mt-1">
                 {new Date().toLocaleDateString("pt-BR")} • {activePlayers.length} Inscritos
@@ -1639,7 +1651,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                       "public",
                       "data",
                       "peladas",
-                      currentPelada.id.toString()
+                      currentGroup.id.toString()
                     ),
                     { draftMatch: null },
                     { merge: true }
@@ -1798,7 +1810,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                           "public",
                           "data",
                           "peladas",
-                          currentPelada.id.toString()
+                          currentGroup.id.toString()
                         ),
                         { activeMatch: null, draftMatch: null },
                         { merge: true }
@@ -1897,7 +1909,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 onChange={(e) => setRuleP1(e.target.value)}
               >
                 <option value="">Selecione Jogador 1</option>
-                {peladaPlayers.map((p) => (
+                {groupPlayers.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
@@ -1910,7 +1922,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 onChange={(e) => setRuleP2(e.target.value)}
               >
                 <option value="">Selecione Jogador 2</option>
-                {peladaPlayers.map((p) => (
+                {groupPlayers.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
@@ -1927,8 +1939,8 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
                 <p className="text-center text-slate-300 text-[9px] font-black uppercase tracking-widest py-3">Sem restrições</p>
               ) : (
                 incompatibilities.map((pair, idx) => {
-                  const p1 = peladaPlayers.find((p) => String(p.id) === String(pair.p1 || pair[0]))?.name || "?";
-                  const p2 = peladaPlayers.find((p) => String(p.id) === String(pair.p2 || pair[1]))?.name || "?";
+                  const p1 = groupPlayers.find((p) => String(p.id) === String(pair.p1 || pair[0]))?.name || "?";
+                  const p2 = groupPlayers.find((p) => String(p.id) === String(pair.p2 || pair[1]))?.name || "?";
                   return (
                     <div key={idx} className="flex justify-between items-center p-3 bg-red-50 border border-red-100 rounded-lg">
                       <span className="text-[9px] font-black uppercase text-red-700">{p1} ⚔️ {p2}</span>
@@ -3570,9 +3582,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   const gerarListaSemanalLocal = () => {
     const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
     const diaDataFormatada = getNextDayOfWeek(gameDayNum);
-    const diasDaSemana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-    const nomeDia = diasDaSemana[gameDayNum];
-
+    
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
     
@@ -3587,12 +3597,12 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         texto += `\n`;
     }
 
-    texto += `Valor:\n${currentPelada.monthlyFee || 0},00 (mensal)\n`;
+    texto += `Valores:\nMensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
        plans.forEach(plan => { 
            if (plan.name !== "Avulso" || plan.fee > 0) { 
-               texto += `${plan.fee},00 (${plan.name.toLowerCase()})\n`; 
+               texto += `${plan.name}: R$ ${plan.fee},00\n`; 
            } 
        });
     }
@@ -3858,8 +3868,8 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
         )}
         {activeTab === "times" && (
           <TeamsTab
-            currentPelada={currentPelada}
-            peladaPlayers={peladaPlayers}
+            currentGroup={currentPelada}
+            groupPlayers={peladaPlayers}
             setActiveTab={setActiveTab}
           />
         )}
@@ -4320,10 +4330,10 @@ export default function App() {
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [authError, setAuthError] = useState("");
-  const [allPeladas, setAllPeladas] = useState([]),
+  const [allGroups, setAllGroups] = useState([]),
     [players, setPlayers] = useState([]),
     [view, setView] = useState("pelada-list"),
-    [selectedPeladaId, setSelectedPeladaId] = useState(null),
+    [selectedGroupId, setSelectedGroupId] = useState(null),
     [inviteCodeInput, setInviteCodeInput] = useState("");
   const [showRatings, setShowRatings] = useState(false),
     [alertModal, setAlertModal] = useState({ isOpen: false, message: "" }),
@@ -4332,9 +4342,9 @@ export default function App() {
       message: "",
       onConfirm: null,
     }),
-    [isNewPeladaModalOpen, setIsNewPeladaModalOpen] = useState(false);
+    [isNewGroupModalOpen, setIsNewGroupModalOpen] = useState(false);
 
-  const [newPeladaData, setNewPeladaData] = useState({
+  const [newGroupData, setNewGroupData] = useState({
     name: "",
     monthlyFee: "50",
     currentCash: "0",
@@ -4347,7 +4357,7 @@ export default function App() {
     time: "",
     maxPlayers: 18,
   });
-  const [newPeladaAvulsos, setNewPeladaAvulsos] = useState([
+  const [newGroupAvulsos, setNewGroupAvulsos] = useState([
     { id: "avulso1", name: "Avulso", fee: "20" },
   ]);
   const [useTwoAvulsos, setUseTwoAvulsos] = useState(false);
@@ -4355,22 +4365,22 @@ export default function App() {
   const [isRegisterMode, setIsRegisterMode] = useState(false);
 
   const peladas = useMemo(
-    () => allPeladas.filter((p) => (p.members || []).includes(user?.uid)),
-    [allPeladas, user]
+    () => allGroups.filter((p) => (p.members || []).includes(user?.uid)),
+    [allGroups, user]
   );
-  const currentPelada = peladas.find((p) => p.id === selectedPeladaId);
-  const peladaPlayers = useMemo(
-    () => players.filter((p) => p.peladaId === selectedPeladaId),
-    [players, selectedPeladaId]
+  const currentGroup = peladas.find((p) => p.id === selectedGroupId);
+  const groupPlayers = useMemo(
+    () => players.filter((p) => p.peladaId === selectedGroupId),
+    [players, selectedGroupId]
   );
 
   const theme = useMemo(() => {
-    return getSafeTheme(currentPelada?.sport);
-  }, [currentPelada?.sport]);
+    return getSafeTheme(currentGroup?.sport);
+  }, [currentGroup?.sport]);
 
   const isAdminGlobal =
-    currentPelada?.ownerId === user?.uid ||
-    (currentPelada?.admins || []).includes(user?.uid);
+    currentGroup?.ownerId === user?.uid ||
+    (currentGroup?.admins || []).includes(user?.uid);
 
   useEffect(() => {
     const u = onAuthStateChanged(auth, (u) => {
@@ -4386,7 +4396,7 @@ export default function App() {
     if (!user) return;
     const pld = onSnapshot(
       collection(db, "artifacts", appId, "public", "data", "peladas"),
-      (s) => setAllPeladas(s.docs.map((d) => d.data())),
+      (s) => setAllGroups(s.docs.map((d) => d.data())),
       (err) => console.error(err)
     );
     const ply = onSnapshot(
@@ -4429,7 +4439,7 @@ export default function App() {
 
   const handleJoinGroup = async () => {
     const code = inviteCodeInput.trim().toUpperCase();
-    const t = allPeladas.find(
+    const t = allGroups.find(
       (p) => String(p.inviteCode) === code || String(p.adminCode) === code
     );
 
@@ -4454,7 +4464,7 @@ export default function App() {
         ),
         { ...t, members: updatedMembers, admins: updatedAdmins }
       );
-      setSelectedPeladaId(t.id);
+      setSelectedGroupId(t.id);
       setView("manage");
       setInviteCodeInput("");
     } else {
@@ -4462,7 +4472,7 @@ export default function App() {
     }
   };
 
-  const deleteGroup = async (peladaId) => {
+  const deleteGroup = async (groupId) => {
     setConfirmModal({
       isOpen: true,
       message:
@@ -4477,7 +4487,7 @@ export default function App() {
               "public",
               "data",
               "peladas",
-              peladaId.toString()
+              groupId.toString()
             )
           );
           setView("pelada-list");
@@ -4590,7 +4600,7 @@ export default function App() {
           showRatings,
           setShowRatings,
           theme,
-          isVolley: String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei",
+          isVolley: String(currentGroup?.sport || "futebol").trim().toLowerCase() === "volei",
         }}
       >
           {alertModal.isOpen && (
@@ -4657,7 +4667,7 @@ export default function App() {
             </div>
           )}
 
-          {isNewPeladaModalOpen && (
+          {isNewGroupModalOpen && (
             <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/80 p-3 backdrop-blur-sm">
               <div className="bg-white w-full max-w-sm rounded-[2rem] p-6 shadow-2xl animate-in slide-in-from-bottom-10 duration-300 max-h-[95vh] overflow-y-auto">
                 <h2 className="font-black italic uppercase mb-5 text-slate-800 text-xl text-center">
@@ -4668,9 +4678,9 @@ export default function App() {
                     type="text"
                     placeholder="Nome do Grupo"
                     className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                    value={newPeladaData.name}
+                    value={newGroupData.name}
                     onChange={(e) =>
-                      setNewPeladaData({ ...newPeladaData, name: e.target.value })
+                      setNewGroupData({ ...newGroupData, name: e.target.value })
                     }
                   />
 
@@ -4679,8 +4689,8 @@ export default function App() {
                       Dia da Pelada
                     </label>
                     <select
-                      value={newPeladaData.gameDay}
-                      onChange={(e) => setNewPeladaData({ ...newPeladaData, gameDay: Number(e.target.value) })}
+                      value={newGroupData.gameDay}
+                      onChange={(e) => setNewGroupData({ ...newGroupData, gameDay: Number(e.target.value) })}
                       className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-slate-600 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner uppercase text-[10px] cursor-pointer"
                     >
                       <option value={0}>Domingo</option>
@@ -4702,9 +4712,9 @@ export default function App() {
                         type="number"
                         placeholder="Ex: 18"
                         className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                        value={newPeladaData.maxPlayers}
+                        value={newGroupData.maxPlayers}
                         onChange={(e) =>
-                          setNewPeladaData({ ...newPeladaData, maxPlayers: Number(e.target.value) })
+                          setNewGroupData({ ...newGroupData, maxPlayers: Number(e.target.value) })
                         }
                       />
                     </div>
@@ -4716,9 +4726,9 @@ export default function App() {
                         type="text"
                         placeholder="Ex: 20h às 22h"
                         className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                        value={newPeladaData.time}
+                        value={newGroupData.time}
                         onChange={(e) =>
-                          setNewPeladaData({ ...newPeladaData, time: e.target.value })
+                          setNewGroupData({ ...newGroupData, time: e.target.value })
                         }
                       />
                     </div>
@@ -4732,9 +4742,9 @@ export default function App() {
                       type="text"
                       placeholder="Ex: Arena XP - Rua 10"
                       className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                      value={newPeladaData.location}
+                      value={newGroupData.location}
                       onChange={(e) =>
-                        setNewPeladaData({ ...newPeladaData, location: e.target.value })
+                        setNewGroupData({ ...newGroupData, location: e.target.value })
                       }
                     />
                   </div>
@@ -4747,9 +4757,9 @@ export default function App() {
                       type="text"
                       placeholder="Ex: Quadra 7"
                       className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                      value={newPeladaData.court}
+                      value={newGroupData.court}
                       onChange={(e) =>
-                        setNewPeladaData({ ...newPeladaData, court: e.target.value })
+                        setNewGroupData({ ...newGroupData, court: e.target.value })
                       }
                     />
                   </div>
@@ -4762,9 +4772,9 @@ export default function App() {
                       type="text"
                       placeholder="Ex: PIX 123.456.789-00 (João)"
                       className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                      value={newPeladaData.paymentMethod}
+                      value={newGroupData.paymentMethod}
                       onChange={(e) =>
-                        setNewPeladaData({ ...newPeladaData, paymentMethod: e.target.value })
+                        setNewGroupData({ ...newGroupData, paymentMethod: e.target.value })
                       }
                     />
                   </div>
@@ -4774,10 +4784,10 @@ export default function App() {
                       <button
                         key={s}
                         onClick={() =>
-                          setNewPeladaData({ ...newPeladaData, sport: s })
+                          setNewGroupData({ ...newGroupData, sport: s })
                         }
                         className={`flex-1 py-2.5 rounded-lg font-black uppercase text-[9px] transition-all ${
-                          newPeladaData.sport === s
+                          newGroupData.sport === s
                             ? "bg-white shadow-sm text-indigo-600 scale-[1.02]"
                             : "text-slate-400 hover:text-slate-600"
                         }`}
@@ -4795,10 +4805,10 @@ export default function App() {
                       <button
                         key={m.id}
                         onClick={() =>
-                          setNewPeladaData({ ...newPeladaData, drawMode: m.id })
+                          setNewGroupData({ ...newGroupData, drawMode: m.id })
                         }
                         className={`flex-1 py-2.5 rounded-lg font-black uppercase text-[9px] transition-all ${
-                          newPeladaData.drawMode === m.id
+                          newGroupData.drawMode === m.id
                             ? "bg-white shadow-sm text-indigo-600 scale-[1.02]"
                             : "text-slate-400 hover:text-slate-600"
                         }`}
@@ -4816,10 +4826,10 @@ export default function App() {
                       <input
                         type="number"
                         placeholder="Ex: 50"
-                        value={newPeladaData.monthlyFee}
+                        value={newGroupData.monthlyFee}
                         onChange={(e) =>
-                          setNewPeladaData({
-                            ...newPeladaData,
+                          setNewGroupData({
+                            ...newGroupData,
                             monthlyFee: e.target.value,
                           })
                         }
@@ -4844,22 +4854,22 @@ export default function App() {
                         <div className="flex gap-1.5 items-center">
                           <input
                             type="text"
-                            value={newPeladaAvulsos[0].name}
+                            value={newGroupAvulsos[0].name}
                             onChange={(e) => {
-                              const arr = [...newPeladaAvulsos];
+                              const arr = [...newGroupAvulsos];
                               arr[0].name = e.target.value;
-                              setNewPeladaAvulsos(arr);
+                              setNewGroupAvulsos(arr);
                             }}
                             className="flex-[2] p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
                             placeholder="Ex: Visitante"
                           />
                           <input
                             type="number"
-                            value={newPeladaAvulsos[0].fee}
+                            value={newGroupAvulsos[0].fee}
                             onChange={(e) => {
-                              const arr = [...newPeladaAvulsos];
+                              const arr = [...newGroupAvulsos];
                               arr[0].fee = e.target.value;
-                              setNewPeladaAvulsos(arr);
+                              setNewGroupAvulsos(arr);
                             }}
                             className="flex-1 p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
                             placeholder="R$"
@@ -4867,15 +4877,15 @@ export default function App() {
                         </div>
                       ) : (
                         <>
-                          {newPeladaAvulsos.map((av, idx) => (
+                          {newGroupAvulsos.map((av, idx) => (
                             <div key={idx} className="flex gap-1.5 items-center">
                               <input
                                 type="text"
                                 value={av.name}
                                 onChange={(e) => {
-                                  const arr = [...newPeladaAvulsos];
+                                  const arr = [...newGroupAvulsos];
                                   arr[idx].name = e.target.value;
-                                  setNewPeladaAvulsos(arr);
+                                  setNewGroupAvulsos(arr);
                                 }}
                                 className="flex-[2] p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
                                 placeholder="Ex: Avulso 2H"
@@ -4884,9 +4894,9 @@ export default function App() {
                                 type="number"
                                 value={av.fee}
                                 onChange={(e) => {
-                                  const arr = [...newPeladaAvulsos];
+                                  const arr = [...newGroupAvulsos];
                                   arr[idx].fee = e.target.value;
-                                  setNewPeladaAvulsos(arr);
+                                  setNewGroupAvulsos(arr);
                                 }}
                                 className="flex-1 p-2.5 rounded-xl bg-white border border-slate-200 outline-none font-bold text-xs shadow-sm focus:border-indigo-300 transition-colors"
                                 placeholder="R$"
@@ -4894,8 +4904,8 @@ export default function App() {
                               {idx > 0 && (
                                 <button
                                   onClick={() =>
-                                    setNewPeladaAvulsos(
-                                      newPeladaAvulsos.filter((_, i) => i !== idx)
+                                    setNewGroupAvulsos(
+                                      newGroupAvulsos.filter((_, i) => i !== idx)
                                     )
                                   }
                                   className="p-2.5 bg-red-50 text-red-500 rounded-lg hover:bg-red-100 transition-colors shadow-sm"
@@ -4907,8 +4917,8 @@ export default function App() {
                           ))}
                           <button
                             onClick={() =>
-                              setNewPeladaAvulsos([
-                                ...newPeladaAvulsos,
+                              setNewGroupAvulsos([
+                                ...newGroupAvulsos,
                                 { id: "avulso_" + Date.now(), name: "", fee: "" },
                               ])
                             }
@@ -4923,11 +4933,11 @@ export default function App() {
 
                   <button
                     onClick={async () => {
-                      if (!newPeladaData.name) return;
+                      if (!newGroupData.name) return;
                       const nP = {
                         id: Date.now(),
-                        ...newPeladaData,
-                        avulsoPlans: newPeladaAvulsos.map((a) => ({
+                        ...newGroupData,
+                        avulsoPlans: newGroupAvulsos.map((a) => ({
                           ...a,
                           fee: Number(a.fee),
                         })),
@@ -4960,8 +4970,8 @@ export default function App() {
                         ),
                         nP
                       );
-                      setIsNewPeladaModalOpen(false);
-                      setNewPeladaData({
+                      setIsNewGroupModalOpen(false);
+                      setNewGroupData({
                         name: "",
                         monthlyFee: "50",
                         currentCash: "0",
@@ -4974,7 +4984,7 @@ export default function App() {
                         time: "",
                         maxPlayers: 18,
                       });
-                      setNewPeladaAvulsos([
+                      setNewGroupAvulsos([
                         { id: "avulso1", name: "Avulso", fee: "20" },
                       ]);
                       setUseTwoAvulsos(false);
@@ -4985,7 +4995,7 @@ export default function App() {
                   </button>
 
                   <button
-                    onClick={() => setIsNewPeladaModalOpen(false)}
+                    onClick={() => setIsNewGroupModalOpen(false)}
                     className="w-full py-3 text-slate-400 font-bold uppercase text-[9px] mt-1 tracking-widest hover:text-slate-600 transition-colors"
                   >
                     Cancelar
@@ -5045,7 +5055,7 @@ export default function App() {
                     Meus Grupos
                   </h2>
                   <button
-                    onClick={() => setIsNewPeladaModalOpen(true)}
+                    onClick={() => setIsNewGroupModalOpen(true)}
                     className={`text-white p-3 rounded-full shadow-md active:scale-95 transition-all bg-indigo-600 hover:bg-indigo-700`}
                   >
                     <Plus size={20} />
@@ -5056,7 +5066,7 @@ export default function App() {
                     <div
                       key={p.id}
                       onClick={() => {
-                        setSelectedPeladaId(p.id);
+                        setSelectedGroupId(p.id);
                         setView("manage");
                       }}
                       className={`bg-white p-4 rounded-2xl shadow-sm border flex items-center justify-between cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all border-slate-200 active:scale-[0.98]`}
@@ -5070,7 +5080,7 @@ export default function App() {
                           }`}
                         >
                           {String(p.sport || "futebol").trim().toLowerCase() === "volei" ? (
-                            <Volleyball size={24} />
+                            <VolleyballIcon size={24} />
                           ) : (
                             <SoccerBall size={24} />
                           )}
@@ -5092,14 +5102,14 @@ export default function App() {
             </div>
           )}
 
-          {view === "manage" && currentPelada && (
+          {view === "manage" && currentGroup && (
             <GroupManageScreen
-              currentPelada={currentPelada}
-              peladaPlayers={peladaPlayers}
+              currentPelada={currentGroup}
+              peladaPlayers={groupPlayers}
               setView={setView}
             />
           )}
-          {view === "manage" && !currentPelada && (
+          {view === "manage" && !currentGroup && (
              <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
                <Loader2 size={48} className="animate-spin text-indigo-400 mb-4" />
                <p className="font-bold text-slate-500 uppercase tracking-widest text-xs mb-6">Carregando Informações do Grupo...</p>
