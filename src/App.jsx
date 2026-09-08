@@ -3567,7 +3567,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     }
   };
 
-  const gerarListaSemanalLocal = () => {
+ const gerarListaSemanalLocal = () => {
     const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
     const diaDataFormatada = getNextDayOfWeek(gameDayNum);
     const diasDaSemana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
