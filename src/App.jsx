@@ -3575,9 +3575,9 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
 
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
-    
+
     let texto = `*${currentPelada.name} - ${diaDataFormatada} - ${currentPelada.time || ""}*\n`;
-    
+
     if (currentPelada.location || currentPelada.court) {
         let locStr = currentPelada.location || "";
         if (currentPelada.court) locStr += locStr ? ` - Quadra ${currentPelada.court}` : `Quadra ${currentPelada.court}`;
@@ -3587,12 +3587,13 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         texto += `\n`;
     }
 
-    texto += `Valor:\n${currentPelada.monthlyFee || 0},00 (mensal)\n`;
+    // CORREÇÃO: Formato exato dos valores
+    texto += `Valores:\nMensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
        plans.forEach(plan => { 
            if (plan.name !== "Avulso" || plan.fee > 0) { 
-               texto += `${plan.fee},00 (${plan.name.toLowerCase()})\n`; 
+               texto += `${plan.name}: R$ ${plan.fee},00\n`; 
            } 
        });
     }
