@@ -408,7 +408,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-500 mt-4">
-      
+
       {isAdmin && needsMonthFlip && !hideMonthWarning && (
         <div className="bg-orange-500 p-4 rounded-[2rem] mb-6 shadow-lg animate-pulse border-2 border-orange-400">
           <h3 className="font-black text-white uppercase text-sm mb-2 flex items-center gap-2">
@@ -3567,7 +3567,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     }
   };
 
- const gerarListaSemanalLocal = () => {
+  const gerarListaSemanalLocal = () => {
     const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
     const diaDataFormatada = getNextDayOfWeek(gameDayNum);
     const diasDaSemana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -3575,9 +3575,9 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
 
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
-
+    
     let texto = `*${currentPelada.name} - ${diaDataFormatada} - ${currentPelada.time || ""}*\n`;
-
+    
     if (currentPelada.location || currentPelada.court) {
         let locStr = currentPelada.location || "";
         if (currentPelada.court) locStr += locStr ? ` - Quadra ${currentPelada.court}` : `Quadra ${currentPelada.court}`;
@@ -3587,7 +3587,6 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         texto += `\n`;
     }
 
-    // CORREÇÃO: Formato exato dos valores
     texto += `Valores:\nMensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
     const plans = getAvulsoPlans(currentPelada);
     if (plans && plans.length > 0) {
