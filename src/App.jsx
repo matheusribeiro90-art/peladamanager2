@@ -235,9 +235,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const [sortBy, setSortBy] = useState("name");
   const [searchTerm, setSearchTerm] = useState("");
   const [hideMonthWarning, setHideMonthWarning] = useState(false);
-  
-  // Estado para o novo Modal de Cobrança Direta
-  const [debtModal, setDebtModal] = useState({ isOpen: false, player: null, desc: "", amount: "" });
+  const [manualDebt, setManualDebt] = useState({ desc: "", amount: "" });
 
   const isRandomMode = currentPelada?.drawMode === "random";
   const avulsoPlans = useMemo(
@@ -326,44 +324,6 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
       isSpecial: false,
       admStatus: "comum",
     });
-  };
-
-  // Função para lidar com o lançamento da dívida no novo modal
-  const handleManualDebt = async () => {
-    const amt = Number(debtModal.amount);
-    if (!amt || !debtModal.desc.trim()) {
-        showAlert("Preencha a descrição e o valor corretamente.");
-        return;
-    }
-
-    const pUpd = debtModal.player;
-    const nDebt = (Number(pUpd.debt) || 0) + amt;
-    const nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
-    nDebtDetails.push(`${debtModal.desc.trim()} (R$ ${amt.toFixed(2)}): ${new Date().toLocaleDateString("pt-BR")}`);
-
-    const newLog = {
-      id: Date.now(),
-      playerName: String(pUpd.name),
-      amount: amt,
-      mode: "add",
-      date: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }),
-      details: `Nova Cobrança: ${debtModal.desc.trim()}`
-    };
-
-    await Promise.all([
-      setDoc(doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()), {
-        ...pUpd,
-        debt: nDebt,
-        debtDetails: nDebtDetails,
-        paid: nDebt === 0
-      }, { merge: true }),
-      setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), {
-        paymentLog: [newLog, ...(currentPelada.paymentLog || [])]
-      }, { merge: true })
-    ]);
-
-    showAlert(`Cobrança de R$ ${amt.toFixed(2)} lançada para ${pUpd.name}!`);
-    setDebtModal({ isOpen: false, player: null, desc: "", amount: "" });
   };
 
   const sortedPlayers = useMemo(() => {
@@ -603,13 +563,6 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                 {isAdmin && (
                   <div className="flex gap-1 shrink-0">
                     <button
-                      onClick={() => setDebtModal({ isOpen: true, player: player, desc: "", amount: "" })}
-                      className="p-2 bg-orange-50 text-orange-500 rounded-lg hover:bg-orange-100 active:scale-95 transition-transform"
-                      title="Lançar Cobrança Direta"
-                    >
-                      <DollarSign size={14} />
-                    </button>
-                    <button
                       onClick={() => {
                         setEditingPlayerId(player.id);
                         setNewPlayer({ ...player });
@@ -647,7 +600,6 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
         </div>
       </section>
 
-      {/* MODAL DE EDIÇÃO DE JOGADOR */}
       {isPlayerFormOpen && isAdmin && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-3 animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 max-h-[95vh] overflow-y-auto">
@@ -801,6 +753,36 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                   </div>
                 </div>
               )}
+
+              {editingPlayerId && (
+                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 mt-2 shadow-inner">
+                  <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 flex items-center justify-center gap-1">
+                    <DollarSign size={12} className="text-orange-500"/> Lançar Cobrança Direta
+                  </p>
+                  <div className="flex gap-1.5">
+                    <input type="text" placeholder="Ex: Mensalidade" value={manualDebt.desc} onChange={e => setManualDebt({...manualDebt, desc: e.target.value})} className="flex-[2] p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors shadow-sm" />
+                    <input type="number" placeholder="R$" value={manualDebt.amount} onChange={e => setManualDebt({...manualDebt, amount: e.target.value})} className="flex-1 w-16 p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors shadow-sm" />
+                    <button onClick={async (e) => {
+                        e.preventDefault();
+                        const amt = Number(manualDebt.amount);
+                        if (!amt || !manualDebt.desc.trim()) return;
+                        const pUpd = peladaPlayers.find(p => p.id === editingPlayerId);
+                        if (!pUpd) return;
+                        const nDebt = (Number(pUpd.debt) || 0) + amt;
+                        const nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
+                        nDebtDetails.push(`${manualDebt.desc} (R$ ${amt.toFixed(2)}): ${new Date().toLocaleDateString("pt-BR")}`);
+                        const newLog = { id: Date.now(), playerName: String(pUpd.name), amount: amt, mode: "add", date: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), details: `Nova Cobrança: ${manualDebt.desc}` };
+                        await Promise.all([
+                          setDoc(doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()), { ...pUpd, debt: nDebt, debtDetails: nDebtDetails, paid: nDebt === 0 }, { merge: true }),
+                          setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { paymentLog: [newLog, ...(currentPelada.paymentLog || [])] }, { merge: true })
+                        ]);
+                        showAlert(`Cobrança de R$ ${amt.toFixed(2)} lançada para ${pUpd.name}!`);
+                        setManualDebt({ desc: "", amount: "" });
+                    }} className="px-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors shadow-sm font-black text-sm">+</button>
+                  </div>
+                </div>
+              )}
+
             </div>
             <button
               onClick={savePlayer}
@@ -811,37 +793,6 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
           </div>
         </div>
       )}
-
-      {/* NOVO MODAL DE COBRANÇA DIRETA (SÍMBOLO DE $) */}
-      {debtModal.isOpen && (
-        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-3 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl">
-             <div className="flex justify-between items-center mb-2">
-                <h2 className={`text-lg font-black uppercase italic ${theme.textMain}`}>Lançar Cobrança</h2>
-                <button onClick={() => setDebtModal({isOpen: false, player: null, desc: "", amount: ""})} className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors"><X size={18}/></button>
-             </div>
-             <p className="text-[9px] text-slate-500 font-bold uppercase mb-5 tracking-widest">
-               Adicionando dívida para: <strong className="text-slate-800">{debtModal.player?.name}</strong>
-             </p>
-             
-             <div className="space-y-3 mb-6">
-                <div>
-                   <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Descrição da Cobrança</label>
-                   <input type="text" placeholder="Ex: Mensalidade Janeiro" value={debtModal.desc} onChange={e => setDebtModal({...debtModal, desc: e.target.value})} className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm outline-none focus:border-orange-400 transition-colors shadow-inner" />
-                </div>
-                <div>
-                   <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor (R$)</label>
-                   <input type="number" placeholder="Ex: 50" value={debtModal.amount} onChange={e => setDebtModal({...debtModal, amount: e.target.value})} className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 font-black text-lg outline-none focus:border-orange-400 transition-colors shadow-inner" />
-                </div>
-             </div>
-
-             <button onClick={handleManualDebt} className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3.5 rounded-xl font-black uppercase text-xs shadow-md active:scale-95 transition-all flex justify-center items-center gap-2">
-               <Plus size={16} /> Lançar no Caixa
-             </button>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 };
@@ -2722,12 +2673,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         <div className="divide-y divide-slate-100">
           {activeFinTab === "caixa" &&
             peladaPlayers
-              .sort((a, b) => {
-                const debtA = Number(a.debt) || 0;
-                const debtB = Number(b.debt) || 0;
-                if (debtB !== debtA) return debtB - debtA;
-                return String(a.name || "").localeCompare(String(b.name || ""));
-              })
+              .filter((p) => Number(p.debt || 0) > 0 || p.hasPlayedThisMonth)
+              .sort((a, b) => (Number(b.debt) || 0) - (Number(a.debt) || 0))
               .map((player) => {
                 let typeDisplay =
                   player.type === "mensalista" ? "Mensalista" : player.type;
@@ -3547,6 +3494,806 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
           </div>
         </section>
       )}
+    </div>
+  );
+};
+
+const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
+  const { theme, showAlert } = useContext(AppContext);
+  const [isSending, setIsSending] = useState(false);
+  const [customMsg, setCustomMsg] = useState("");
+
+  const BOT_URL = "https://bot-volei-ifyu.onrender.com";
+  
+  const isSovereign = currentPelada?.id?.toString() === '1777572541567';
+
+  const sendRequest = async (endpoint, method = 'GET', body = null) => {
+    setIsSending(true);
+    try {
+      const res = await fetch(`${BOT_URL}${endpoint}`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : null
+      });
+      const data = await res.json();
+      if (res.ok) showAlert("✅ Mensagem enviada pelo Bot para o grupo!");
+      else showAlert("❌ Erro ao enviar: " + data.mensagem);
+    } catch (error) {
+      showAlert("❌ Erro de conexão com o Bot. Verifique se ele está online no Render.");
+    }
+    setIsSending(false);
+  };
+
+  const handleSendDebtList = () => {
+    const devedores = peladaPlayers.filter(p => Number(p.debt || 0) > 0);
+    if (devedores.length === 0) {
+      showAlert("Não há ninguém com dívida pendente!");
+      return;
+    }
+
+    let texto = `*💰 Pendências Financeiras - ${currentPelada.name}*\n\n`;
+    let totalDívida = 0;
+    devedores.forEach((p, idx) => {
+      texto += `${idx + 1}. *${p.name}* - R$ ${Number(p.debt).toFixed(2)}\n`;
+      totalDívida += Number(p.debt);
+    });
+    texto += `\n*Total a receber:* R$ ${totalDívida.toFixed(2)}\n`;
+    
+    if (currentPelada.paymentMethod) {
+       texto += `----------------------\n*Pagamento:*\n${currentPelada.paymentMethod}\n`;
+    }
+    texto += `_Após o pagamento, mandem o comprovante para darmos baixa no app!_`;
+
+    if (isSovereign) {
+      sendRequest('/send-custom', 'POST', { text: texto });
+    } else {
+      setCustomMsg(texto);
+    }
+  };
+
+  const gerarListaSemanalLocal = () => {
+    const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
+    const diaDataFormatada = getNextDayOfWeek(gameDayNum);
+    const diasDaSemana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+    const nomeDia = diasDaSemana[gameDayNum];
+
+    const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
+    const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
+    
+    let texto = `*${currentPelada.name} - ${diaDataFormatada} - ${currentPelada.time || ""}*\n`;
+    
+    if (currentPelada.location || currentPelada.court) {
+        let locStr = currentPelada.location || "";
+        if (currentPelada.court) locStr += locStr ? ` - Quadra ${currentPelada.court}` : `Quadra ${currentPelada.court}`;
+        if (locStr) texto += `*${locStr}*\n\n`;
+        else texto += `\n`;
+    } else {
+        texto += `\n`;
+    }
+
+    texto += `Valores:\nMensalidade: R$ ${currentPelada.monthlyFee || 0},00\n`;
+    const plans = getAvulsoPlans(currentPelada);
+    if (plans && plans.length > 0) {
+       plans.forEach(plan => { 
+           if (plan.name !== "Avulso" || plan.fee > 0) { 
+               texto += `${plan.name}: R$ ${plan.fee},00\n`; 
+           } 
+       });
+    }
+
+    texto += `\n*- Pagar até a segunda pelada do mês.*\n\n`;
+
+    if (currentPelada.paymentMethod) { texto += `Pix: ${currentPelada.paymentMethod}\n\n`; } 
+    else { texto += `Pix: XXX.XXX.XXX.-XX\n\n`; }
+
+    const max = currentPelada.maxPlayers ? Number(currentPelada.maxPlayers) : 18; 
+
+    if (isVolley) {
+        for (let i = 0; i < max; i++) {
+            if (mensalistas[i]) { texto += `${i + 1}. *${mensalistas[i].name}*\n`; } 
+            else { texto += `${i + 1}. \n`; }
+        }
+    } else {
+        texto += `Goleiros \n`;
+        const goleirosFiltrados = mensalistas.filter(p => p.isSpecial);
+        const numGoleiros = 3;
+        for (let i = 0; i < numGoleiros; i++) {
+            if (goleirosFiltrados[i]) { texto += `${i + 1}- *${goleirosFiltrados[i].name}*\n`; } 
+            else { texto += `${i + 1}- \n`; }
+        }
+        
+        texto += `\nLinha\n\n`;
+        const linha = mensalistas.filter(p => !p.isSpecial);
+        const numLinha = max - numGoleiros > 0 ? max - numGoleiros : 15;
+        let countLinha = 1;
+        
+        for (let i = 0; i < linha.length; i++) {
+             texto += `${countLinha}- *${linha[i].name}*\n`;
+             countLinha++;
+        }
+        for (let i = countLinha; i <= numLinha; i++) {
+             texto += `${i}- \n`;
+        }
+    }
+
+    texto += `\nEspera \n1- \n2- \n3- \n4- \n5- \n`;
+    setCustomMsg(texto);
+  };
+
+  const gerarListaRenovacaoLocal = () => {
+    const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    
+    const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
+    const hoje = new Date();
+    let diasAteJogo = gameDayNum - hoje.getDay();
+    if (diasAteJogo <= 0) diasAteJogo += 7;
+    const proximoJogo = new Date(hoje);
+    proximoJogo.setDate(hoje.getDate() + diasAteJogo);
+    
+    const nomeMes = meses[proximoJogo.getMonth()];
+    
+    const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
+    const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
+
+    let texto = `\`\`\`Quem vai continuar/virar mensalista de ${nomeMes}?\`\`\`\n\n`;
+    
+    const max = currentPelada.maxPlayers ? Number(currentPelada.maxPlayers) : 18; 
+
+    if (isVolley) {
+        for (let i = 0; i < max; i++) {
+            if (mensalistas[i]) {
+                texto += `${i + 1}. *${mensalistas[i].name}*\n`;
+            } else {
+                texto += `${i + 1}. \n`;
+            }
+        }
+    } else {
+        const linha = mensalistas.filter(p => !p.isSpecial);
+        const numLinha = max > 3 ? max - 3 : 15;
+        
+        for (let i = 0; i < numLinha; i++) {
+             if (linha[i]) { texto += `${i + 1}- *${linha[i].name}*\n`; } 
+             else { texto += `${i + 1}- \n`; }
+        }
+    }
+
+    texto += `\n------------------------\nLista de espera pra mensalista \n1. \n2. \n3. \n \nQuem for continuar dá um 👍🏻, quem quiser virar coloca o nome e quem for sair tira o nome.`;
+    setCustomMsg(texto);
+  };
+
+  const copiarTexto = () => {
+    navigator.clipboard.writeText(customMsg);
+    showAlert("Texto copiado para a área de transferência!");
+  };
+
+  const abrirWhatsApp = () => {
+    window.open(`https://wa.me/?text=${encodeURIComponent(customMsg)}`, '_blank');
+  };
+
+  return (
+    <div className="space-y-4 mt-2 animate-in fade-in duration-500">
+      <div className="flex justify-between items-center px-1">
+        <h2 className={`text-base font-black italic uppercase ${theme.textMain}`}>
+          {isSovereign ? "Central do Bot 🤖" : "Gerador de Listas 📋"}
+        </h2>
+      </div>
+
+      <div className={`border p-2.5 rounded-xl flex items-center gap-2 shadow-inner ${isSovereign ? "bg-indigo-50 border-indigo-100" : "bg-slate-50 border-slate-200"}`}>
+         <MessageCircle size={18} className={`shrink-0 ${isSovereign ? "text-indigo-500" : "text-slate-400"}`}/>
+         <p className={`text-[8.5px] font-black uppercase tracking-tight leading-tight ${isSovereign ? "text-indigo-800" : "text-slate-600"}`}>
+           {isSovereign 
+              ? "Você é o Administrador Soberano. Estes botões controlam o Bot no servidor." 
+              : "Gere os textos das listas com as suas configurações e copie para enviar no grupo."}
+         </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button onClick={isSovereign ? () => sendRequest('/send-lista') : gerarListaSemanalLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-emerald-400 transition-all active:scale-95 disabled:opacity-50 text-left">
+          <div className="w-8 h-8 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center mb-2"><Calendar size={16}/></div>
+          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">{isSovereign ? "Disparar" : "Gerar"} Semanal</h3>
+        </button>
+
+        <button onClick={isSovereign ? () => sendRequest('/send-renovacao') : gerarListaRenovacaoLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-blue-400 transition-all active:scale-95 disabled:opacity-50 text-left">
+          <div className="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-2"><Users size={16}/></div>
+          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">{isSovereign ? "Disparar" : "Gerar"} Renovação</h3>
+        </button>
+
+        <button onClick={handleSendDebtList} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-orange-400 transition-all active:scale-95 disabled:opacity-50 text-left col-span-2 flex items-center gap-3">
+          <div className="w-8 h-8 bg-orange-100 text-orange-600 rounded-lg flex items-center justify-center shrink-0"><DollarSign size={16}/></div>
+          <div>
+            <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">{isSovereign ? "Cobrar" : "Listar"} Inadimplentes</h3>
+          </div>
+        </button>
+      </div>
+
+      <section className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mt-2">
+         <h3 className={`font-black text-[11px] uppercase italic mb-2 ${theme.textMain}`}>
+            {isSovereign ? "Mensagem Livre" : "Texto Gerado"}
+         </h3>
+         
+         <textarea 
+            value={customMsg} 
+            onChange={e => setCustomMsg(e.target.value)} 
+            placeholder={isSovereign ? "Aviso importante no grupo..." : "Os textos gerados aparecerão aqui..."}
+            className="w-full h-36 p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none font-medium text-slate-700 resize-none focus:border-indigo-400 transition-colors shadow-inner mb-3 text-[10px]"
+         />
+         
+         {isSovereign ? (
+           <button onClick={() => { if(customMsg) sendRequest('/send-custom', 'POST', {text: customMsg}); setCustomMsg(""); }} disabled={isSending || !customMsg} className={`w-full py-3 text-white rounded-xl font-black uppercase italic text-[10px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 ${theme.bgMain}`}>
+              {isSending ? <Loader2 size={14} className="animate-spin"/> : <Send size={14}/>} Disparar WhatsApp (Bot)
+           </button>
+         ) : (
+           <div className="flex gap-2">
+              <button onClick={copiarTexto} disabled={!customMsg} className={`flex-1 py-3 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 ${theme.bgSec}`}>
+                 <Copy size={14}/> Copiar Texto
+              </button>
+              <button onClick={abrirWhatsApp} disabled={!customMsg} className={`flex-1 py-3 bg-emerald-500 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 hover:bg-emerald-600`}>
+                 <Send size={14}/> Enviar WhatsApp
+              </button>
+           </div>
+         )}
+      </section>
+    </div>
+  );
+};
+
+const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
+  const [activeTab, setActiveTab] = useState("jogadores");
+  const [isSportSettingsOpen, setIsSportSettingsOpen] = useState(false);
+  const {
+    user,
+    showRatings,
+    setShowRatings,
+    showConfirm,
+    showAlert,
+    db,
+    appId,
+    theme,
+    deleteGroup,
+  } = useContext(AppContext);
+
+  const isOwner = currentPelada?.ownerId === user?.uid;
+  const isAdmin = isOwner || (currentPelada?.admins || []).includes(user?.uid);
+  const currentSport = String(currentPelada?.sport || "futebol");
+
+  useEffect(() => {
+    if (isOwner && !currentPelada.adminCode) {
+      setDoc(
+        doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "peladas",
+          currentPelada.id.toString()
+        ),
+        {
+          adminCode: Math.random().toString(36).substring(2, 8).toUpperCase(),
+          admins: [currentPelada.ownerId],
+        },
+        { merge: true }
+      );
+    }
+  }, [isOwner, currentPelada, db, appId]);
+
+  useEffect(() => {
+    if ((activeTab === "financeiro" || activeTab === "comunicacao") && !isAdmin) setActiveTab("jogadores");
+  }, [isAdmin, activeTab]);
+
+  const copyCode = (code) => {
+    if (code) {
+      navigator.clipboard.writeText(code);
+      showAlert("Código copiado!");
+    }
+  };
+
+  const navTabs = [
+    { id: "jogadores", icon: Users },
+    { id: "times", icon: Shuffle },
+    { id: "financeiro", icon: DollarSign, reqAdmin: true },
+    { id: "ranking", icon: Trophy },
+    { id: "historico", icon: HistoryIcon },
+    { id: "comunicacao", icon: MessageCircle, reqAdmin: true }
+  ].filter((tab) => !tab.reqAdmin || isAdmin);
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-20 font-sans">
+      <header
+        className={`text-white p-4 sticky top-0 z-20 shadow-md ${theme.bgMain} transition-all duration-500`}
+      >
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <button
+            onClick={() => setView("pelada-list")}
+            className="p-2 bg-white/10 rounded-lg active:scale-90 transition-all hover:bg-white/20"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div className="text-center">
+            <div className="flex items-center gap-2 justify-center">
+              <h1 className="text-sm font-black italic uppercase tracking-tighter">
+                {String(currentPelada?.name || "Grupo")}
+              </h1>
+              {isAdmin && (
+                <button
+                  onClick={() => setIsSportSettingsOpen(true)}
+                  className="p-1.5 bg-white/10 rounded-md hover:bg-white/20 transition-all active:scale-95"
+                >
+                  <Settings size={14} />
+                </button>
+              )}
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded text-[7px] font-black uppercase mt-0.5 tracking-widest italic inline-block ${theme.badge}`}
+            >
+              {currentSport}
+            </span>
+          </div>
+          <div className="w-8"></div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto p-2 sm:p-4 animate-in fade-in duration-500">
+        {activeTab === "jogadores" && (
+          <PlayersTab
+            currentPelada={currentPelada}
+            peladaPlayers={peladaPlayers}
+          />
+        )}
+        {activeTab === "times" && (
+          <TeamsTab
+            currentPelada={currentPelada}
+            peladaPlayers={peladaPlayers}
+            setActiveTab={setActiveTab}
+          />
+        )}
+        {activeTab === "financeiro" && isAdmin && (
+          <FinanceTab
+            currentPelada={currentPelada}
+            peladaPlayers={peladaPlayers}
+          />
+        )}
+        {activeTab === "comunicacao" && isAdmin && (
+          <CommunicationTab
+            currentPelada={currentPelada}
+            peladaPlayers={peladaPlayers}
+          />
+        )}
+        {(activeTab === "ranking" || activeTab === "historico") && (
+          <RankingAndHistoryTabs
+            currentPelada={currentPelada}
+            peladaPlayers={peladaPlayers}
+            activeTab={activeTab}
+          />
+        )}
+      </main>
+
+      {isSportSettingsOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-3 animate-in zoom-in duration-200">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-black italic uppercase tracking-widest text-slate-800 text-sm">
+                Definições
+              </h3>
+              <button
+                onClick={() => setIsSportSettingsOpen(false)}
+                className="p-1.5 bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="bg-slate-50 p-4 rounded-2xl text-center mb-4 shadow-inner border border-slate-100">
+              <p className="text-[9px] font-black uppercase mb-1.5 text-slate-400 tracking-widest">
+                Código Público (S/ Finanças)
+              </p>
+              <div className="bg-white p-3 rounded-xl flex justify-between items-center shadow-sm">
+                <span
+                  className={`font-black text-lg tracking-[0.2em] ${theme.textMain}`}
+                >
+                  {String(currentPelada?.inviteCode || "")}
+                </span>
+                <button
+                  onClick={() => copyCode(currentPelada?.inviteCode)}
+                  className={`p-2 rounded-lg transition-colors ${theme.bgLight} ${theme.textSec} hover:bg-slate-100 active:scale-90`}
+                >
+                  <Copy size={16} />
+                </button>
+              </div>
+
+              {isAdmin && (
+                <>
+                  <p className="text-[9px] font-black uppercase mb-1.5 text-slate-400 tracking-widest mt-3 flex items-center justify-center gap-1">
+                    <Lock size={10} /> Código Admin (Total)
+                  </p>
+                  <div className="bg-indigo-50 p-3 rounded-xl flex justify-between items-center shadow-sm border border-indigo-100">
+                    <span
+                      className={`font-black text-lg tracking-[0.2em] text-indigo-700`}
+                    >
+                      {String(currentPelada?.adminCode || "GERANDO...")}
+                    </span>
+                    <button
+                      onClick={() => copyCode(currentPelada?.adminCode)}
+                      className={`p-2 rounded-lg transition-colors bg-white text-indigo-600 hover:bg-slate-100 active:scale-90`}
+                    >
+                      <Copy size={16} />
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl mb-3 shadow-sm border border-slate-100">
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-600">
+                Ver Estrelas
+              </span>
+              <button
+                onClick={() => setShowRatings(!showRatings)}
+                className={`w-10 h-6 rounded-full relative transition-all shadow-inner ${
+                  showRatings ? theme.bgSec : "bg-slate-300"
+                }`}
+              >
+                <div
+                  className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-sm ${
+                    showRatings ? "left-5" : "left-1"
+                  }`}
+                ></div>
+              </button>
+            </div>
+
+            <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+              <p className="text-[9px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest italic">
+                Formato do Grupo
+              </p>
+              <div className="flex gap-1.5 p-1 bg-slate-200 rounded-lg shadow-inner">
+                {[
+                  { id: "balanced", label: "⚖️ Sorteio" },
+                  { id: "random", label: "🎲 Aleatório" },
+                ].map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={async () => {
+                      await setDoc(
+                        doc(
+                          db,
+                          "artifacts",
+                          appId,
+                          "public",
+                          "data",
+                          "peladas",
+                          currentPelada.id.toString()
+                        ),
+                        { drawMode: s.id },
+                        { merge: true }
+                      );
+                    }}
+                    className={`flex-1 py-2 rounded-md font-black text-[9px] uppercase transition-all ${
+                      (currentPelada.drawMode || "balanced") === s.id
+                        ? "bg-white shadow-sm text-indigo-700 scale-[1.02]"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {isAdmin && (
+              <>
+                <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
+                    <Calendar size={10} /> Dia da Pelada (Gerador)
+                  </label>
+                  <select
+                    value={currentPelada?.gameDay !== undefined ? currentPelada.gameDay : 3}
+                    onChange={async (e) => {
+                      await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { gameDay: Number(e.target.value) }, { merge: true });
+                      showAlert("Dia do jogo atualizado!");
+                    }}
+                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px] uppercase cursor-pointer"
+                  >
+                    <option value={0}>Domingo</option>
+                    <option value={1}>Segunda-feira</option>
+                    <option value={2}>Terça-feira</option>
+                    <option value={3}>Quarta-feira</option>
+                    <option value={4}>Quinta-feira</option>
+                    <option value={5}>Sexta-feira</option>
+                    <option value={6}>Sábado</option>
+                  </select>
+
+                  <div className="grid grid-cols-2 gap-2 mt-3">
+                     <div>
+                       <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
+                         <Users size={10} /> Vagas
+                       </label>
+                       <input
+                         type="number"
+                         placeholder="18"
+                         className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
+                         defaultValue={currentPelada?.maxPlayers || 18}
+                         onBlur={async (e) => {
+                           const val = Number(e.target.value);
+                           if(val !== (currentPelada?.maxPlayers || 18)) {
+                             await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { maxPlayers: val }, { merge: true });
+                             showAlert("Total de vagas atualizado!");
+                           }
+                         }}
+                       />
+                     </div>
+                     <div>
+                       <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
+                         <Calendar size={10} /> Horário
+                       </label>
+                       <input
+                         type="text"
+                         placeholder="Ex: 20h às 22h"
+                         className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
+                         defaultValue={currentPelada?.time || ""}
+                         onBlur={async (e) => {
+                           if(e.target.value !== (currentPelada?.time || "")) {
+                             await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { time: e.target.value }, { merge: true });
+                             showAlert("Horário atualizado!");
+                           }
+                         }}
+                       />
+                     </div>
+                  </div>
+
+                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
+                    Endereço / Local
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Arena XP - Rua 10"
+                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px] mb-3"
+                    defaultValue={currentPelada?.location || ""}
+                    onBlur={async (e) => {
+                      if(e.target.value !== (currentPelada?.location || "")) {
+                        await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { location: e.target.value }, { merge: true });
+                        showAlert("Local atualizado!");
+                      }
+                    }}
+                  />
+
+                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
+                    Número da Quadra / Campo
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Quadra 7"
+                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px] mb-3"
+                    defaultValue={currentPelada?.court || ""}
+                    onBlur={async (e) => {
+                      if(e.target.value !== (currentPelada?.court || "")) {
+                        await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { court: e.target.value }, { merge: true });
+                        showAlert("Quadra atualizada!");
+                      }
+                    }}
+                  />
+
+                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
+                    <DollarSign size={10} /> Chave PIX / Pagamento
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: PIX 123 (Nome)"
+                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
+                    defaultValue={currentPelada?.paymentMethod || ""}
+                    onBlur={async (e) => {
+                      if(e.target.value !== currentPelada?.paymentMethod) {
+                        await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { paymentMethod: e.target.value }, { merge: true });
+                        showAlert("Método de pagamento atualizado com sucesso!");
+                      }
+                    }}
+                  />
+                  <p className="text-[7.5px] text-slate-400 uppercase mt-1.5 font-bold">Aparecerá automaticamente nas listas.</p>
+                </div>
+
+                <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <p className="text-[9px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest italic">
+                    Modo Desportivo
+                  </p>
+                  <div className="flex gap-1.5 p-1 bg-slate-200 rounded-lg shadow-inner">
+                    {["futebol", "volei"].map((s) => (
+                      <button
+                        key={s}
+                        onClick={async () => {
+                          await setDoc(
+                            doc(
+                              db,
+                              "artifacts",
+                              appId,
+                              "public",
+                              "data",
+                              "peladas",
+                              currentPelada.id.toString()
+                            ),
+                            { sport: s },
+                            { merge: true }
+                          );
+                          showAlert(`Modo ${s.toUpperCase()} Ativado!`);
+                        }}
+                        className={`flex-1 py-2 rounded-md font-black text-[9px] uppercase transition-all ${
+                          currentSport === s
+                            ? "bg-white shadow-sm text-indigo-600 scale-[1.02]"
+                            : "text-slate-500"
+                        }`}
+                      >
+                        {s === "futebol" ? "⚽ Fut" : "🏐 Vôlei"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mb-3 border-t border-slate-100 pt-3">
+                  <p className="text-[9px] font-black text-slate-400 uppercase mb-2 px-1 tracking-widest italic flex items-center gap-1">
+                    <Lock size={10} /> Segurança e Acessos
+                  </p>
+                  <div className="space-y-1.5">
+                    <button
+                      onClick={() =>
+                        showConfirm(
+                          "Gerar novos códigos? Os antigos deixarão de funcionar para novos acessos.",
+                          async () => {
+                            await setDoc(
+                              doc(
+                                db,
+                                "artifacts",
+                                appId,
+                                "public",
+                                "data",
+                                "peladas",
+                                currentPelada.id.toString()
+                              ),
+                              {
+                                inviteCode: Math.random()
+                                  .toString(36)
+                                  .substring(2, 8)
+                                  .toUpperCase(),
+                                adminCode: Math.random()
+                                  .toString(36)
+                                  .substring(2, 8)
+                                  .toUpperCase(),
+                              },
+                              { merge: true }
+                            );
+                            showAlert("Novos códigos gerados com sucesso!");
+                          }
+                        )
+                      }
+                      className="w-full py-2.5 bg-slate-100 text-slate-600 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-slate-200"
+                    >
+                      🔄 Gerar Novos Códigos
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        showConfirm(
+                          "⚠️ ZERAR CAIXA E DÍVIDAS: Isso vai apagar TODO o extrato, despesas, saldo atual e vai ZERAR as dívidas de todos os jogadores. Confirmar?",
+                          async () => {
+                            const prs = peladaPlayers.map((p) =>
+                              setDoc(
+                                doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
+                                { debt: 0, debtDetails: [], paid: true },
+                                { merge: true }
+                              )
+                            );
+                            prs.push(
+                              setDoc(
+                                doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
+                                { expenses: [], paymentLog: [], currentCash: 0 },
+                                { merge: true }
+                              )
+                            );
+                            await Promise.all(prs);
+                            showAlert("Histórico financeiro e dívidas zerados com sucesso!");
+                          }
+                        )
+                      }
+                      className="w-full py-2.5 bg-orange-100 text-orange-700 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-orange-200 border border-orange-200"
+                    >
+                      🔄 Zerar Financeiro (Caixa e Dívidas)
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        showConfirm(
+                          "⚠️ APAGAR HISTÓRICO: Isso vai apagar todas as sessões passadas e zerar as vitórias/partidas de todos os jogadores (Ranking). O financeiro NÃO será afetado. Confirmar?",
+                          async () => {
+                            const prs = peladaPlayers.map((p) =>
+                              setDoc(
+                                doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
+                                { wins: 0, matches: 0 },
+                                { merge: true }
+                              )
+                            );
+                            prs.push(
+                              setDoc(
+                                doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
+                                { history: [] },
+                                { merge: true }
+                              )
+                            );
+                            await Promise.all(prs);
+                            showAlert("Histórico de partidas e ranking zerados com sucesso!");
+                          }
+                        )
+                      }
+                      className="w-full py-2.5 bg-red-50 text-red-600 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-100 border border-red-200"
+                    >
+                      🗑️ Apagar Histórico de Partidas
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        showConfirm(
+                          "Isso vai expulsar TODOS os usuários do aplicativo (exceto você). Eles precisarão do novo código para voltar. Confirmar?",
+                          async () => {
+                            await setDoc(
+                              doc(
+                                db,
+                                "artifacts",
+                                appId,
+                                "public",
+                                "data",
+                                "peladas",
+                                currentPelada.id.toString()
+                              ),
+                              {
+                                members: [currentPelada.ownerId],
+                                admins: [currentPelada.ownerId],
+                              },
+                              { merge: true }
+                            );
+                            showAlert("Todos os acessos foram revogados.");
+                          }
+                        )
+                      }
+                      className="w-full py-2.5 bg-red-100 text-red-700 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-200"
+                    >
+                      🚫 Revogar Acesso de Todos
+                    </button>
+
+                    <button
+                      onClick={() => deleteGroup(currentPelada.id)}
+                      className="w-full py-2.5 bg-red-600 text-white rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-700 mt-2"
+                    >
+                      🗑️ Excluir Grupo
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <button
+              onClick={() => setIsSportSettingsOpen(false)}
+              className={`w-full py-3 mt-3 rounded-xl text-white font-black uppercase text-[10px] shadow-md active:scale-95 transition-transform ${theme.bgMain}`}
+            >
+              Fechar Menu
+            </button>
+          </div>
+        </div>
+      )}
+
+      <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md border border-slate-200 p-1.5 flex justify-around items-center shadow-lg z-[20] rounded-full w-[94%] max-w-sm">
+        {navTabs.map((tab) => {
+          const IconComponent = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`p-2.5 rounded-full transition-all duration-300 ${
+                activeTab === tab.id
+                  ? `${theme.bgMain} text-white shadow-md scale-110 -translate-y-0.5`
+                  : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              <IconComponent size={18} />
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 };
