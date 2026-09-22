@@ -236,6 +236,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [hideMonthWarning, setHideMonthWarning] = useState(false);
   const [manualDebt, setManualDebt] = useState({ desc: "", amount: "" });
+  const [showManualDebt, setShowManualDebt] = useState(false);
 
   const isRandomMode = currentPelada?.drawMode === "random";
   const avulsoPlans = useMemo(
@@ -316,6 +317,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
     );
     setIsPlayerFormOpen(false);
     setEditingPlayerId(null);
+    setShowManualDebt(false);
     setNewPlayer({
       name: "",
       gender: "M",
@@ -417,6 +419,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                   isSpecial: false,
                   admStatus: "comum",
                 });
+                setShowManualDebt(false);
                 setIsPlayerFormOpen(true);
               }}
               className={`text-white p-2 px-3 rounded-lg font-black uppercase text-[10px] shadow-sm active:scale-95 transition-all flex items-center gap-1 ${theme.bgMain}`}
@@ -566,6 +569,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                       onClick={() => {
                         setEditingPlayerId(player.id);
                         setNewPlayer({ ...player });
+                        setShowManualDebt(false);
                         setIsPlayerFormOpen(true);
                       }}
                       className="p-2 bg-slate-100 text-slate-400 rounded-lg hover:bg-slate-200 active:scale-95 transition-transform"
@@ -755,31 +759,71 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
               )}
 
               {editingPlayerId && (
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 mt-2 shadow-inner">
-                  <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 flex items-center justify-center gap-1">
-                    <DollarSign size={12} className="text-orange-500"/> Lançar Cobrança Direta
-                  </p>
-                  <div className="flex gap-1.5">
-                    <input type="text" placeholder="Ex: Mensalidade" value={manualDebt.desc} onChange={e => setManualDebt({...manualDebt, desc: e.target.value})} className="flex-[2] p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors shadow-sm" />
-                    <input type="number" placeholder="R$" value={manualDebt.amount} onChange={e => setManualDebt({...manualDebt, amount: e.target.value})} className="flex-1 w-16 p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors shadow-sm" />
-                    <button onClick={async (e) => {
-                        e.preventDefault();
-                        const amt = Number(manualDebt.amount);
-                        if (!amt || !manualDebt.desc.trim()) return;
-                        const pUpd = peladaPlayers.find(p => p.id === editingPlayerId);
-                        if (!pUpd) return;
-                        const nDebt = (Number(pUpd.debt) || 0) + amt;
-                        const nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
-                        nDebtDetails.push(`${manualDebt.desc} (R$ ${amt.toFixed(2)}): ${new Date().toLocaleDateString("pt-BR")}`);
-                        const newLog = { id: Date.now(), playerName: String(pUpd.name), amount: amt, mode: "add", date: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), details: `Nova Cobrança: ${manualDebt.desc}` };
-                        await Promise.all([
-                          setDoc(doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()), { ...pUpd, debt: nDebt, debtDetails: nDebtDetails, paid: nDebt === 0 }, { merge: true }),
-                          setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { paymentLog: [newLog, ...(currentPelada.paymentLog || [])] }, { merge: true })
-                        ]);
-                        showAlert(`Cobrança de R$ ${amt.toFixed(2)} lançada para ${pUpd.name}!`);
-                        setManualDebt({ desc: "", amount: "" });
-                    }} className="px-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors shadow-sm font-black text-sm">+</button>
-                  </div>
+                <div className="bg-slate-50 p-2 rounded-xl border border-slate-100 mt-3 shadow-inner transition-all">
+                  {!showManualDebt ? (
+                    <button
+                      onClick={(e) => { e.preventDefault(); setShowManualDebt(true); }}
+                      className="w-full flex items-center justify-center gap-2 text-[10px] font-black text-slate-500 uppercase tracking-widest py-1 hover:text-orange-500 transition-colors"
+                    >
+                      <span className="bg-orange-100 p-1.5 rounded-full text-orange-500 shadow-sm">
+                        <DollarSign size={14} />
+                      </span>
+                      Adicionar Cobrança Extra
+                    </button>
+                  ) : (
+                    <div className="animate-in fade-in zoom-in-95 duration-200 p-1">
+                      <div className="flex justify-between items-center mb-3">
+                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1">
+                          <DollarSign size={12} className="text-orange-500"/> Nova Cobrança
+                        </p>
+                        <button 
+                          onClick={(e) => { e.preventDefault(); setShowManualDebt(false); setManualDebt({desc: "", amount: ""}); }} 
+                          className="text-slate-400 hover:text-red-500 bg-white p-1 rounded shadow-sm"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <input 
+                          type="text" 
+                          placeholder="Ex: Camiseta" 
+                          value={manualDebt.desc} 
+                          onChange={e => setManualDebt({...manualDebt, desc: e.target.value})} 
+                          className="flex-[2] p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors shadow-sm" 
+                        />
+                        <input 
+                          type="number" 
+                          placeholder="R$" 
+                          value={manualDebt.amount} 
+                          onChange={e => setManualDebt({...manualDebt, amount: e.target.value})} 
+                          className="flex-1 w-16 p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors shadow-sm" 
+                        />
+                        <button onClick={async (e) => {
+                          e.preventDefault();
+                          const amt = Number(manualDebt.amount);
+                          if (!amt || !manualDebt.desc.trim()) return;
+                          const pUpd = peladaPlayers.find(p => p.id === editingPlayerId);
+                          if (!pUpd) return;
+                          
+                          const nDebt = (Number(pUpd.debt) || 0) + amt;
+                          const nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
+                          nDebtDetails.push(`${manualDebt.desc} (R$ ${amt.toFixed(2)}): ${new Date().toLocaleDateString("pt-BR")}`);
+                          const newLog = { id: Date.now(), playerName: String(pUpd.name), amount: amt, mode: "add", date: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), details: `Nova Cobrança: ${manualDebt.desc}` };
+                          
+                          await Promise.all([
+                            setDoc(doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()), { ...pUpd, debt: nDebt, debtDetails: nDebtDetails, paid: nDebt === 0 }, { merge: true }),
+                            setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { paymentLog: [newLog, ...(currentPelada.paymentLog || [])] }, { merge: true })
+                          ]);
+                          
+                          showAlert(`Cobrança de R$ ${amt.toFixed(2)} lançada para ${pUpd.name}!`);
+                          setManualDebt({ desc: "", amount: "" });
+                          setShowManualDebt(false);
+                        }} className="px-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors shadow-sm font-black text-sm">
+                          <Plus size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
