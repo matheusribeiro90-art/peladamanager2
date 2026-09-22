@@ -6,66 +6,20 @@ import React, {
   useContext,
 } from "react";
 import {
-  Users,
-  Trophy,
-  DollarSign,
-  Plus,
-  Trash2,
-  Star,
-  CheckCircle2,
-  XCircle,
-  Shuffle,
-  ArrowLeft,
-  Calendar,
-  ChevronRight,
-  Settings,
-  Pencil,
-  X,
-  Crown,
-  Play,
-  CheckSquare,
-  Square,
-  Award,
-  Filter,
-  Circle,
-  AlertTriangle,
-  Loader2,
-  Share2,
-  Copy,
-  LogIn,
-  RotateCcw,
-  Repeat,
-  Zap,
-  History as HistoryIcon,
-  Lock,
-  Printer,
-  BookOpen,
-  Camera,
-  Search,
-  Eye,
-  EyeOff,
-  MessageCircle,
-  Send,
-  Volleyball,
+  Users, Trophy, DollarSign, Plus, Trash2, Star, CheckCircle2, XCircle,
+  Shuffle, ArrowLeft, Calendar, ChevronRight, Settings, Pencil, X, Crown,
+  Play, CheckSquare, Square, Award, Filter, Circle, AlertTriangle, Loader2,
+  Share2, Copy, LogIn, RotateCcw, Repeat, Zap, History as HistoryIcon, Lock,
+  Printer, BookOpen, Camera, Search, Eye, EyeOff, MessageCircle, Send, Volleyball
 } from "lucide-react";
 
 import { initializeApp } from "firebase/app";
 import {
-  getAuth,
-  signInWithCustomToken,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut,
-  sendPasswordResetEmail,
+  getAuth, signInWithCustomToken, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail
 } from "firebase/auth";
 import {
-  getFirestore,
-  collection,
-  onSnapshot,
-  doc,
-  setDoc,
-  deleteDoc,
+  getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc
 } from "firebase/firestore";
 
 // --- ESCUDO CONTRA TELAS BRANCAS (ERROR BOUNDARY) ---
@@ -281,6 +235,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
   const [sortBy, setSortBy] = useState("name");
   const [searchTerm, setSearchTerm] = useState("");
   const [hideMonthWarning, setHideMonthWarning] = useState(false);
+  const [manualDebt, setManualDebt] = useState({ desc: "", amount: "" });
 
   const isRandomMode = currentPelada?.drawMode === "random";
   const avulsoPlans = useMemo(
@@ -408,7 +363,6 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-500 mt-4">
-
       {isAdmin && needsMonthFlip && !hideMonthWarning && (
         <div className="bg-orange-500 p-4 rounded-[2rem] mb-6 shadow-lg animate-pulse border-2 border-orange-400">
           <h3 className="font-black text-white uppercase text-sm mb-2 flex items-center gap-2">
@@ -799,6 +753,36 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
                   </div>
                 </div>
               )}
+
+              {editingPlayerId && (
+                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 mt-2 shadow-inner">
+                  <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 flex items-center justify-center gap-1">
+                    <DollarSign size={12} className="text-orange-500"/> Lançar Cobrança Direta
+                  </p>
+                  <div className="flex gap-1.5">
+                    <input type="text" placeholder="Ex: Mensalidade" value={manualDebt.desc} onChange={e => setManualDebt({...manualDebt, desc: e.target.value})} className="flex-[2] p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors shadow-sm" />
+                    <input type="number" placeholder="R$" value={manualDebt.amount} onChange={e => setManualDebt({...manualDebt, amount: e.target.value})} className="flex-1 w-16 p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors shadow-sm" />
+                    <button onClick={async (e) => {
+                        e.preventDefault();
+                        const amt = Number(manualDebt.amount);
+                        if (!amt || !manualDebt.desc.trim()) return;
+                        const pUpd = peladaPlayers.find(p => p.id === editingPlayerId);
+                        if (!pUpd) return;
+                        const nDebt = (Number(pUpd.debt) || 0) + amt;
+                        const nDebtDetails = pUpd.debtDetails ? [...pUpd.debtDetails] : [];
+                        nDebtDetails.push(`${manualDebt.desc} (R$ ${amt.toFixed(2)}): ${new Date().toLocaleDateString("pt-BR")}`);
+                        const newLog = { id: Date.now(), playerName: String(pUpd.name), amount: amt, mode: "add", date: new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), details: `Nova Cobrança: ${manualDebt.desc}` };
+                        await Promise.all([
+                          setDoc(doc(db, "artifacts", appId, "public", "data", "players", pUpd.id.toString()), { ...pUpd, debt: nDebt, debtDetails: nDebtDetails, paid: nDebt === 0 }, { merge: true }),
+                          setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { paymentLog: [newLog, ...(currentPelada.paymentLog || [])] }, { merge: true })
+                        ]);
+                        showAlert(`Cobrança de R$ ${amt.toFixed(2)} lançada para ${pUpd.name}!`);
+                        setManualDebt({ desc: "", amount: "" });
+                    }} className="px-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors shadow-sm font-black text-sm">+</button>
+                  </div>
+                </div>
+              )}
+
             </div>
             <button
               onClick={savePlayer}
@@ -2689,14 +2673,8 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         <div className="divide-y divide-slate-100">
           {activeFinTab === "caixa" &&
             peladaPlayers
-              .sort((a, b) => {
-                const debtA = Number(a.debt) || 0;
-                const debtB = Number(b.debt) || 0;
-                // Coloca quem deve no topo
-                if (debtB !== debtA) return debtB - debtA;
-                // O resto fica em ordem alfabética
-                return String(a.name || "").localeCompare(String(b.name || ""));
-              })
+              .filter((p) => Number(p.debt || 0) > 0 || p.hasPlayedThisMonth)
+              .sort((a, b) => (Number(b.debt) || 0) - (Number(a.debt) || 0))
               .map((player) => {
                 let typeDisplay =
                   player.type === "mensalista" ? "Mensalista" : player.type;
