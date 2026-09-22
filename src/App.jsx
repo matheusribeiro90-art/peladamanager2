@@ -2689,8 +2689,14 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         <div className="divide-y divide-slate-100">
           {activeFinTab === "caixa" &&
             peladaPlayers
-              .filter((p) => Number(p.debt || 0) > 0 || p.hasPlayedThisMonth)
-              .sort((a, b) => (Number(b.debt) || 0) - (Number(a.debt) || 0))
+              .sort((a, b) => {
+                const debtA = Number(a.debt) || 0;
+                const debtB = Number(b.debt) || 0;
+                // Coloca quem deve no topo
+                if (debtB !== debtA) return debtB - debtA;
+                // O resto fica em ordem alfabética
+                return String(a.name || "").localeCompare(String(b.name || ""));
+              })
               .map((player) => {
                 let typeDisplay =
                   player.type === "mensalista" ? "Mensalista" : player.type;
