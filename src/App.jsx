@@ -3738,7 +3738,10 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
 
     texto += `\nEspera \n1- \n2- \n3- \n4- \n5- \n`;
 
-    // VERIFICADOR DE EVENTO EXTRA / CHURRASCO NO GERADOR DE TEXTO
+    if (currentPelada.dropoutPenaltyActive && currentPelada.dropoutPenaltyHours && currentPelada.dropoutPenaltyFee) {
+        texto += `\n⚠️ *Aviso:* Desistências com menos de ${currentPelada.dropoutPenaltyHours}h do jogo pagam multa de R$ ${currentPelada.dropoutPenaltyFee},00.\n`;
+    }
+
     if (currentPelada.event && currentPelada.event.isActive) {
       texto += `\n--------------------------------------\n`;
       texto += `🍻 *EVENTO: ${currentPelada.event.name || 'Churrasco'}*\n`;
@@ -3751,148 +3754,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   };
 
   const gerarListaRenovacaoLocal = () => {
-    const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    
-    const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
-    const hoje = new Date();
-    let diasAteJogo = gameDayNum - hoje.getDay();
-    if (diasAteJogo <= 0) diasAteJogo += 7;
-    const proximoJogo = new Date(hoje);
-    proximoJogo.setDate(hoje.getDate() + diasAteJogo);
-    
-    const nomeMes = meses[proximoJogo.getMonth()];
-    
-    const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
-    const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
-
-    let texto = `\`\`\`Quem vai continuar/virar mensalista de ${nomeMes}?\`\`\`\n\n`;
-    
-    const max = currentPelada.maxPlayers ? Number(currentPelada.maxPlayers) : 18; 
-
-    if (isVolley) {
-        for (let i = 0; i < max; i++) {
-            if (mensalistas[i]) {
-                texto += `${i + 1}. *${mensalistas[i].name}*\n`;
-            } else {
-                texto += `${i + 1}. \n`;
-            }
-        }
-    } else {
-        const linha = mensalistas.filter(p => !p.isSpecial);
-        const numLinha = max > 3 ? max - 3 : 15;
-        
-        for (let i = 0; i < numLinha; i++) {
-             if (linha[i]) { texto += `${i + 1}- *${linha[i].name}*\n`; } 
-             else { texto += `${i + 1}- \n`; }
-        }
-    }
-
-    texto += `\n------------------------\nLista de espera pra mensalista \n1. \n2. \n3. \n \nQuem for continuar dá um 👍🏻, quem quiser virar coloca o nome e quem for sair tira o nome.`;
-    setCustomMsg(texto);
-  };
-
-  const copiarTexto = () => {
-    navigator.clipboard.writeText(customMsg);
-    showAlert("Texto copiado para a área de transferência!");
-  };
-
-  const abrirWhatsApp = () => {
-    window.open(`https://wa.me/?text=${encodeURIComponent(customMsg)}`, '_blank');
-  };
-
-  return (
-    <div className="space-y-4 mt-2 animate-in fade-in duration-500 pb-10">
-      
-      {/* 1. SEÇÃO DO BOT DE WHATSAPP (AGORA COM QR CODE) */}
-      <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl shadow-sm mb-4">
-        <h3 className="font-black text-[12px] uppercase italic text-slate-800 mb-3 flex items-center gap-1.5">
-           🤖 Conexão Bot WhatsApp
-        </h3>
-
-        {botStatus === 'loading' && (
-           <p className="text-xs text-slate-500 flex items-center justify-center gap-2 py-4">
-              <Loader2 className="animate-spin text-indigo-500" size={18}/> Conectando com o servidor...
-           </p>
-        )}
-
-        {botStatus === 'disconnected' && (
-           <div className="text-center">
-              <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-3 leading-relaxed">
-                 Automatize os disparos! Vincule seu WhatsApp ao nosso servidor gerando um QR Code.
-              </p>
-              <button onClick={checkConnection} className="bg-slate-800 text-white text-[10px] font-black uppercase px-4 py-3 rounded-lg hover:bg-slate-700 w-full transition-all flex items-center justify-center gap-2">
-                 <Zap size={14} className="text-yellow-400" /> Gerar QR Code para Vincular
-              </button>
-           </div>
-        )}
-
-        {botStatus === 'qr' && qrCode && (
-           <div className="flex flex-col items-center animate-in zoom-in-95 duration-200">
-              <img src={qrCode} alt="QR Code" className="w-48 h-48 border-4 border-white rounded-2xl shadow-lg mb-3" />
-              <p className="text-[9px] font-black text-slate-500 text-center uppercase tracking-widest mb-3">
-                 1. Abra o WhatsApp {'>'} Aparelhos Conectados<br/>2. Leia o QR Code e clique abaixo
-              </p>
-              <button onClick={checkConnection} className="bg-emerald-500 text-white text-[10px] font-black uppercase px-4 py-3 rounded-lg w-full flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all">
-                 <CheckCircle2 size={14}/> Já li o QR Code
-              </button>
-           </div>
-        )}
-
-        {botStatus === 'connected' && (
-           <div className="animate-in fade-in bg-white p-3 rounded-xl border border-emerald-100 shadow-sm">
-              <p className="text-[10px] font-black text-emerald-600 flex items-center gap-1.5 mb-3">
-                 <CheckCircle2 size={14}/> Bot Conectado e Pronto!
-              </p>
-              <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Selecione o Grupo Destino (Para os disparos do Bot)</label>
-              <div className="flex gap-2">
-                 <select
-                    className="flex-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold outline-none text-slate-700"
-                    value={currentPelada.whatsappJid || ""}
-                    onChange={async (e) => {
-                       await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { whatsappJid: e.target.value }, { merge: true });
-                       showAlert("✅ Grupo de destino vinculado com sucesso!");
-                    }}
-                 >
-                    <option value="">Selecione um Grupo...</option>
-                    {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-                 </select>
-                 <button onClick={fetchGroupsList} disabled={isFetchingGroups} className="bg-slate-100 p-2.5 border border-slate-200 rounded-lg text-slate-500 hover:text-indigo-600 transition-colors">
-                    <RotateCcw size={14} className={isFetchingGroups ? "animate-spin" : ""} />
-                 </button>
-              </div>
-              <div className="flex justify-end mt-3">
-                 <button onClick={disconnectBot} className="text-[8px] text-red-500 font-black uppercase tracking-widest hover:bg-red-50 px-2 py-1 rounded transition-colors">
-                    Desconectar Sessão
-                 </button>
-              </div>
-           </div>
-        )}
-      </div>
-
-      {/* 2. SEÇÃO DO CHURRASCO / EVENTO EXTRA */}
-      <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm mb-4">
-        <div className="flex items-center justify-between mb-3">
-           <h3 className="font-black text-[12px] uppercase italic text-slate-800">🍻 Evento Extra / Churras</h3>
-           <label className="relative inline-flex items-center cursor-pointer">
-             <input type="checkbox" className="sr-only peer" checked={currentPelada.event?.isActive || false} onChange={e => handleEventChange('isActive', e.target.checked)} />
-             <div className={`w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${currentPelada.event?.isActive ? theme.bgSec : ''}`}></div>
-           </label>
-        </div>
-
-        {currentPelada.event?.isActive && (
-           <div className="grid grid-cols-2 gap-2 mt-2 animate-in slide-in-from-top-2 duration-300 border-t border-slate-100 pt-3">
-              <div className="col-span-2 md:col-span-1">
-                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Nome do Evento</label>
-                 <input type="text" placeholder="Ex: Churrasco de Natal" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.name || ""} onChange={e => handleEventChange('name', e.target.value)} />
-              </div>
-              <div className="col-span-2 md:col-span-1">
-                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Data</label>
-                 <input type="text" placeholder="Ex: 20/12" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.date || ""} onChange={e => handleEventChange('date', e.target.value)} />
-              </div>
-              <div>
-                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor Mensalista (R$)</label>
-                 <input type="number" placeholder="Ex: 30" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.feeMen || ""} onChange={e => handleEventChange('feeMen', Number(e.target.value))} />
-              </div>
+// ... existing code ...
               <div>
                  <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor Avulso (R$)</label>
                  <input type="number" placeholder="Ex: 50" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.feeAv || ""} onChange={e => handleEventChange('feeAv', Number(e.target.value))} />
@@ -3901,392 +3763,42 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         )}
       </div>
 
-      {/* 3. GERADORES DE LISTA PADRÃO */}
+      {isSovereign && (
+         <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm mb-4 animate-in fade-in">
+           <h3 className="font-black text-[12px] uppercase italic text-slate-800 mb-3 flex items-center gap-1.5">
+              ⏰ Horários de Disparo
+           </h3>
+           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-3 leading-relaxed">
+              Configure quando o Bot deve enviar as listas sozinho.
+           </p>
+           <div className="grid grid-cols-3 gap-2">
+              <div>
+                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Hora do Envio</label>
+                 <input type="time" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.botSendTime || "12:00"} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { botSendTime: e.target.value }, { merge: true })} />
+              </div>
+              <div>
+                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block" title="Dias antes do jogo">Antecedência (Semanal)</label>
+                 <select className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.botDaysWeekly !== undefined ? currentPelada.botDaysWeekly : 2} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { botDaysWeekly: Number(e.target.value) }, { merge: true })}>
+                    <option value={1}>1 Dia Antes</option>
+                    <option value={2}>2 Dias Antes</option>
+                    <option value={3}>3 Dias Antes</option>
+                 </select>
+              </div>
+              <div>
+                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block" title="Dias antes do jogo">Antecedência (Renovar)</label>
+                 <select className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.botDaysRenewal !== undefined ? currentPelada.botDaysRenewal : 4} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { botDaysRenewal: Number(e.target.value) }, { merge: true })}>
+                    <option value={3}>3 Dias Antes</option>
+                    <option value={4}>4 Dias Antes</option>
+                    <option value={5}>5 Dias Antes</option>
+                 </select>
+              </div>
+           </div>
+         </div>
+      )}
+
       <div className="grid grid-cols-2 gap-2">
         <button onClick={gerarListaSemanalLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-emerald-400 transition-all active:scale-95 disabled:opacity-50 text-left">
-          <div className="w-8 h-8 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center mb-2"><Calendar size={16}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">Gerar Semanal</h3>
-        </button>
-
-        <button onClick={gerarListaRenovacaoLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-blue-400 transition-all active:scale-95 disabled:opacity-50 text-left">
-          <div className="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-2"><Users size={16}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">Gerar Renovação</h3>
-        </button>
-
-        <button onClick={handleSendDebtList} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-orange-400 transition-all active:scale-95 disabled:opacity-50 text-left col-span-2 flex items-center gap-3">
-          <div className="w-8 h-8 bg-orange-100 text-orange-600 rounded-lg flex items-center justify-center shrink-0"><DollarSign size={16}/></div>
-          <div>
-            <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">Listar Inadimplentes</h3>
-          </div>
-        </button>
-      </div>
-
-      {/* 4. PREVIEW E DISPARO */}
-      <section className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mt-2">
-         <h3 className={`font-black text-[11px] uppercase italic mb-2 flex items-center justify-between ${theme.textMain}`}>
-            Texto da Mensagem
-            {customMsg && (
-              <button onClick={copiarTexto} className="text-slate-400 hover:text-indigo-500 bg-slate-50 p-1.5 rounded-lg border border-slate-100 transition-all">
-                <Copy size={14}/>
-              </button>
-            )}
-         </h3>
-         
-         <textarea 
-            value={customMsg} 
-            onChange={e => setCustomMsg(e.target.value)} 
-            placeholder={"Os textos gerados aparecerão aqui. Você também pode digitar um aviso importante direto nessa caixa..."}
-            className="w-full h-40 p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none font-medium text-slate-700 resize-none focus:border-indigo-400 transition-colors shadow-inner mb-3 text-[10px]"
-         />
-         
-         <div className="flex gap-2">
-            <button onClick={sendRequest} disabled={isSending || !customMsg || botStatus !== 'connected'} className={`flex-[2] py-3 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 ${theme.bgMain}`}>
-               {isSending ? <Loader2 size={14} className="animate-spin"/> : <Zap size={14}/>} Disparar via Bot
-            </button>
-            <button onClick={abrirWhatsApp} disabled={!customMsg} className={`flex-1 py-3 bg-emerald-500 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 hover:bg-emerald-600`}>
-               <Send size={14}/> App Pessoal
-            </button>
-         </div>
-      </section>
-    </div>
-  );
-};
-
-const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
-  const [activeTab, setActiveTab] = useState("jogadores");
-  const [isSportSettingsOpen, setIsSportSettingsOpen] = useState(false);
-  const {
-    user,
-    showRatings,
-    setShowRatings,
-    showConfirm,
-    showAlert,
-    db,
-    appId,
-    theme,
-    deleteGroup,
-  } = useContext(AppContext);
-
-  const isOwner = currentPelada?.ownerId === user?.uid;
-  const isAdmin = isOwner || (currentPelada?.admins || []).includes(user?.uid);
-  const currentSport = String(currentPelada?.sport || "futebol");
-
-  useEffect(() => {
-    if (isOwner && !currentPelada.adminCode) {
-      setDoc(
-        doc(
-          db,
-          "artifacts",
-          appId,
-          "public",
-          "data",
-          "peladas",
-          currentPelada.id.toString()
-        ),
-        {
-          adminCode: Math.random().toString(36).substring(2, 8).toUpperCase(),
-          admins: [currentPelada.ownerId],
-        },
-        { merge: true }
-      );
-    }
-  }, [isOwner, currentPelada, db, appId]);
-
-  useEffect(() => {
-    if ((activeTab === "financeiro" || activeTab === "comunicacao") && !isAdmin) setActiveTab("jogadores");
-  }, [isAdmin, activeTab]);
-
-  const copyCode = (code) => {
-    if (code) {
-      navigator.clipboard.writeText(code);
-      showAlert("Código copiado!");
-    }
-  };
-
-  const navTabs = [
-    { id: "jogadores", icon: Users },
-    { id: "times", icon: Shuffle },
-    { id: "financeiro", icon: DollarSign, reqAdmin: true },
-    { id: "ranking", icon: Trophy },
-    { id: "historico", icon: HistoryIcon },
-    { id: "comunicacao", icon: MessageCircle, reqAdmin: true }
-  ].filter((tab) => !tab.reqAdmin || isAdmin);
-
-  return (
-    <div className="min-h-screen bg-slate-50 pb-20 font-sans">
-      <header
-        className={`text-white p-4 sticky top-0 z-20 shadow-md ${theme.bgMain} transition-all duration-500`}
-      >
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <button
-            onClick={() => setView("pelada-list")}
-            className="p-2 bg-white/10 rounded-lg active:scale-90 transition-all hover:bg-white/20"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <div className="text-center">
-            <div className="flex items-center gap-2 justify-center">
-              <h1 className="text-sm font-black italic uppercase tracking-tighter">
-                {String(currentPelada?.name || "Grupo")}
-              </h1>
-              {isAdmin && (
-                <button
-                  onClick={() => setIsSportSettingsOpen(true)}
-                  className="p-1.5 bg-white/10 rounded-md hover:bg-white/20 transition-all active:scale-95"
-                >
-                  <Settings size={14} />
-                </button>
-              )}
-            </div>
-            <span
-              className={`px-2 py-0.5 rounded text-[7px] font-black uppercase mt-0.5 tracking-widest italic inline-block ${theme.badge}`}
-            >
-              {currentSport}
-            </span>
-          </div>
-          <div className="w-8"></div>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto p-2 sm:p-4 animate-in fade-in duration-500">
-        {activeTab === "jogadores" && (
-          <PlayersTab
-            currentPelada={currentPelada}
-            peladaPlayers={peladaPlayers}
-          />
-        )}
-        {activeTab === "times" && (
-          <TeamsTab
-            currentPelada={currentPelada}
-            peladaPlayers={peladaPlayers}
-            setActiveTab={setActiveTab}
-          />
-        )}
-        {activeTab === "financeiro" && isAdmin && (
-          <FinanceTab
-            currentPelada={currentPelada}
-            peladaPlayers={peladaPlayers}
-          />
-        )}
-        {activeTab === "comunicacao" && isAdmin && (
-          <CommunicationTab
-            currentPelada={currentPelada}
-            peladaPlayers={peladaPlayers}
-          />
-        )}
-        {(activeTab === "ranking" || activeTab === "historico") && (
-          <RankingAndHistoryTabs
-            currentPelada={currentPelada}
-            peladaPlayers={peladaPlayers}
-            activeTab={activeTab}
-          />
-        )}
-      </main>
-
-      {isSportSettingsOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-3 animate-in zoom-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-black italic uppercase tracking-widest text-slate-800 text-sm">
-                Definições
-              </h3>
-              <button
-                onClick={() => setIsSportSettingsOpen(false)}
-                className="p-1.5 bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="bg-slate-50 p-4 rounded-2xl text-center mb-4 shadow-inner border border-slate-100">
-              <p className="text-[9px] font-black uppercase mb-1.5 text-slate-400 tracking-widest">
-                Código Público (S/ Finanças)
-              </p>
-              <div className="bg-white p-3 rounded-xl flex justify-between items-center shadow-sm">
-                <span
-                  className={`font-black text-lg tracking-[0.2em] ${theme.textMain}`}
-                >
-                  {String(currentPelada?.inviteCode || "")}
-                </span>
-                <button
-                  onClick={() => copyCode(currentPelada?.inviteCode)}
-                  className={`p-2 rounded-lg transition-colors ${theme.bgLight} ${theme.textSec} hover:bg-slate-100 active:scale-90`}
-                >
-                  <Copy size={16} />
-                </button>
-              </div>
-
-              {isAdmin && (
-                <>
-                  <p className="text-[9px] font-black uppercase mb-1.5 text-slate-400 tracking-widest mt-3 flex items-center justify-center gap-1">
-                    <Lock size={10} /> Código Admin (Total)
-                  </p>
-                  <div className="bg-indigo-50 p-3 rounded-xl flex justify-between items-center shadow-sm border border-indigo-100">
-                    <span
-                      className={`font-black text-lg tracking-[0.2em] text-indigo-700`}
-                    >
-                      {String(currentPelada?.adminCode || "GERANDO...")}
-                    </span>
-                    <button
-                      onClick={() => copyCode(currentPelada?.adminCode)}
-                      className={`p-2 rounded-lg transition-colors bg-white text-indigo-600 hover:bg-slate-100 active:scale-90`}
-                    >
-                      <Copy size={16} />
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl mb-3 shadow-sm border border-slate-100">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-600">
-                Ver Estrelas
-              </span>
-              <button
-                onClick={() => setShowRatings(!showRatings)}
-                className={`w-10 h-6 rounded-full relative transition-all shadow-inner ${
-                  showRatings ? theme.bgSec : "bg-slate-300"
-                }`}
-              >
-                <div
-                  className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-sm ${
-                    showRatings ? "left-5" : "left-1"
-                  }`}
-                ></div>
-              </button>
-            </div>
-
-            <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <p className="text-[9px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest italic">
-                Formato do Grupo
-              </p>
-              <div className="flex gap-1.5 p-1 bg-slate-200 rounded-lg shadow-inner">
-                {[
-                  { id: "balanced", label: "⚖️ Sorteio" },
-                  { id: "random", label: "🎲 Aleatório" },
-                ].map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={async () => {
-                      await setDoc(
-                        doc(
-                          db,
-                          "artifacts",
-                          appId,
-                          "public",
-                          "data",
-                          "peladas",
-                          currentPelada.id.toString()
-                        ),
-                        { drawMode: s.id },
-                        { merge: true }
-                      );
-                    }}
-                    className={`flex-1 py-2 rounded-md font-black text-[9px] uppercase transition-all ${
-                      (currentPelada.drawMode || "balanced") === s.id
-                        ? "bg-white shadow-sm text-indigo-700 scale-[1.02]"
-                        : "text-slate-500 hover:text-slate-700"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {isAdmin && (
-              <>
-                <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
-                    <Calendar size={10} /> Dia da Pelada (Gerador)
-                  </label>
-                  <select
-                    value={currentPelada?.gameDay !== undefined ? currentPelada.gameDay : 3}
-                    onChange={async (e) => {
-                      await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { gameDay: Number(e.target.value) }, { merge: true });
-                      showAlert("Dia do jogo atualizado!");
-                    }}
-                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px] uppercase cursor-pointer"
-                  >
-                    <option value={0}>Domingo</option>
-                    <option value={1}>Segunda-feira</option>
-                    <option value={2}>Terça-feira</option>
-                    <option value={3}>Quarta-feira</option>
-                    <option value={4}>Quinta-feira</option>
-                    <option value={5}>Sexta-feira</option>
-                    <option value={6}>Sábado</option>
-                  </select>
-
-                  <div className="grid grid-cols-2 gap-2 mt-3">
-                     <div>
-                       <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
-                         <Users size={10} /> Vagas
-                       </label>
-                       <input
-                         type="number"
-                         placeholder="18"
-                         className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
-                         defaultValue={currentPelada?.maxPlayers || 18}
-                         onBlur={async (e) => {
-                           const val = Number(e.target.value);
-                           if(val !== (currentPelada?.maxPlayers || 18)) {
-                             await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { maxPlayers: val }, { merge: true });
-                             showAlert("Total de vagas atualizado!");
-                           }
-                         }}
-                       />
-                     </div>
-                     <div>
-                       <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
-                         <Calendar size={10} /> Horário
-                       </label>
-                       <input
-                         type="text"
-                         placeholder="Ex: 20h às 22h"
-                         className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
-                         defaultValue={currentPelada?.time || ""}
-                         onBlur={async (e) => {
-                           if(e.target.value !== (currentPelada?.time || "")) {
-                             await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { time: e.target.value }, { merge: true });
-                             showAlert("Horário atualizado!");
-                           }
-                         }}
-                       />
-                     </div>
-                  </div>
-
-                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
-                    Endereço / Local
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: Arena XP - Rua 10"
-                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px] mb-3"
-                    defaultValue={currentPelada?.location || ""}
-                    onBlur={async (e) => {
-                      if(e.target.value !== (currentPelada?.location || "")) {
-                        await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { location: e.target.value }, { merge: true });
-                        showAlert("Local atualizado!");
-                      }
-                    }}
-                  />
-
-                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
-                    Número da Quadra / Campo
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: Quadra 7"
-                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px] mb-3"
-                    defaultValue={currentPelada?.court || ""}
-                    onBlur={async (e) => {
-                      if(e.target.value !== (currentPelada?.court || "")) {
-                        await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { court: e.target.value }, { merge: true });
-                        showAlert("Quadra atualizada!");
-                      }
-                    }}
-                  />
-
+// ... existing code ...
                   <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
                     <DollarSign size={10} /> Chave PIX / Pagamento
                   </label>
@@ -4303,6 +3815,32 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                     }}
                   />
                   <p className="text-[7.5px] text-slate-400 uppercase mt-1.5 font-bold">Aparecerá automaticamente nas listas.</p>
+                </div>
+
+                <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <div className="flex items-center justify-between mb-3 border-b border-slate-200 pb-2">
+                     <h3 className="font-black text-[10px] uppercase italic text-slate-800">Multa por Desistência</h3>
+                     <label className="relative inline-flex items-center cursor-pointer">
+                       <input type="checkbox" className="sr-only peer" checked={currentPelada.dropoutPenaltyActive || false} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { dropoutPenaltyActive: e.target.checked }, { merge: true })} />
+                       <div className={`w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all ${currentPelada.dropoutPenaltyActive ? theme.bgSec : ''}`}></div>
+                     </label>
+                  </div>
+                  {currentPelada.dropoutPenaltyActive && (
+                     <div className="grid grid-cols-2 gap-2 animate-in fade-in">
+                        <div>
+                           <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Faltando menos de:</label>
+                           <select className="w-full p-2.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold outline-none text-slate-700" value={currentPelada.dropoutPenaltyHours || 12} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { dropoutPenaltyHours: Number(e.target.value) }, { merge: true })}>
+                              <option value={6}>6 Horas</option>
+                              <option value={12}>12 Horas</option>
+                              <option value={24}>24 Horas</option>
+                           </select>
+                        </div>
+                        <div>
+                           <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor da Multa</label>
+                           <input type="number" placeholder="Ex: 20" className="w-full p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.dropoutPenaltyFee || ""} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { dropoutPenaltyFee: Number(e.target.value) }, { merge: true })} />
+                        </div>
+                     </div>
+                  )}
                 </div>
 
                 <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
