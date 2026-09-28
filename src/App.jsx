@@ -3543,31 +3543,114 @@ const RankingAndHistoryTabs = ({ currentPelada, peladaPlayers, activeTab }) => {
 };
 
 const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
-  const { theme, showAlert } = useContext(AppContext);
+  const { theme, showAlert, db, appId } = useContext(AppContext);
   const [isSending, setIsSending] = useState(false);
   const [customMsg, setCustomMsg] = useState("");
 
-  const BOT_URL = "https://bot-volei-ifyu.onrender.com";
-  
-  const isSovereign = currentPelada?.id?.toString() === '1777572541567';
+  // =========================================================
+  // NOVOS ESTADOS: BOT MULTI-SESSÃO E GRUPOS
+  // =========================================================
+  const [botStatus, setBotStatus] = useState('disconnected'); // 'disconnected', 'loading', 'qr', 'connected'
+  const [qrCode, setQrCode] = useState(null);
+  const [groups, setGroups] = useState([]);
+  const [isFetchingGroups, setIsFetchingGroups] = useState(false);
 
-  const sendRequest = async (endpoint, method = 'GET', body = null) => {
-    setIsSending(true);
+  // Altere para a URL correta do seu Render se necessário
+  const BOT_URL = "https://bot-volei-ifyu.onrender.com";
+  const API_KEY = "gestor-pelada-secreto-123"; // Mesma senha colocada no backend
+
+  // Função para salvar as edições do Churrasco/Evento no Firebase
+  const handleEventChange = async (field, value) => {
+    const newEvent = { ...(currentPelada.event || {}), [field]: value };
+    await setDoc(
+      doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
+      { event: newEvent },
+      { merge: true }
+    );
+  };
+
+  // =========================================================
+  // FUNÇÕES DO BOT (COMUNICAÇÃO COM NODE.JS)
+  // =========================================================
+  const checkConnection = async () => {
+    setBotStatus('loading');
     try {
-      const res = await fetch(`${BOT_URL}${endpoint}`, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: body ? JSON.stringify(body) : null
+      const res = await fetch(`${BOT_URL}/api/bot/connect/${currentPelada.id}`, {
+        method: 'POST',
+        headers: { 'x-api-key': API_KEY }
       });
       const data = await res.json();
+      if (data.status === 'qr') {
+        setQrCode(data.qrUrl);
+        setBotStatus('qr');
+      } else if (data.status === 'connected') {
+        setBotStatus('connected');
+        fetchGroupsList();
+      } else {
+        throw new Error(data.mensagem || "Falha");
+      }
+    } catch (e) {
+      setBotStatus('disconnected');
+      showAlert("❌ Erro ao conectar com o servidor do Bot.");
+    }
+  };
+
+  const fetchGroupsList = async () => {
+    setIsFetchingGroups(true);
+    try {
+      const res = await fetch(`${BOT_URL}/api/bot/groups/${currentPelada.id}`, {
+        headers: { 'x-api-key': API_KEY }
+      });
+      const data = await res.json();
+      if (data.groups) setGroups(data.groups);
+    } catch (e) {
+      showAlert("❌ Erro ao buscar a lista de grupos.");
+    }
+    setIsFetchingGroups(false);
+  };
+
+  const disconnectBot = async () => {
+    setBotStatus('loading');
+    try {
+      await fetch(`${BOT_URL}/api/bot/disconnect/${currentPelada.id}`, {
+        method: 'POST',
+        headers: { 'x-api-key': API_KEY }
+      });
+    } catch (e) {}
+    setBotStatus('disconnected');
+    setQrCode(null);
+    setGroups([]);
+    showAlert("Bot desconectado e sessão apagada com sucesso!");
+  };
+
+  const sendRequest = async () => {
+    if (!currentPelada.whatsappJid) {
+      showAlert("❌ Selecione um Grupo Destino na seção do Bot primeiro!");
+      return;
+    }
+    if (!customMsg) {
+      showAlert("❌ Gere a lista primeiro antes de disparar.");
+      return;
+    }
+
+    setIsSending(true);
+    try {
+      const res = await fetch(`${BOT_URL}/api/bot/send/${currentPelada.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
+        body: JSON.stringify({ text: customMsg, groupId: currentPelada.whatsappJid })
+      });
       if (res.ok) showAlert("✅ Mensagem enviada pelo Bot para o grupo!");
-      else showAlert("❌ Erro ao enviar: " + data.mensagem);
+      else showAlert("❌ Erro ao enviar a mensagem. O bot pode estar desconectado.");
     } catch (error) {
-      showAlert("❌ Erro de conexão com o Bot. Verifique se ele está online no Render.");
+      showAlert("❌ Erro de conexão com o Bot. Verifique se ele está online.");
     }
     setIsSending(false);
   };
 
+  // =========================================================
+  // GERADORES DE TEXTO (AGORA INCLUINDO O EVENTO/CHURRASCO)
+  // =========================================================
   const handleSendDebtList = () => {
     const devedores = peladaPlayers.filter(p => Number(p.debt || 0) > 0);
     if (devedores.length === 0) {
@@ -3588,19 +3671,12 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     }
     texto += `_Após o pagamento, mandem o comprovante para darmos baixa no app!_`;
 
-    if (isSovereign) {
-      sendRequest('/send-custom', 'POST', { text: texto });
-    } else {
-      setCustomMsg(texto);
-    }
+    setCustomMsg(texto);
   };
 
   const gerarListaSemanalLocal = () => {
     const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
     const diaDataFormatada = getNextDayOfWeek(gameDayNum);
-    const diasDaSemana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-    const nomeDia = diasDaSemana[gameDayNum];
-
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
     
@@ -3661,6 +3737,16 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     }
 
     texto += `\nEspera \n1- \n2- \n3- \n4- \n5- \n`;
+
+    // VERIFICADOR DE EVENTO EXTRA / CHURRASCO NO GERADOR DE TEXTO
+    if (currentPelada.event && currentPelada.event.isActive) {
+      texto += `\n--------------------------------------\n`;
+      texto += `🍻 *EVENTO: ${currentPelada.event.name || 'Churrasco'}*\n`;
+      if (currentPelada.event.date) texto += `📅 Data: ${currentPelada.event.date}\n`;
+      texto += `💰 Valores: Mensalista R$ ${currentPelada.event.feeMen || 0} | Avulso R$ ${currentPelada.event.feeAv || 0}\n\n`;
+      texto += `_Coloque seu nome abaixo se for participar:_\n1.\n2.\n3.\n4.\n5.\n`;
+    }
+
     setCustomMsg(texto);
   };
 
@@ -3715,67 +3801,152 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   };
 
   return (
-    <div className="space-y-4 mt-2 animate-in fade-in duration-500">
-      <div className="flex justify-between items-center px-1">
-        <h2 className={`text-base font-black italic uppercase ${theme.textMain}`}>
-          {isSovereign ? "Central do Bot 🤖" : "Gerador de Listas 📋"}
-        </h2>
+    <div className="space-y-4 mt-2 animate-in fade-in duration-500 pb-10">
+      
+      {/* 1. SEÇÃO DO BOT DE WHATSAPP (AGORA COM QR CODE) */}
+      <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl shadow-sm mb-4">
+        <h3 className="font-black text-[12px] uppercase italic text-slate-800 mb-3 flex items-center gap-1.5">
+           🤖 Conexão Bot WhatsApp
+        </h3>
+
+        {botStatus === 'loading' && (
+           <p className="text-xs text-slate-500 flex items-center justify-center gap-2 py-4">
+              <Loader2 className="animate-spin text-indigo-500" size={18}/> Conectando com o servidor...
+           </p>
+        )}
+
+        {botStatus === 'disconnected' && (
+           <div className="text-center">
+              <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-3 leading-relaxed">
+                 Automatize os disparos! Vincule seu WhatsApp ao nosso servidor gerando um QR Code.
+              </p>
+              <button onClick={checkConnection} className="bg-slate-800 text-white text-[10px] font-black uppercase px-4 py-3 rounded-lg hover:bg-slate-700 w-full transition-all flex items-center justify-center gap-2">
+                 <Zap size={14} className="text-yellow-400" /> Gerar QR Code para Vincular
+              </button>
+           </div>
+        )}
+
+        {botStatus === 'qr' && qrCode && (
+           <div className="flex flex-col items-center animate-in zoom-in-95 duration-200">
+              <img src={qrCode} alt="QR Code" className="w-48 h-48 border-4 border-white rounded-2xl shadow-lg mb-3" />
+              <p className="text-[9px] font-black text-slate-500 text-center uppercase tracking-widest mb-3">
+                 1. Abra o WhatsApp {'>'} Aparelhos Conectados<br/>2. Leia o QR Code e clique abaixo
+              </p>
+              <button onClick={checkConnection} className="bg-emerald-500 text-white text-[10px] font-black uppercase px-4 py-3 rounded-lg w-full flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all">
+                 <CheckCircle2 size={14}/> Já li o QR Code
+              </button>
+           </div>
+        )}
+
+        {botStatus === 'connected' && (
+           <div className="animate-in fade-in bg-white p-3 rounded-xl border border-emerald-100 shadow-sm">
+              <p className="text-[10px] font-black text-emerald-600 flex items-center gap-1.5 mb-3">
+                 <CheckCircle2 size={14}/> Bot Conectado e Pronto!
+              </p>
+              <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Selecione o Grupo Destino (Para os disparos do Bot)</label>
+              <div className="flex gap-2">
+                 <select
+                    className="flex-1 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] font-bold outline-none text-slate-700"
+                    value={currentPelada.whatsappJid || ""}
+                    onChange={async (e) => {
+                       await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { whatsappJid: e.target.value }, { merge: true });
+                       showAlert("✅ Grupo de destino vinculado com sucesso!");
+                    }}
+                 >
+                    <option value="">Selecione um Grupo...</option>
+                    {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                 </select>
+                 <button onClick={fetchGroupsList} disabled={isFetchingGroups} className="bg-slate-100 p-2.5 border border-slate-200 rounded-lg text-slate-500 hover:text-indigo-600 transition-colors">
+                    <RotateCcw size={14} className={isFetchingGroups ? "animate-spin" : ""} />
+                 </button>
+              </div>
+              <div className="flex justify-end mt-3">
+                 <button onClick={disconnectBot} className="text-[8px] text-red-500 font-black uppercase tracking-widest hover:bg-red-50 px-2 py-1 rounded transition-colors">
+                    Desconectar Sessão
+                 </button>
+              </div>
+           </div>
+        )}
       </div>
 
-      <div className={`border p-2.5 rounded-xl flex items-center gap-2 shadow-inner ${isSovereign ? "bg-indigo-50 border-indigo-100" : "bg-slate-50 border-slate-200"}`}>
-         <MessageCircle size={18} className={`shrink-0 ${isSovereign ? "text-indigo-500" : "text-slate-400"}`}/>
-         <p className={`text-[8.5px] font-black uppercase tracking-tight leading-tight ${isSovereign ? "text-indigo-800" : "text-slate-600"}`}>
-           {isSovereign 
-              ? "Você é o Administrador Soberano. Estes botões controlam o Bot no servidor." 
-              : "Gere os textos das listas com as suas configurações e copie para enviar no grupo."}
-         </p>
+      {/* 2. SEÇÃO DO CHURRASCO / EVENTO EXTRA */}
+      <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm mb-4">
+        <div className="flex items-center justify-between mb-3">
+           <h3 className="font-black text-[12px] uppercase italic text-slate-800">🍻 Evento Extra / Churras</h3>
+           <label className="relative inline-flex items-center cursor-pointer">
+             <input type="checkbox" className="sr-only peer" checked={currentPelada.event?.isActive || false} onChange={e => handleEventChange('isActive', e.target.checked)} />
+             <div className={`w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all ${currentPelada.event?.isActive ? theme.bgSec : ''}`}></div>
+           </label>
+        </div>
+
+        {currentPelada.event?.isActive && (
+           <div className="grid grid-cols-2 gap-2 mt-2 animate-in slide-in-from-top-2 duration-300 border-t border-slate-100 pt-3">
+              <div className="col-span-2 md:col-span-1">
+                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Nome do Evento</label>
+                 <input type="text" placeholder="Ex: Churrasco de Natal" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.name || ""} onChange={e => handleEventChange('name', e.target.value)} />
+              </div>
+              <div className="col-span-2 md:col-span-1">
+                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Data</label>
+                 <input type="text" placeholder="Ex: 20/12" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.date || ""} onChange={e => handleEventChange('date', e.target.value)} />
+              </div>
+              <div>
+                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor Mensalista (R$)</label>
+                 <input type="number" placeholder="Ex: 30" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.feeMen || ""} onChange={e => handleEventChange('feeMen', Number(e.target.value))} />
+              </div>
+              <div>
+                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor Avulso (R$)</label>
+                 <input type="number" placeholder="Ex: 50" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.feeAv || ""} onChange={e => handleEventChange('feeAv', Number(e.target.value))} />
+              </div>
+           </div>
+        )}
       </div>
 
+      {/* 3. GERADORES DE LISTA PADRÃO */}
       <div className="grid grid-cols-2 gap-2">
-        <button onClick={isSovereign ? () => sendRequest('/send-lista') : gerarListaSemanalLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-emerald-400 transition-all active:scale-95 disabled:opacity-50 text-left">
+        <button onClick={gerarListaSemanalLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-emerald-400 transition-all active:scale-95 disabled:opacity-50 text-left">
           <div className="w-8 h-8 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center mb-2"><Calendar size={16}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">{isSovereign ? "Disparar" : "Gerar"} Semanal</h3>
+          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">Gerar Semanal</h3>
         </button>
 
-        <button onClick={isSovereign ? () => sendRequest('/send-renovacao') : gerarListaRenovacaoLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-blue-400 transition-all active:scale-95 disabled:opacity-50 text-left">
+        <button onClick={gerarListaRenovacaoLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-blue-400 transition-all active:scale-95 disabled:opacity-50 text-left">
           <div className="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-2"><Users size={16}/></div>
-          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">{isSovereign ? "Disparar" : "Gerar"} Renovação</h3>
+          <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">Gerar Renovação</h3>
         </button>
 
         <button onClick={handleSendDebtList} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-orange-400 transition-all active:scale-95 disabled:opacity-50 text-left col-span-2 flex items-center gap-3">
           <div className="w-8 h-8 bg-orange-100 text-orange-600 rounded-lg flex items-center justify-center shrink-0"><DollarSign size={16}/></div>
           <div>
-            <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">{isSovereign ? "Cobrar" : "Listar"} Inadimplentes</h3>
+            <h3 className="font-black text-slate-800 uppercase italic text-[10px] mb-0.5">Listar Inadimplentes</h3>
           </div>
         </button>
       </div>
 
+      {/* 4. PREVIEW E DISPARO */}
       <section className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mt-2">
-         <h3 className={`font-black text-[11px] uppercase italic mb-2 ${theme.textMain}`}>
-            {isSovereign ? "Mensagem Livre" : "Texto Gerado"}
+         <h3 className={`font-black text-[11px] uppercase italic mb-2 flex items-center justify-between ${theme.textMain}`}>
+            Texto da Mensagem
+            {customMsg && (
+              <button onClick={copiarTexto} className="text-slate-400 hover:text-indigo-500 bg-slate-50 p-1.5 rounded-lg border border-slate-100 transition-all">
+                <Copy size={14}/>
+              </button>
+            )}
          </h3>
          
          <textarea 
             value={customMsg} 
             onChange={e => setCustomMsg(e.target.value)} 
-            placeholder={isSovereign ? "Aviso importante no grupo..." : "Os textos gerados aparecerão aqui..."}
-            className="w-full h-36 p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none font-medium text-slate-700 resize-none focus:border-indigo-400 transition-colors shadow-inner mb-3 text-[10px]"
+            placeholder={"Os textos gerados aparecerão aqui. Você também pode digitar um aviso importante direto nessa caixa..."}
+            className="w-full h-40 p-3 rounded-xl bg-slate-50 border border-slate-200 outline-none font-medium text-slate-700 resize-none focus:border-indigo-400 transition-colors shadow-inner mb-3 text-[10px]"
          />
          
-         {isSovereign ? (
-           <button onClick={() => { if(customMsg) sendRequest('/send-custom', 'POST', {text: customMsg}); setCustomMsg(""); }} disabled={isSending || !customMsg} className={`w-full py-3 text-white rounded-xl font-black uppercase italic text-[10px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 ${theme.bgMain}`}>
-              {isSending ? <Loader2 size={14} className="animate-spin"/> : <Send size={14}/>} Disparar WhatsApp (Bot)
-           </button>
-         ) : (
-           <div className="flex gap-2">
-              <button onClick={copiarTexto} disabled={!customMsg} className={`flex-1 py-3 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 ${theme.bgSec}`}>
-                 <Copy size={14}/> Copiar Texto
-              </button>
-              <button onClick={abrirWhatsApp} disabled={!customMsg} className={`flex-1 py-3 bg-emerald-500 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 hover:bg-emerald-600`}>
-                 <Send size={14}/> Enviar WhatsApp
-              </button>
-           </div>
-         )}
+         <div className="flex gap-2">
+            <button onClick={sendRequest} disabled={isSending || !customMsg || botStatus !== 'connected'} className={`flex-[2] py-3 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 ${theme.bgMain}`}>
+               {isSending ? <Loader2 size={14} className="animate-spin"/> : <Zap size={14}/>} Disparar via Bot
+            </button>
+            <button onClick={abrirWhatsApp} disabled={!customMsg} className={`flex-1 py-3 bg-emerald-500 text-white rounded-xl font-black uppercase italic text-[9px] shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 hover:bg-emerald-600`}>
+               <Send size={14}/> App Pessoal
+            </button>
+         </div>
       </section>
     </div>
   );
