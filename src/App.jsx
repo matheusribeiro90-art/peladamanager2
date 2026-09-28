@@ -3556,7 +3556,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   const [isFetchingGroups, setIsFetchingGroups] = useState(false);
 
   // Altere para a URL correta do seu Render se necessário
-  const BOT_URL = "https://bot-volei-ifyu.onrender.com";
+  const BOT_URL = "https://bot-volei-ifyu.onrender.com"; // <-- SEM barra no final
   const API_KEY = "gestor-pelada-secreto-123"; // Mesma senha colocada no backend
 
   // Função para salvar as edições do Churrasco/Evento no Firebase
@@ -3575,7 +3575,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   const checkConnection = async () => {
     setBotStatus('loading');
     try {
-      const res = await fetch(`${BOT_URL}/api/bot/connect/${currentPelada.id}`, {
+      const res = await fetch(`${BOT_URL}/api/bot/connect/${currentPelada.id}`
         method: 'POST',
         headers: { 'x-api-key': API_KEY }
       });
