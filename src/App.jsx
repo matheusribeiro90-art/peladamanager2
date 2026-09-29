@@ -3570,12 +3570,12 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   };
 
   // =========================================================
-  // FUNÇÕES DO BOT (COMUNICAÇÃO COM NODE.JS)
+// FUNÇÕES DO BOT (COMUNICAÇÃO COM NODE.JS)
   // =========================================================
   const checkConnection = async () => {
     setBotStatus('loading');
     try {
-      const res = await fetch(`${BOT_URL}/api/bot/connect/${currentPelada.id}`
+      const res = await fetch(`${BOT_URL}/api/bot/connect/${currentPelada.id}`, {
         method: 'POST',
         headers: { 'x-api-key': API_KEY }
       });
