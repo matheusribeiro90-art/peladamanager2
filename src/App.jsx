@@ -3680,11 +3680,15 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
     
-    let texto = `*${currentPelada.name} - ${diaDataFormatada} - ${currentPelada.time || ""}*\n`;
+    let texto = `*${currentPelada.name} - ${diaDataFormatada}`;
+    if (currentPelada.startTime && currentPelada.endTime) {
+        texto += ` - ${currentPelada.startTime} às ${currentPelada.endTime}`;
+    } else if (currentPelada.time) {
+        texto += ` - ${currentPelada.time}`;
+    }
+    texto += `*\n`;
     
     if (currentPelada.location || currentPelada.court) {
-        let locStr = currentPelada.location || "";
-        if (currentPelada.court) locStr += locStr ? ` - Quadra ${currentPelada.court}` : `Quadra ${currentPelada.court}`;
         if (locStr) texto += `*${locStr}*\n\n`;
         else texto += `\n`;
     } else {
@@ -3739,7 +3743,12 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     texto += `\nEspera \n1- \n2- \n3- \n4- \n5- \n`;
 
     if (currentPelada.dropoutPenaltyActive && currentPelada.dropoutPenaltyHours && currentPelada.dropoutPenaltyFee) {
-        texto += `\n⚠️ *Aviso:* Desistências com menos de ${currentPelada.dropoutPenaltyHours}h do jogo pagam multa de R$ ${currentPelada.dropoutPenaltyFee},00.\n`;
+        let label = isVolley ? "Aviso" : "Linha";
+        texto += `\n⚠️ *${label}:* Desistências com menos de ${currentPelada.dropoutPenaltyHours}h do jogo pagam multa de R$ ${currentPelada.dropoutPenaltyFee},00.\n`;
+    }
+
+    if (!isVolley && currentPelada.gkPenaltyActive && currentPelada.gkPenaltyHours && currentPelada.gkPenaltyFee) {
+        texto += `🧤 *Goleiros:* Desistências com menos de ${currentPelada.gkPenaltyHours}h pagam multa de R$ ${currentPelada.gkPenaltyFee},00.\n`;
     }
 
     if (currentPelada.event && currentPelada.event.isActive) {
@@ -4071,7 +4080,7 @@ export default function App() {
     }),
     [isNewPeladaModalOpen, setIsNewPeladaModalOpen] = useState(false);
 
-  const [newPeladaData, setNewPeladaData] = useState({
+  cconst [newPeladaData, setNewPeladaData] = useState({
     name: "",
     monthlyFee: "50",
     currentCash: "0",
@@ -4081,7 +4090,8 @@ export default function App() {
     paymentMethod: "",
     location: "",
     court: "",
-    time: "",
+    startTime: "20:00",
+    endTime: "22:00",
     maxPlayers: 18,
   });
   const [newPeladaAvulsos, setNewPeladaAvulsos] = useState([
@@ -4433,37 +4443,33 @@ export default function App() {
                   <div className="grid grid-cols-2 gap-2">
                     <div className="mb-1.5">
                       <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
-                        Total Vagas
-                      </label>
-                      <input
-                        type="number"
-                        placeholder="Ex: 18"
-                        className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                        value={newPeladaData.maxPlayers}
-                        onChange={(e) =>
-                          setNewPeladaData({ ...newPeladaData, maxPlayers: Number(e.target.value) })
-                        }
-                      />
-                    </div>
-                    <div className="mb-1.5">
-                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
-                        Horário
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Ex: 20h às 22h"
-                        className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                        value={newPeladaData.time}
-                        onChange={(e) =>
-                          setNewPeladaData({ ...newPeladaData, time: e.target.value })
-                        }
-                      />
-                    </div>
-                  </div>
+                    Total Vagas
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="Ex: 18"
+                    className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                    value={newPeladaData.maxPlayers}
+                    onChange={(e) =>
+                      setNewPeladaData({ ...newPeladaData, maxPlayers: Number(e.target.value) })
+                    }
+                  />
+                </div>
 
-                  <div className="mb-1.5">
-                    <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
-                      Endereço / Local (Opcional)
+                <div className="grid grid-cols-2 gap-2 mb-1.5">
+                   <div>
+                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">Início</label>
+                      <input type="time" className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner" value={newPeladaData.startTime} onChange={e => setNewPeladaData({...newPeladaData, startTime: e.target.value})} />
+                   </div>
+                   <div>
+                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">Fim</label>
+                      <input type="time" className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner" value={newPeladaData.endTime} onChange={e => setNewPeladaData({...newPeladaData, endTime: e.target.value})} />
+                   </div>
+                </div>
+
+                <div className="mb-1.5">
+                  <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
+                    Endereço / Local (Opcional)
                     </label>
                     <input
                       type="text"
@@ -4708,7 +4714,8 @@ export default function App() {
                         paymentMethod: "",
                         location: "",
                         court: "",
-                        time: "",
+                        startTime: "20:00",
+                        endTime: "22:00",
                         maxPlayers: 18,
                       });
                       setNewPeladaAvulsos([
