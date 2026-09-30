@@ -3713,12 +3713,18 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     const max = currentPelada.maxPlayers ? Number(currentPelada.maxPlayers) : 18; 
 
     if (isVolley) {
+        if (currentPelada.dropoutPenaltyActive && currentPelada.dropoutPenaltyHours && currentPelada.dropoutPenaltyFee) {
+            texto += `⚠️ *Aviso:* Desistências com menos de ${currentPelada.dropoutPenaltyHours}h do jogo pagam multa de R$ ${currentPelada.dropoutPenaltyFee},00.\n\n`;
+        }
         for (let i = 0; i < max; i++) {
             if (mensalistas[i]) { texto += `${i + 1}. *${mensalistas[i].name}*\n`; } 
             else { texto += `${i + 1}. \n`; }
         }
     } else {
-        texto += `Goleiros \n`;
+        texto += `*Goleiros*\n`;
+        if (currentPelada.gkPenaltyActive && currentPelada.gkPenaltyHours && currentPelada.gkPenaltyFee) {
+            texto += `🧤 Desistências com menos de ${currentPelada.gkPenaltyHours}h pagam multa de R$ ${currentPelada.gkPenaltyFee},00.\n`;
+        }
         const goleirosFiltrados = mensalistas.filter(p => p.isSpecial);
         const numGoleiros = 3;
         for (let i = 0; i < numGoleiros; i++) {
@@ -3726,7 +3732,10 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
             else { texto += `${i + 1}- \n`; }
         }
         
-        texto += `\nLinha\n\n`;
+        texto += `\n*Linha*\n`;
+        if (currentPelada.dropoutPenaltyActive && currentPelada.dropoutPenaltyHours && currentPelada.dropoutPenaltyFee) {
+            texto += `⚠️ Desistências com menos de ${currentPelada.dropoutPenaltyHours}h pagam multa de R$ ${currentPelada.dropoutPenaltyFee},00.\n`;
+        }
         const linha = mensalistas.filter(p => !p.isSpecial);
         const numLinha = max - numGoleiros > 0 ? max - numGoleiros : 15;
         let countLinha = 1;
@@ -3738,15 +3747,6 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
         for (let i = countLinha; i <= numLinha; i++) {
              texto += `${i}- \n`;
         }
-    }
-
-    if (currentPelada.dropoutPenaltyActive && currentPelada.dropoutPenaltyHours && currentPelada.dropoutPenaltyFee) {
-        let label = isVolley ? "Aviso" : "Linha";
-        texto += `\n⚠️ *${label}:* Desistências com menos de ${currentPelada.dropoutPenaltyHours}h do jogo pagam multa de R$ ${currentPelada.dropoutPenaltyFee},00.\n`;
-    }
-
-    if (!isVolley && currentPelada.gkPenaltyActive && currentPelada.gkPenaltyHours && currentPelada.gkPenaltyFee) {
-        texto += `🧤 *Goleiros:* Desistências com menos de ${currentPelada.gkPenaltyHours}h pagam multa de R$ ${currentPelada.gkPenaltyFee},00.\n`;
     }
 
     texto += `\nEspera \n1- \n2- \n3- \n4- \n5- \n`;
@@ -4231,42 +4231,23 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                     <option value={6}>Sábado</option>
                   </select>
 
-                  <div className="grid grid-cols-2 gap-2 mt-3">
-                     <div>
-                       <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
-                         <Users size={10} /> Vagas
-                       </label>
-                       <input
-                         type="number"
-                         placeholder="18"
-                         className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
-                         defaultValue={currentPelada?.maxPlayers || 18}
-                         onBlur={async (e) => {
-                           const val = Number(e.target.value);
-                           if(val !== (currentPelada?.maxPlayers || 18)) {
-                             await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { maxPlayers: val }, { merge: true });
-                             showAlert("Total de vagas atualizado!");
-                           }
-                         }}
-                       />
-                     </div>
-                     <div>
-                       <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
-                         <Calendar size={10} /> Horário
-                       </label>
-                       <input
-                         type="text"
-                         placeholder="Ex: 20h às 22h"
-                         className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
-                         defaultValue={currentPelada?.time || ""}
-                         onBlur={async (e) => {
-                           if(e.target.value !== (currentPelada?.time || "")) {
-                             await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { time: e.target.value }, { merge: true });
-                             showAlert("Horário atualizado!");
-                           }
-                         }}
-                       />
-                     </div>
+                  <div className="mt-3">
+                     <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1">
+                       <Users size={10} /> Total de Vagas
+                     </label>
+                     <input
+                       type="number"
+                       placeholder="18"
+                       className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
+                       defaultValue={currentPelada?.maxPlayers || 18}
+                       onBlur={async (e) => {
+                         const val = Number(e.target.value);
+                         if(val !== (currentPelada?.maxPlayers || 18)) {
+                           await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { maxPlayers: val }, { merge: true });
+                           showAlert("Total de vagas atualizado!");
+                         }
+                       }}
+                     />
                   </div>
 
                   <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
