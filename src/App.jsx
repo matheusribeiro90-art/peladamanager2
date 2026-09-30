@@ -3558,6 +3558,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   // Altere para a URL correta do seu Render se necessário
   const BOT_URL = "https://bot-volei-ifyu.onrender.com"; // <-- SEM barra no final
   const API_KEY = "gestor-pelada-secreto-123"; // Mesma senha colocada no backend
+  const isSovereign = true; // Permite ver o painel do bot
 
   // Função para salvar as edições do Churrasco/Evento no Firebase
   const handleEventChange = async (field, value) => {
@@ -3570,7 +3571,7 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   };
 
   // =========================================================
-// FUNÇÕES DO BOT (COMUNICAÇÃO COM NODE.JS)
+  // FUNÇÕES DO BOT (COMUNICAÇÃO COM NODE.JS)
   // =========================================================
   const checkConnection = async () => {
     setBotStatus('loading');
@@ -3689,6 +3690,8 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     texto += `*\n`;
     
     if (currentPelada.location || currentPelada.court) {
+        let locStr = currentPelada.location || "";
+        if (currentPelada.court) locStr += locStr ? ` - Quadra ${currentPelada.court}` : `Quadra ${currentPelada.court}`;
         if (locStr) texto += `*${locStr}*\n\n`;
         else texto += `\n`;
     } else {
@@ -3763,303 +3766,46 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
   };
 
   const gerarListaRenovacaoLocal = () => {
+    const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const gameDayNum = currentPelada.gameDay !== undefined ? currentPelada.gameDay : 3;
+    const hoje = new Date();
+    let diasAteJogo = gameDayNum - hoje.getDay();
+    if (diasAteJogo <= 0) diasAteJogo += 7;
+    const proximoJogo = new Date(hoje);
+    proximoJogo.setDate(hoje.getDate() + diasAteJogo);
+    const nomeMes = meses[proximoJogo.getMonth()];
+    
+    const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
+    const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
+
+    let texto = `\`\`\`Quem vai continuar/virar mensalista de ${nomeMes}?\`\`\`\n\n`;
+    const max = currentPelada.maxPlayers ? Number(currentPelada.maxPlayers) : 18; 
+
+    if (isVolley) {
+        for (let i = 0; i < max; i++) {
+            if (mensalistas[i]) { texto += `${i + 1}. *${mensalistas[i].name}*\n`; } 
+            else { texto += `${i + 1}. \n`; }
+        }
+    } else {
+        const linha = mensalistas.filter(p => !p.isSpecial);
+        const numLinha = max > 3 ? max - 3 : 15;
+        for (let i = 0; i < numLinha; i++) {
+             if (linha[i]) { texto += `${i + 1}- *${linha[i].name}*\n`; }
+             else { texto += `${i + 1}- \n`; }
+        }
+    }
+
+    texto += `\n------------------------\nLista de espera pra mensalista \n1. \n2. \n3. \n \nQuem for continuar dá um 👍🏻, quem quiser virar coloca o nome e quem for sair tira o nome.`;
+    setCustomMsg(texto);
+  };
 // ... existing code ...
-              <div>
-                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor Avulso (R$)</label>
-                 <input type="number" placeholder="Ex: 50" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.feeAv || ""} onChange={e => handleEventChange('feeAv', Number(e.target.value))} />
-              </div>
-           </div>
-        )}
-      </div>
+```eof
 
-      {isSovereign && (
-         <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm mb-4 animate-in fade-in">
-           <h3 className="font-black text-[12px] uppercase italic text-slate-800 mb-3 flex items-center gap-1.5">
-              ⏰ Horários de Disparo
-           </h3>
-           <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-3 leading-relaxed">
-              Configure quando o Bot deve enviar as listas sozinho.
-           </p>
-           <div className="grid grid-cols-3 gap-2">
-              <div>
-                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Hora do Envio</label>
-                 <input type="time" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.botSendTime || "12:00"} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { botSendTime: e.target.value }, { merge: true })} />
-              </div>
-              <div>
-                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block" title="Dias antes do jogo">Antecedência (Semanal)</label>
-                 <select className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.botDaysWeekly !== undefined ? currentPelada.botDaysWeekly : 2} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { botDaysWeekly: Number(e.target.value) }, { merge: true })}>
-                    <option value={1}>1 Dia Antes</option>
-                    <option value={2}>2 Dias Antes</option>
-                    <option value={3}>3 Dias Antes</option>
-                 </select>
-              </div>
-              <div>
-                 <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block" title="Dias antes do jogo">Antecedência (Renovar)</label>
-                 <select className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.botDaysRenewal !== undefined ? currentPelada.botDaysRenewal : 4} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { botDaysRenewal: Number(e.target.value) }, { merge: true })}>
-                    <option value={3}>3 Dias Antes</option>
-                    <option value={4}>4 Dias Antes</option>
-                    <option value={5}>5 Dias Antes</option>
-                 </select>
-              </div>
-           </div>
-         </div>
-      )}
+### Passo 2: Corrigir a tela Principal e o Cadastro (App principal)
+Lá no finzinho do arquivo (linha 1660 em diante), tinha um erro de digitação `cconst` que também matava a página no Vercel. Substitua a área a partir de `export default function App() {` até a parte do `<ErrorBoundary>`.
 
-      <div className="grid grid-cols-2 gap-2">
-        <button onClick={gerarListaSemanalLocal} disabled={isSending} className="bg-white border border-slate-200 p-3 rounded-xl shadow-sm hover:border-emerald-400 transition-all active:scale-95 disabled:opacity-50 text-left">
+```react:App.jsx
 // ... existing code ...
-                  <label className="text-[9px] font-black text-slate-500 uppercase mb-1.5 block tracking-widest italic flex items-center gap-1 mt-3">
-                    <DollarSign size={10} /> Chave PIX / Pagamento
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ex: PIX 123 (Nome)"
-                    className="w-full p-2.5 rounded-lg bg-white border border-slate-200 outline-none font-bold text-slate-700 shadow-sm focus:border-indigo-400 transition-colors text-[10px]"
-                    defaultValue={currentPelada?.paymentMethod || ""}
-                    onBlur={async (e) => {
-                      if(e.target.value !== currentPelada?.paymentMethod) {
-                        await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { paymentMethod: e.target.value }, { merge: true });
-                        showAlert("Método de pagamento atualizado com sucesso!");
-                      }
-                    }}
-                  />
-                  <p className="text-[7.5px] text-slate-400 uppercase mt-1.5 font-bold">Aparecerá automaticamente nas listas.</p>
-                </div>
-
-                <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                  <div className="flex items-center justify-between mb-3 border-b border-slate-200 pb-2">
-                     <h3 className="font-black text-[10px] uppercase italic text-slate-800">Multa por Desistência</h3>
-                     <label className="relative inline-flex items-center cursor-pointer">
-                       <input type="checkbox" className="sr-only peer" checked={currentPelada.dropoutPenaltyActive || false} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { dropoutPenaltyActive: e.target.checked }, { merge: true })} />
-                       <div className={`w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all ${currentPelada.dropoutPenaltyActive ? theme.bgSec : ''}`}></div>
-                     </label>
-                  </div>
-                  {currentPelada.dropoutPenaltyActive && (
-                     <div className="grid grid-cols-2 gap-2 animate-in fade-in">
-                        <div>
-                           <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Faltando menos de:</label>
-                           <select className="w-full p-2.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold outline-none text-slate-700" value={currentPelada.dropoutPenaltyHours || 12} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { dropoutPenaltyHours: Number(e.target.value) }, { merge: true })}>
-                              <option value={6}>6 Horas</option>
-                              <option value={12}>12 Horas</option>
-                              <option value={24}>24 Horas</option>
-                           </select>
-                        </div>
-                        <div>
-                           <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor da Multa</label>
-                           <input type="number" placeholder="Ex: 20" className="w-full p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.dropoutPenaltyFee || ""} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { dropoutPenaltyFee: Number(e.target.value) }, { merge: true })} />
-                        </div>
-                     </div>
-                  )}
-                </div>
-
-                <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                  <p className="text-[9px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest italic">
-                    Modo Desportivo
-                  </p>
-                  <div className="flex gap-1.5 p-1 bg-slate-200 rounded-lg shadow-inner">
-                    {["futebol", "volei"].map((s) => (
-                      <button
-                        key={s}
-                        onClick={async () => {
-                          await setDoc(
-                            doc(
-                              db,
-                              "artifacts",
-                              appId,
-                              "public",
-                              "data",
-                              "peladas",
-                              currentPelada.id.toString()
-                            ),
-                            { sport: s },
-                            { merge: true }
-                          );
-                          showAlert(`Modo ${s.toUpperCase()} Ativado!`);
-                        }}
-                        className={`flex-1 py-2 rounded-md font-black text-[9px] uppercase transition-all ${
-                          currentSport === s
-                            ? "bg-white shadow-sm text-indigo-600 scale-[1.02]"
-                            : "text-slate-500"
-                        }`}
-                      >
-                        {s === "futebol" ? "⚽ Fut" : "🏐 Vôlei"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mb-3 border-t border-slate-100 pt-3">
-                  <p className="text-[9px] font-black text-slate-400 uppercase mb-2 px-1 tracking-widest italic flex items-center gap-1">
-                    <Lock size={10} /> Segurança e Acessos
-                  </p>
-                  <div className="space-y-1.5">
-                    <button
-                      onClick={() =>
-                        showConfirm(
-                          "Gerar novos códigos? Os antigos deixarão de funcionar para novos acessos.",
-                          async () => {
-                            await setDoc(
-                              doc(
-                                db,
-                                "artifacts",
-                                appId,
-                                "public",
-                                "data",
-                                "peladas",
-                                currentPelada.id.toString()
-                              ),
-                              {
-                                inviteCode: Math.random()
-                                  .toString(36)
-                                  .substring(2, 8)
-                                  .toUpperCase(),
-                                adminCode: Math.random()
-                                  .toString(36)
-                                  .substring(2, 8)
-                                  .toUpperCase(),
-                              },
-                              { merge: true }
-                            );
-                            showAlert("Novos códigos gerados com sucesso!");
-                          }
-                        )
-                      }
-                      className="w-full py-2.5 bg-slate-100 text-slate-600 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-slate-200"
-                    >
-                      🔄 Gerar Novos Códigos
-                    </button>
-
-                    <button
-                      onClick={() =>
-                        showConfirm(
-                          "⚠️ ZERAR CAIXA E DÍVIDAS: Isso vai apagar TODO o extrato, despesas, saldo atual e vai ZERAR as dívidas de todos os jogadores. Confirmar?",
-                          async () => {
-                            const prs = peladaPlayers.map((p) =>
-                              setDoc(
-                                doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
-                                { debt: 0, debtDetails: [], paid: true },
-                                { merge: true }
-                              )
-                            );
-                            prs.push(
-                              setDoc(
-                                doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
-                                { expenses: [], paymentLog: [], currentCash: 0 },
-                                { merge: true }
-                              )
-                            );
-                            await Promise.all(prs);
-                            showAlert("Histórico financeiro e dívidas zerados com sucesso!");
-                          }
-                        )
-                      }
-                      className="w-full py-2.5 bg-orange-100 text-orange-700 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-orange-200 border border-orange-200"
-                    >
-                      🔄 Zerar Financeiro (Caixa e Dívidas)
-                    </button>
-
-                    <button
-                      onClick={() =>
-                        showConfirm(
-                          "⚠️ APAGAR HISTÓRICO: Isso vai apagar todas as sessões passadas e zerar as vitórias/partidas de todos os jogadores (Ranking). O financeiro NÃO será afetado. Confirmar?",
-                          async () => {
-                            const prs = peladaPlayers.map((p) =>
-                              setDoc(
-                                doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()),
-                                { wins: 0, matches: 0 },
-                                { merge: true }
-                              )
-                            );
-                            prs.push(
-                              setDoc(
-                                doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()),
-                                { history: [] },
-                                { merge: true }
-                              )
-                            );
-                            await Promise.all(prs);
-                            showAlert("Histórico de partidas e ranking zerados com sucesso!");
-                          }
-                        )
-                      }
-                      className="w-full py-2.5 bg-red-50 text-red-600 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-100 border border-red-200"
-                    >
-                      🗑️ Apagar Histórico de Partidas
-                    </button>
-
-                    <button
-                      onClick={() =>
-                        showConfirm(
-                          "Isso vai expulsar TODOS os usuários do aplicativo (exceto você). Eles precisarão do novo código para voltar. Confirmar?",
-                          async () => {
-                            await setDoc(
-                              doc(
-                                db,
-                                "artifacts",
-                                appId,
-                                "public",
-                                "data",
-                                "peladas",
-                                currentPelada.id.toString()
-                              ),
-                              {
-                                members: [currentPelada.ownerId],
-                                admins: [currentPelada.ownerId],
-                              },
-                              { merge: true }
-                            );
-                            showAlert("Todos os acessos foram revogados.");
-                          }
-                        )
-                      }
-                      className="w-full py-2.5 bg-red-100 text-red-700 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-200"
-                    >
-                      🚫 Revogar Acesso de Todos
-                    </button>
-
-                    <button
-                      onClick={() => deleteGroup(currentPelada.id)}
-                      className="w-full py-2.5 bg-red-600 text-white rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-700 mt-2"
-                    >
-                      🗑️ Excluir Grupo
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-
-            <button
-              onClick={() => setIsSportSettingsOpen(false)}
-              className={`w-full py-3 mt-3 rounded-xl text-white font-black uppercase text-[10px] shadow-md active:scale-95 transition-transform ${theme.bgMain}`}
-            >
-              Fechar Menu
-            </button>
-          </div>
-        </div>
-      )}
-
-      <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur-md border border-slate-200 p-1.5 flex justify-around items-center shadow-lg z-[20] rounded-full w-[94%] max-w-sm">
-        {navTabs.map((tab) => {
-          const IconComponent = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`p-2.5 rounded-full transition-all duration-300 ${
-                activeTab === tab.id
-                  ? `${theme.bgMain} text-white shadow-md scale-110 -translate-y-0.5`
-                  : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              <IconComponent size={18} />
-            </button>
-          );
-        })}
-      </nav>
-    </div>
-  );
-};
-
 export default function App() {
   const [user, setUser] = useState(null),
     [loadingAuth, setLoadingAuth] = useState(true),
@@ -4080,7 +3826,7 @@ export default function App() {
     }),
     [isNewPeladaModalOpen, setIsNewPeladaModalOpen] = useState(false);
 
-  cconst [newPeladaData, setNewPeladaData] = useState({
+  const [newPeladaData, setNewPeladaData] = useState({
     name: "",
     monthlyFee: "50",
     currentCash: "0",
