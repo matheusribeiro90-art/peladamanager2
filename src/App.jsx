@@ -3906,12 +3906,43 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
                  <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor Mensalista (R$)</label>
                  <input type="number" placeholder="Ex: 30" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.feeMen || ""} onChange={e => handleEventChange('feeMen', Number(e.target.value))} />
               </div>
-              <div>
+              <<div>
                  <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor Avulso (R$)</label>
                  <input type="number" placeholder="Ex: 50" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.event?.feeAv || ""} onChange={e => handleEventChange('feeAv', Number(e.target.value))} />
               </div>
            </div>
         )}
+      </div>
+
+      <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm mb-4 animate-in fade-in">
+         <h3 className="font-black text-[12px] uppercase italic text-slate-800 mb-3 flex items-center gap-1.5">
+            ⏰ Horários de Disparo
+         </h3>
+         <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-3 leading-relaxed">
+            Configure quando o Bot deve enviar as listas sozinho.
+         </p>
+         <div className="grid grid-cols-3 gap-2">
+            <div>
+               <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Hora do Envio</label>
+               <input type="time" className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.botSendTime || "12:00"} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { botSendTime: e.target.value }, { merge: true })} />
+            </div>
+            <div>
+               <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block" title="Dias antes do jogo">Antecedência (Semanal)</label>
+               <select className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.botDaysWeekly !== undefined ? currentPelada.botDaysWeekly : 2} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { botDaysWeekly: Number(e.target.value) }, { merge: true })}>
+                  <option value={1}>1 Dia Antes</option>
+                  <option value={2}>2 Dias Antes</option>
+                  <option value={3}>3 Dias Antes</option>
+               </select>
+            </div>
+            <div>
+               <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block" title="Dias antes do jogo">Antecedência (Renovar)</label>
+               <select className="w-full p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.botDaysRenewal !== undefined ? currentPelada.botDaysRenewal : 4} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { botDaysRenewal: Number(e.target.value) }, { merge: true })}>
+                  <option value={3}>3 Dias Antes</option>
+                  <option value={4}>4 Dias Antes</option>
+                  <option value={5}>5 Dias Antes</option>
+               </select>
+            </div>
+         </div>
       </div>
 
       {/* 3. GERADORES DE LISTA PADRÃO */}
