@@ -3980,6 +3980,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
     appId,
     theme,
     deleteGroup,
+    isVolley,
   } = useContext(AppContext);
 
   const isOwner = currentPelada?.ownerId === user?.uid;
