@@ -3680,7 +3680,13 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     const mensalistas = peladaPlayers.filter(p => p.type === 'mensalista').sort((a,b) => String(a.name).localeCompare(String(b.name)));
     const isVolley = String(currentPelada?.sport || "futebol").trim().toLowerCase() === "volei";
     
-    let texto = `*${currentPelada.name} - ${diaDataFormatada} - ${currentPelada.time || ""}*\n`;
+    let texto = `*${currentPelada.name} - ${diaDataFormatada}`;
+    if (currentPelada.startTime && currentPelada.endTime) {
+        texto += ` - ${currentPelada.startTime} às ${currentPelada.endTime}`;
+    } else if (currentPelada.time) {
+        texto += ` - ${currentPelada.time}`;
+    }
+    texto += `*\n`;
     
     if (currentPelada.location || currentPelada.court) {
         let locStr = currentPelada.location || "";
@@ -3737,6 +3743,15 @@ const CommunicationTab = ({ currentPelada, peladaPlayers }) => {
     }
 
     texto += `\nEspera \n1- \n2- \n3- \n4- \n5- \n`;
+
+    if (currentPelada.dropoutPenaltyActive && currentPelada.dropoutPenaltyHours && currentPelada.dropoutPenaltyFee) {
+        let label = isVolley ? "Aviso" : "Linha";
+        texto += `\n⚠️ *${label}:* Desistências com menos de ${currentPelada.dropoutPenaltyHours}h do jogo pagam multa de R$ ${currentPelada.dropoutPenaltyFee},00.\n`;
+    }
+
+    if (!isVolley && currentPelada.gkPenaltyActive && currentPelada.gkPenaltyHours && currentPelada.gkPenaltyFee) {
+        texto += `🧤 *Goleiros:* Desistências com menos de ${currentPelada.gkPenaltyHours}h pagam multa de R$ ${currentPelada.gkPenaltyFee},00.\n`;
+    }
 
     // VERIFICADOR DE EVENTO EXTRA / CHURRASCO NO GERADOR DE TEXTO
     if (currentPelada.event && currentPelada.event.isActive) {
@@ -4305,6 +4320,74 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                   <p className="text-[7.5px] text-slate-400 uppercase mt-1.5 font-bold">Aparecerá automaticamente nas listas.</p>
                 </div>
 
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 mb-3">
+                 <p className="text-[9px] font-black text-slate-500 uppercase mb-2 text-center">Horário da Pelada</p>
+                 <div className="grid grid-cols-2 gap-2">
+                    <div>
+                       <label className="text-[8px] font-bold text-slate-500 block mb-1">Início</label>
+                       <input type="time" className="w-full p-2.5 rounded-lg bg-white border outline-none font-bold text-xs" value={currentPelada.startTime || ""} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { startTime: e.target.value }, { merge: true })} />
+                    </div>
+                    <div>
+                       <label className="text-[8px] font-bold text-slate-500 block mb-1">Fim</label>
+                       <input type="time" className="w-full p-2.5 rounded-lg bg-white border outline-none font-bold text-xs" value={currentPelada.endTime || ""} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { endTime: e.target.value }, { merge: true })} />
+                    </div>
+                 </div>
+              </div>
+
+              <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                 <div className="flex items-center justify-between mb-3 border-b border-slate-200 pb-2">
+                    <h3 className="font-black text-[10px] uppercase italic text-slate-800">{isVolley ? "Multa por Desistência" : "Multa - Linha"}</h3>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" className="sr-only peer" checked={currentPelada.dropoutPenaltyActive || false} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { dropoutPenaltyActive: e.target.checked }, { merge: true })} />
+                      <div className={`w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all ${currentPelada.dropoutPenaltyActive ? theme.bgSec : ''}`}></div>
+                    </label>
+                 </div>
+                 {currentPelada.dropoutPenaltyActive && (
+                    <div className="grid grid-cols-2 gap-2 mb-3 animate-in fade-in">
+                       <div>
+                          <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Faltando menos de:</label>
+                          <select className="w-full p-2.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold outline-none text-slate-700" value={currentPelada.dropoutPenaltyHours || 12} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { dropoutPenaltyHours: Number(e.target.value) }, { merge: true })}>
+                             <option value={6}>6 Horas</option>
+                             <option value={12}>12 Horas</option>
+                             <option value={24}>24 Horas</option>
+                          </select>
+                       </div>
+                       <div>
+                          <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor da Multa R$</label>
+                          <input type="number" placeholder="Ex: 20" className="w-full p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.dropoutPenaltyFee || ""} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { dropoutPenaltyFee: Number(e.target.value) }, { merge: true })} />
+                       </div>
+                    </div>
+                 )}
+
+                 {!isVolley && (
+                    <>
+                       <div className="flex items-center justify-between mb-3 border-b border-t border-slate-200 pt-3 pb-2 mt-2">
+                          <h3 className="font-black text-[10px] uppercase italic text-slate-800">Multa - Goleiros</h3>
+                          <label className="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" className="sr-only peer" checked={currentPelada.gkPenaltyActive || false} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { gkPenaltyActive: e.target.checked }, { merge: true })} />
+                            <div className={`w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all ${currentPelada.gkPenaltyActive ? theme.bgSec : ''}`}></div>
+                          </label>
+                       </div>
+                       {currentPelada.gkPenaltyActive && (
+                          <div className="grid grid-cols-2 gap-2 animate-in fade-in">
+                             <div>
+                                <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Faltando menos de:</label>
+                                <select className="w-full p-2.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold outline-none text-slate-700" value={currentPelada.gkPenaltyHours || 12} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { gkPenaltyHours: Number(e.target.value) }, { merge: true })}>
+                                   <option value={6}>6 Horas</option>
+                                   <option value={12}>12 Horas</option>
+                                   <option value={24}>24 Horas</option>
+                                </select>
+                             </div>
+                             <div>
+                                <label className="text-[8px] font-black uppercase text-slate-500 mb-1 block">Valor da Multa R$</label>
+                                <input type="number" placeholder="Ex: 50" className="w-full p-2.5 rounded-lg bg-white border border-slate-200 font-bold text-xs outline-none focus:border-indigo-400 transition-colors" value={currentPelada.gkPenaltyFee || ""} onChange={async (e) => await setDoc(doc(db, "artifacts", appId, "public", "data", "peladas", currentPelada.id.toString()), { gkPenaltyFee: Number(e.target.value) }, { merge: true })} />
+                             </div>
+                          </div>
+                       )}
+                    </>
+                 )}
+              </div>
+
                 <div className="mb-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
                   <p className="text-[9px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest italic">
                     Modo Desportivo
@@ -4437,7 +4520,7 @@ const GroupManageScreen = ({ currentPelada, peladaPlayers, setView }) => {
                       }
                       className="w-full py-2.5 bg-red-50 text-red-600 rounded-lg font-black text-[9px] uppercase transition-all hover:bg-red-100 border border-red-200"
                     >
-                      🗑️ Apagar Histórico de Partidas
+                      🗑️️ Apagar Histórico de Partidas
                     </button>
 
                     <button
@@ -4543,7 +4626,8 @@ export default function App() {
     paymentMethod: "",
     location: "",
     court: "",
-    time: "",
+    startTime: "20:00",
+    endTime: "22:00",
     maxPlayers: 18,
   });
   const [newPeladaAvulsos, setNewPeladaAvulsos] = useState([
@@ -4895,37 +4979,33 @@ export default function App() {
                   <div className="grid grid-cols-2 gap-2">
                     <div className="mb-1.5">
                       <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
-                        Total Vagas
-                      </label>
-                      <input
-                        type="number"
-                        placeholder="Ex: 18"
-                        className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                        value={newPeladaData.maxPlayers}
-                        onChange={(e) =>
-                          setNewPeladaData({ ...newPeladaData, maxPlayers: Number(e.target.value) })
-                        }
-                      />
-                    </div>
-                    <div className="mb-1.5">
-                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
-                        Horário
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Ex: 20h às 22h"
-                        className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                        value={newPeladaData.time}
-                        onChange={(e) =>
-                          setNewPeladaData({ ...newPeladaData, time: e.target.value })
-                        }
-                      />
-                    </div>
-                  </div>
+                    Total Vagas
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="Ex: 18"
+                    className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                    value={newPeladaData.maxPlayers}
+                    onChange={(e) =>
+                      setNewPeladaData({ ...newPeladaData, maxPlayers: Number(e.target.value) })
+                    }
+                  />
+                </div>
 
-                  <div className="mb-1.5">
-                    <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
-                      Endereço / Local (Opcional)
+                <div className="grid grid-cols-2 gap-2 mb-1.5">
+                   <div>
+                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">Início</label>
+                      <input type="time" className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner" value={newPeladaData.startTime} onChange={e => setNewPeladaData({...newPeladaData, startTime: e.target.value})} />
+                   </div>
+                   <div>
+                      <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">Fim</label>
+                      <input type="time" className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner" value={newPeladaData.endTime} onChange={e => setNewPeladaData({...newPeladaData, endTime: e.target.value})} />
+                   </div>
+                </div>
+
+                <div className="mb-1.5">
+                  <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
+                    Endereço / Local (Opcional)
                     </label>
                     <input
                       type="text"
@@ -4954,21 +5034,21 @@ export default function App() {
                   </div>
 
                   <div className="mb-1.5">
-                    <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
-                      Chave PIX / Forma de Pagamento
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ex: PIX 123.456.789-00 (João)"
-                      className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
-                      value={newPeladaData.paymentMethod}
-                      onChange={(e) =>
-                        setNewPeladaData({ ...newPeladaData, paymentMethod: e.target.value })
-                      }
-                    />
-                  </div>
+                  <label className="text-[8px] font-black uppercase text-slate-500 block mb-1.5 px-1 tracking-widest">
+                    Chave PIX / Forma de Pagamento
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: PIX 123.456.789-00 (João)"
+                    className="w-full p-3.5 rounded-xl bg-slate-50 outline-none font-bold text-sm text-slate-800 border-2 border-slate-100 focus:border-indigo-400 transition-all shadow-inner"
+                    value={newPeladaData.paymentMethod}
+                    onChange={(e) =>
+                      setNewPeladaData({ ...newPeladaData, paymentMethod: e.target.value })
+                    }
+                  />
+                </div>
 
-                  <div className="flex gap-1.5 p-1 bg-slate-100 rounded-xl shadow-inner">
+                <div className="flex gap-1.5 p-1 bg-slate-100 rounded-xl shadow-inner">
                     {["futebol", "volei"].map((s) => (
                       <button
                         key={s}
@@ -5170,7 +5250,8 @@ export default function App() {
                         paymentMethod: "",
                         location: "",
                         court: "",
-                        time: "",
+                        startTime: "20:00",
+                        endTime: "22:00",
                         maxPlayers: 18,
                       });
                       setNewPeladaAvulsos([
