@@ -2295,7 +2295,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
     );
   };
 
-  const handleForgiveAll = () => {
+const handleForgiveAll = () => {
     showConfirm(
       "Zerar toda a dívida sem registrar no extrato? (Isentar)",
       async () => {
@@ -2323,6 +2323,16 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
   };
 
   if (showReport) {
+    const totalEntradasLogs = filteredLogs.reduce((acc, log) => acc + (log.mode === "pay" ? Number(log.amount) : 0), 0);
+    const totalSaidasLogs = filteredLogs.reduce((acc, log) => acc + (log.mode === "refund" ? Number(log.amount) : 0), 0);
+    
+    const totalEntradasTransacoes = filteredExpenses.reduce((acc, exp) => acc + (exp.type === "in" ? Number(exp.value) : 0), 0);
+    const totalSaidasTransacoes = filteredExpenses.reduce((acc, exp) => acc + (exp.type === "out" ? Number(exp.value) : 0), 0);
+
+    const totalEntradasPeriodo = totalEntradasLogs + totalEntradasTransacoes;
+    const totalSaidasPeriodo = totalSaidasLogs + totalSaidasTransacoes;
+    const balancoPeriodo = totalEntradasPeriodo - totalSaidasPeriodo;
+
     return (
       <div
         id="print-section"
@@ -2368,17 +2378,26 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               {new Date().toLocaleDateString("pt-BR")} às {new Date().toLocaleTimeString("pt-BR")}
             </p>
             <p className="text-xs mb-1.5">
-              <strong className="uppercase text-slate-500 text-[10px]">Saldo Geral do Caixa:</strong>{" "}
-              <span className="text-emerald-600 font-black text-sm">R$ {financialStats.cash.toFixed(2)}</span>
+              <strong className="uppercase text-slate-500 text-[10px]">Saldo Geral do Caixa (Hoje):</strong>{" "}
+              <span className="text-indigo-600 font-black text-sm">R$ {financialStats.cash.toFixed(2)}</span>
             </p>
-            <p className="text-xs mb-1.5">
-              <strong className="uppercase text-slate-500 text-[10px]">Total Recebido {financeFilter !== "all" ? "no Período" : ""}:</strong>{" "}
-              R$ {filteredLogs.reduce((acc, log) => acc + (log.mode === "pay" ? Number(log.amount) : 0), 0).toFixed(2)}
-            </p>
-            <p className="text-xs">
-              <strong className="uppercase text-slate-500 text-[10px]">Total de Saídas {financeFilter !== "all" ? "no Período" : ""}:</strong>{" "}
-              <span className="text-red-600 font-bold">R$ {financialStats.out.toFixed(2)}</span>
-            </p>
+            
+            <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-200">
+               <div>
+                  <p className="uppercase text-slate-500 text-[9px] font-bold">Entradas no Período</p>
+                  <p className="text-emerald-600 font-black text-sm">R$ {totalEntradasPeriodo.toFixed(2)}</p>
+               </div>
+               <div>
+                  <p className="uppercase text-slate-500 text-[9px] font-bold">Saídas no Período</p>
+                  <p className="text-red-600 font-black text-sm">R$ {totalSaidasPeriodo.toFixed(2)}</p>
+               </div>
+               <div>
+                  <p className="uppercase text-slate-500 text-[9px] font-bold">Balanço do Período</p>
+                  <p className={`font-black text-sm ${balancoPeriodo >= 0 ? "text-emerald-600" : "text-red-600"}`}>
+                     {balancoPeriodo >= 0 ? "+" : ""} R$ {balancoPeriodo.toFixed(2)}
+                  </p>
+               </div>
+            </div>
           </div>
 
           <h3 className="text-base font-black uppercase text-slate-800 border-b-2 border-slate-100 pb-1.5 mb-3 mt-6">Transações Gerais</h3>
@@ -2404,6 +2423,16 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                   </tr>
                 ))}
               </tbody>
+              <tfoot className="bg-slate-50 border-t border-slate-200 font-bold">
+                <tr>
+                  <td colSpan="2" className="p-2 text-right text-[10px] text-slate-500 uppercase">
+                    Entradas: R$ {totalEntradasTransacoes.toFixed(2)} | Saídas: R$ {totalSaidasTransacoes.toFixed(2)}
+                  </td>
+                  <td className={`p-2 text-right font-black ${totalEntradasTransacoes - totalSaidasTransacoes >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    R$ {(totalEntradasTransacoes - totalSaidasTransacoes).toFixed(2)}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           )}
 
@@ -2434,6 +2463,16 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                   </tr>
                 ))}
               </tbody>
+              <tfoot className="bg-slate-50 border-t border-slate-200 font-bold">
+                <tr>
+                  <td colSpan="3" className="p-2 text-right text-[10px] text-slate-500 uppercase">
+                    Recebimentos: R$ {totalEntradasLogs.toFixed(2)} | Estornos: R$ {totalSaidasLogs.toFixed(2)}
+                  </td>
+                  <td className={`p-2 text-right font-black ${totalEntradasLogs - totalSaidasLogs >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    R$ {(totalEntradasLogs - totalSaidasLogs).toFixed(2)}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           )}
         </div>
