@@ -862,6 +862,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
 
   const [selectedForSwap, setSelectedForSwap] = useState(null);
   const [swapHistory, setSwapHistory] = useState([]);
+  const [statsHistory, setStatsHistory] = useState([]);
   const [currentMatch, setCurrentMatch] = useState({ t1: "", t2: "" });
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
@@ -916,6 +917,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
       setIsMatchActive(false);
       setGeneratedTeams([]);
       setSwapHistory([]);
+      setStatsHistory([]);
       setCurrentMatch({ t1: "", t2: "" });
       setSessionPlayerStats({});
     }
@@ -1163,6 +1165,7 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setSessionPlayerStats({});
     setSelectedForSwap(null);
     setSwapHistory([]);
+    setStatsHistory([]);
     setCurrentMatch({ t1: "", t2: "" });
     syncDraftToCloud(paddedTeams);
   };
@@ -1212,7 +1215,12 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
   };
 
   const handleMatchResult = (winnerIdx, isDraw) => {
-    const newPlayerStats = { ...sessionPlayerStats };
+    setStatsHistory((prev) => [
+      ...prev,
+      JSON.parse(JSON.stringify(sessionPlayerStats)),
+    ]);
+
+    const newPlayerStats = JSON.parse(JSON.stringify(sessionPlayerStats));
 
     const updatePStats = (tIdx, isWin) => {
       generatedTeams[tIdx].forEach((p) => {
@@ -1232,6 +1240,15 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
     setSessionPlayerStats(newPlayerStats);
     syncMatchToCloud(null, { t1: "", t2: "" }, newPlayerStats);
     setCurrentMatch({ t1: "", t2: "" });
+  };
+
+  const undoLastMatchResult = () => {
+    if (statsHistory.length === 0) return;
+    const previousStats = statsHistory[statsHistory.length - 1];
+    setSessionPlayerStats(previousStats);
+    setStatsHistory((prev) => prev.slice(0, -1));
+    syncMatchToCloud(null, currentMatch, previousStats);
+    showAlert("Último placar desfeito!");
   };
 
   const finishMatch = async () => {
@@ -1680,11 +1697,23 @@ const TeamsTab = ({ currentPelada, peladaPlayers, setActiveTab }) => {
             </div>
           ) : (
             <div className="mt-5 pt-5 border-t-2 border-dashed border-slate-200 animate-in slide-in-from-bottom-4">
-              <h3
-                className={`font-black text-xs uppercase flex items-center gap-1.5 mb-4 ${theme.textMain}`}
-              >
-                <Zap size={16} /> Lançamento Rápido da Partida
-              </h3>
+              <div className="flex justify-between items-center mb-4">
+                <h3
+                  className={`font-black text-xs uppercase flex items-center gap-1.5 ${theme.textMain}`}
+                >
+                  <Zap size={16} /> Lançamento Rápido da Partida
+                </h3>
+                {statsHistory.length > 0 && (
+                  <button
+                    onClick={undoLastMatchResult}
+                    className="text-[8.5px] font-black text-orange-600 uppercase flex items-center gap-1 bg-orange-50 border border-orange-200 hover:bg-orange-100 px-2.5 py-1.5 rounded-lg active:scale-95 transition-all shadow-sm"
+                  >
+                    <RotateCcw size={10} /> Desfazer Placar ({statsHistory.length})
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-col items-center gap-4 mb-5">
 
               <div className="flex flex-col items-center gap-4 mb-5">
                 <div className="flex w-full items-center justify-between gap-3">
