@@ -232,7 +232,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
     isSpecial: false,
     admStatus: "comum",
   });
-  const [sortBy, setSortBy] = useState("name");
+  const [sortBy, setSortBy] = useState("type");
   const [searchTerm, setSearchTerm] = useState("");
   const [hideMonthWarning, setHideMonthWarning] = useState(false);
   const [manualDebt, setManualDebt] = useState({ desc: "", amount: "" });
@@ -267,6 +267,25 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
           p.id.toString()
         ),
         { ...p, isPlayingToday: nextState },
+        { merge: true }
+      )
+    );
+    await Promise.all(promises);
+  };
+
+  const selectOnlyMensalistas = async () => {
+    const promises = peladaPlayers.map((p) =>
+      setDoc(
+        doc(
+          db,
+          "artifacts",
+          appId,
+          "public",
+          "data",
+          "players",
+          p.id.toString()
+        ),
+        { ...p, isPlayingToday: p.type === "mensalista" },
         { merge: true }
       )
     );
@@ -355,8 +374,9 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
         return String(a.name || "").localeCompare(String(b.name || ""));
       }
       if (sortBy === "type") {
-        if (a.type !== b.type)
-          return String(a.type || "").localeCompare(String(b.type || ""));
+        const isAMen = a.type === "mensalista";
+        const isBMen = b.type === "mensalista";
+        if (isAMen !== isBMen) return isAMen ? -1 : 1;
         return String(a.name || "").localeCompare(String(b.name || ""));
       }
       return 0;
@@ -375,10 +395,25 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
           </p>
           <div className="flex gap-2">
             <button onClick={async () => {
-              const prs = peladaPlayers.map(p => setDoc(doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()), {hasPlayedThisMonth: false}, {merge: true}));
+              const currentMonthStr = new Date().toLocaleString("pt-BR", { month: "long" });
+              const fee = Number(currentPelada?.monthlyFee || 0);
+              const prs = peladaPlayers.map(p => {
+                if (p.type === "mensalista" && p.admStatus !== "adm-isento" && fee > 0) {
+                  const nDebt = (Number(p.debt) || 0) + fee;
+                  const nDetails = p.debtDetails ? [...p.debtDetails] : [];
+                  nDetails.push(`Mensalidade (R$ ${fee.toFixed(2)}): ${currentMonthStr}`);
+                  return setDoc(doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()), {
+                    debt: nDebt,
+                    debtDetails: nDetails,
+                    paid: false,
+                    hasPlayedThisMonth: true
+                  }, {merge: true});
+                }
+                return setDoc(doc(db, "artifacts", appId, "public", "data", "players", p.id.toString()), {hasPlayedThisMonth: false}, {merge: true});
+              });
               await Promise.all(prs);
               setHideMonthWarning(true);
-              showAlert("Cobranças geradas com sucesso para os mensalistas!");
+              showAlert("Cobranças de mensalidade lançadas no Caixa para todos os mensalistas!");
             }} className="flex-1 bg-white text-orange-600 py-3 rounded-xl text-[10px] font-black uppercase shadow-sm active:scale-95 transition-all">
               Gerar Cobranças
             </button>
@@ -389,7 +424,7 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
         </div>
       )}
 
-      <div className="flex justify-between items-end px-2 mb-2">
+      <div className="flex flex-wrap justify-between items-end px-2 mb-2 gap-2">
         <div>
           <h2
             className={`text-lg font-black italic uppercase ${theme.textMain}`}
@@ -400,10 +435,16 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
             {activePlayers.length} confirmados
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            onClick={selectOnlyMensalistas}
+            className="text-[9px] font-black uppercase px-2.5 py-2 rounded-lg transition-all shadow-sm bg-amber-50 text-amber-700 border border-amber-200 active:scale-95"
+          >
+            Só Mensalistas
+          </button>
           <button
             onClick={toggleAllPlayers}
-            className={`text-[9px] font-black uppercase px-2.5 py-2 rounded-lg transition-all shadow-sm ${theme.textSec} ${theme.bgLight}`}
+            className={`text-[9px] font-black uppercase px-2.5 py-2 rounded-lg transition-all shadow-sm active:scale-95 ${theme.textSec} ${theme.bgLight}`}
           >
             {isAllSelected ? "Desmarcar" : "Marcar Todos"}
           </button>
@@ -450,11 +491,11 @@ const PlayersTab = ({ currentPelada, peladaPlayers }) => {
             onChange={(e) => setSortBy(e.target.value)}
             className="text-[9px] font-black text-slate-600 bg-transparent outline-none cursor-pointer uppercase h-full py-1.5"
           >
-            <option value="name">Alfabética</option>
+            <option value="type">Mensalistas 1º</option>
+            <option value="name">Alfabética Geral</option>
             <option value="status">Presença</option>
             <option value="rating">Nível Técnico</option>
             <option value="gender">Gênero</option>
-            <option value="type">Mensalista/Avulso</option>
           </select>
         </div>
       </div>
@@ -2748,10 +2789,35 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
               <button
                 onClick={() =>
                   showConfirm(
-                    "Voltar a cobrar todos os mensalistas? (Não apaga extrato)",
+                    "Virar o mês e lançar a mensalidade para TODOS os mensalistas no Caixa agora?",
                     async () => {
-                      const prs = peladaPlayers.map((p) =>
-                        setDoc(
+                      const currentMonthStr = new Date().toLocaleString("pt-BR", { month: "long" });
+                      const fee = Number(tempData.monthlyFee || currentPelada.monthlyFee || 0);
+                      const prs = peladaPlayers.map((p) => {
+                        if (p.type === "mensalista" && p.admStatus !== "adm-isento" && fee > 0) {
+                          const nDebt = (Number(p.debt) || 0) + fee;
+                          const nDetails = p.debtDetails ? [...p.debtDetails] : [];
+                          nDetails.push(`Mensalidade (R$ ${fee.toFixed(2)}): ${currentMonthStr}`);
+                          return setDoc(
+                            doc(
+                              db,
+                              "artifacts",
+                              appId,
+                              "public",
+                              "data",
+                              "players",
+                              p.id.toString()
+                            ),
+                            {
+                              debt: nDebt,
+                              debtDetails: nDetails,
+                              paid: false,
+                              hasPlayedThisMonth: true,
+                            },
+                            { merge: true }
+                          );
+                        }
+                        return setDoc(
                           doc(
                             db,
                             "artifacts",
@@ -2763,12 +2829,12 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                           ),
                           { hasPlayedThisMonth: false },
                           { merge: true }
-                        )
-                      );
+                        );
+                      });
                       await Promise.all(prs);
                       setIsEditingFees(false);
                       showAlert(
-                        "Mês virado. Mensalistas com pendência."
+                        "Mês virado! A cobrança de todos os mensalistas já foi lançada no Caixa."
                       );
                     }
                   )
@@ -2784,7 +2850,7 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
         <div className="divide-y divide-slate-100">
           {activeFinTab === "caixa" &&
             peladaPlayers
-              .filter((p) => Number(p.debt || 0) > 0 || p.hasPlayedThisMonth)
+              .filter((p) => Number(p.debt || 0) > 0 || p.hasPlayedThisMonth || p.type === "mensalista")
               .sort((a, b) => (Number(b.debt) || 0) - (Number(a.debt) || 0))
               .map((player) => {
                 let typeDisplay =
@@ -2841,21 +2907,47 @@ const FinanceTab = ({ currentPelada, peladaPlayers }) => {
                           )}
                       </div>
                     </div>
-                    <button
-                      onClick={() =>
-                        setPaymentModal({
-                          isOpen: true,
-                          player,
-                          amount: player.debt || "",
-                          mode: "pay",
-                          selectedDetailIndices: [],
-                          desc: ""
-                        })
-                      }
-                      className={`px-4 py-2 rounded-lg text-[9px] font-black ${theme.bgMain} text-white shadow-sm active:scale-95 transition-transform`}
-                    >
-                      GERIR
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {player.type === "mensalista" &&
+                        !player.hasPlayedThisMonth &&
+                        player.admStatus !== "adm-isento" &&
+                        Number(player.debt || 0) === 0 && (
+                          <button
+                            onClick={async () => {
+                              const fee = Number(currentPelada?.monthlyFee || 0);
+                              if (fee <= 0) return;
+                              const currentMonthStr = new Date().toLocaleString("pt-BR", { month: "long" });
+                              const nDebt = (Number(player.debt) || 0) + fee;
+                              const nDetails = player.debtDetails ? [...player.debtDetails] : [];
+                              nDetails.push(`Mensalidade (R$ ${fee.toFixed(2)}): ${currentMonthStr}`);
+                              await setDoc(
+                                doc(db, "artifacts", appId, "public", "data", "players", player.id.toString()),
+                                { debt: nDebt, debtDetails: nDetails, paid: false, hasPlayedThisMonth: true },
+                                { merge: true }
+                              );
+                            }}
+                            className="px-2.5 py-2 rounded-lg text-[8px] font-black bg-orange-100 text-orange-700 hover:bg-orange-200 shadow-sm active:scale-95 transition-all uppercase"
+                            title="Gerar mensalidade deste mês sem precisar jogar"
+                          >
+                            + Cobrar Mês
+                          </button>
+                        )}
+                      <button
+                        onClick={() =>
+                          setPaymentModal({
+                            isOpen: true,
+                            player,
+                            amount: player.debt || "",
+                            mode: "pay",
+                            selectedDetailIndices: [],
+                            desc: ""
+                          })
+                        }
+                        className={`px-4 py-2 rounded-lg text-[9px] font-black ${theme.bgMain} text-white shadow-sm active:scale-95 transition-transform`}
+                      >
+                        GERIR
+                      </button>
+                    </div>
                   </div>
                 );
               })}
